@@ -179,93 +179,95 @@
 
 /* ── Base ─────────────────────────────────────────────────── */
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 
-html {
-  background: var(--canvas-soft);
-  scroll-behavior: smooth;
-  /*
-    Reserva la canaleta de la barra de desplazamiento siempre. Sin esto una
-    pestaña con scroll mide ~15px menos que una sin él y todo el aula salta de
-    lado al cambiar de pestaña. En móvil la barra es superpuesta y no reserva
-    nada, así que no se pierde ancho donde más escasea.
-  */
-  scrollbar-gutter: stable;
-}
+  html {
+    background: var(--canvas-soft);
+    scroll-behavior: smooth;
+    /*
+      Reserva la canaleta de la barra de desplazamiento siempre. Sin esto una
+      pestaña con scroll mide ~15px menos que una sin él y todo el aula salta de
+      lado al cambiar de pestaña. En móvil la barra es superpuesta y no reserva
+      nada, así que no se pierde ancho donde más escasea.
+    */
+    scrollbar-gutter: stable;
+  }
 
-html {
-  overflow-x: clip;
-}
+  html {
+    overflow-x: clip;
+  }
 
-body {
-  margin: 0;
-  min-width: 0;
-  min-height: 100vh;
-  overflow-x: clip;
-  background: var(--canvas-soft);
-  color: var(--text-body);
-  font-family: var(--font-core);
-  font-size: 16px;
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
-  font-feature-settings: "lnum" 1;
-}
+  body {
+    margin: 0;
+    min-width: 0;
+    min-height: 100vh;
+    overflow-x: clip;
+    background: var(--canvas-soft);
+    color: var(--text-body);
+    font-family: var(--font-core);
+    font-size: 16px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    font-feature-settings: "lnum" 1;
+  }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  margin: 0;
-  color: var(--text-body);
-  text-wrap: balance;
-}
-p {
-  margin: 0;
-  text-wrap: pretty;
-}
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    margin: 0;
+    color: var(--text-body);
+    text-wrap: balance;
+  }
+  p {
+    margin: 0;
+    text-wrap: pretty;
+  }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-  color: inherit;
-}
-button,
-a {
-  -webkit-tap-highlight-color: transparent;
-}
-button {
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
+  button,
+  input,
+  textarea,
+  select {
+    font: inherit;
+    color: inherit;
+  }
+  button,
+  a {
+    -webkit-tap-highlight-color: transparent;
+  }
+  button {
+    background: none;
+    border: 0;
+    cursor: pointer;
+  }
 
-a {
-  color: var(--text-link);
-  text-decoration: none;
-  transition: color var(--transition-fast);
-}
-a:hover {
-  color: var(--color-primary-active);
-}
+  a {
+    color: var(--text-link);
+    text-decoration: none;
+    transition: color var(--transition-fast);
+  }
+  a:hover {
+    color: var(--color-primary-active);
+  }
 
-img {
-  max-width: 100%;
-}
+  img {
+    max-width: 100%;
+  }
 
-:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
-  border-radius: var(--radius-xs);
-  scroll-margin-block: calc(var(--header-height) + var(--space-sm))
-    calc(var(--mobile-nav-height, 0px) + var(--space-sm));
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+    border-radius: var(--radius-xs);
+    scroll-margin-block: calc(var(--header-height) + var(--space-sm))
+      calc(var(--mobile-nav-height, 0px) + var(--space-sm));
+  }
 }
 
 .skip-link {

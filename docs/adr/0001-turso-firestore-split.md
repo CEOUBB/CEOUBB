@@ -29,8 +29,8 @@ Se decide implementar una **arquitectura de almacenamiento desacoplada con doble
 
 2. **Cloud Firestore como Proyección Operativa Unidireccional (Real-Time Projection):**
    - Alberga las colecciones operativas del aula virtual (`courses/{courseId}/posts`, `calendar`, `grades`).
-   - Mantiene una **proyección unidireccional y liviana de inscripciones** (`courses/{courseId}/members/{userId}`) sincronizada desde Turso.
-   - Las reglas de seguridad de Firestore (`firestore.rules`) consultan la pertenencia del estudiante a una sección de forma eficiente mediante `exists(/databases/$(database)/documents/courses/$(courseId)/members/$(request.auth.uid))`, habilitando seguridad declarativa a nivel de documento sin acoplarse al motor relacional en cada lectura.
+   - Mantiene una **proyección unidireccional y liviana de inscripciones** (`enrollments/{uid}/sections/{seccionId}`), escrita exclusivamente en el servidor por `lib/services/enrollment-projection.ts` y de solo lectura para todo cliente sincronizada desde Turso.
+   - Las reglas de seguridad de Firestore (`firestore.rules`) consultan la pertenencia del estudiante a una sección de forma eficiente mediante `exists(/databases/$(database)/documents/enrollments/$(request.auth.uid)/sections/$(seccionId))`, habilitando seguridad declarativa a nivel de documento sin acoplarse al motor relacional en cada lectura.
 
 ---
 

@@ -1,7 +1,6 @@
 "use client";
 
-import { Suspense, lazy, use, useCallback, useEffect } from "react";
-import { browser, createPortal } from "react-dom";
+import { Suspense, lazy, useCallback, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { LazyMotion, MotionConfig } from "motion/react";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
@@ -31,20 +30,6 @@ const MobileCoursePreviewSheet = lazy(() =>
 );
 
 export { LoadingScreen };
-
-// Implements: REQ-BROWSER-01
-export function ClientPortal({
-  children,
-  container,
-}: {
-  children: React.ReactNode;
-  container?: Element | DocumentFragment | null;
-}) {
-  use(browser("ClientPortal requires DOM environment"));
-  const target = container ?? (typeof document !== "undefined" ? document.body : null);
-  if (!target) return null;
-  return createPortal(children, target);
-}
 
 // Section partition: partitionAcademicCourses and current.map((item) => item.id)
 // Academic courses loader: loadMyCourses

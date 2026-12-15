@@ -12,7 +12,7 @@ Centro de Estudio UBB is an institutional Learning Management System (LMS) desig
                   ┌──────────────────────────────────────────────┐
                   │          Client Runtimes / Consumers         │
                   │   - Desktop / Mobile Web (Next.js 16)        │
-                  │   - Android Native Shell (Capacitor 7)       │
+                  │   - Android Native Shell (Capacitor 8)       │
                   └──────────────┬───────────────────────────────┘
                                  │
                  HTTPS / REST    │     Real-Time Listeners (onSnapshot)
@@ -53,7 +53,7 @@ Centro de Estudio UBB is an institutional Learning Management System (LMS) desig
    - Deterministic domain mapping: `@alumnos.ubiobio.cl` $\rightarrow$ `student`, `@ubiobio.cl` $\rightarrow$ `teacher`.
    - Synchronized across 4 architectural mirrors (TypeScript policy, Firestore rules, Storage rules, Native strings).
 
-4. **Mobile Runtime — Capacitor 7:**
+4. **Mobile Runtime — Capacitor 8:**
    - Remote-first WebView pointing to `https://ceoubb.com`.
    - Offline contingency document in `capacitor/www/`.
    - Dynamic safe-area inset management and native bridge abstractions (`lib/mobile-bridge.ts`).

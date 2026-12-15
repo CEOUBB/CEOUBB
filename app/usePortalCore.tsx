@@ -49,6 +49,7 @@ import {
 } from "../lib/communications.ts";
 import { forgetPreferences, useReducedMotionPreference } from "../lib/user-preferences";
 import { portalSessionReducer } from "./portal-session";
+import { buildCampusUrl, parseCampusUrl, screenAllowed } from "./portal-url";
 import { transitionView } from "../lib/view-transition";
 import { sectionRoleFor } from "../lib/section-roles";
 import type { PaletteItem } from "./command-palette";
@@ -496,6 +497,53 @@ export function usePortalCore(initialSession?: SessionState) {
     (next: Course) => (mobile ? setPreview(next) : enterCourse(next)),
     [enterCourse, mobile, setPreview]
   );
+
+  const urlHydrated = useRef(false);
+  const coursesReady = academicSections !== null;
+
+  // Implements: REQ-NAV-URL-01
+  useEffect(() => {
+    if (!user || !urlHydrated.current) return;
+    const { pathname, search, hash, href } = window.location;
+
+    if (pathname !== "/campus" && pathname !== "/") return;
+    const next = buildCampusUrl(href, {
+      screen,
+      courseId: screen === "course" ? (course?.id ?? null) : null,
+    });
+
+    if (next !== `${pathname}${search}${hash}`) window.history.pushState(null, "", next);
+  }, [course?.id, screen, user]);
+
+  // Implements: REQ-NAV-URL-01
+  useEffect(() => {
+    if (!user) {
+      urlHydrated.current = false;
+      return;
+    }
+
+    if (!coursesReady) return;
+    const syncFromUrl = () => {
+      urlHydrated.current = true;
+      const target = parseCampusUrl(window.location.search);
+      const match =
+        target.screen === "course"
+          ? [...courses, ...archivedCourses].find((item) => item.id === target.courseId)
+          : undefined;
+
+      if (match) {
+        dispatchNav({ type: "ENTER_COURSE", course: match });
+        return;
+      }
+
+      const allowed = target.screen !== "course" && screenAllowed(target.screen, user.role);
+      dispatchNav({ type: "SET_SCREEN", screen: allowed ? target.screen : "courses" });
+    };
+
+    if (!urlHydrated.current) syncFromUrl();
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, [archivedCourses, courses, coursesReady, user]);
 
   const persistRead = useCallback((keys: readonly string[]) => {
     if (keys.length === 0) return;

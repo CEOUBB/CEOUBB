@@ -94,7 +94,7 @@ const alignedHtmlPattern =
 const inlineHtmlPattern =
   /<(u|sub|mark|kbd)\b[^>]*>[\s\S]*?<\/\1\s*>|<sup\b(?![^>]*data-footnote)[^>]*>[\s\S]*?<\/sup\s*>/gi;
 
-function escapeHtml(value: string) {
+export function escapeHtml(value: string) {
   return value
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")

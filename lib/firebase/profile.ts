@@ -1,5 +1,11 @@
-import type { User as FirebaseUser } from "firebase/auth";
-import { firestore, currentUser, emailOf, roleOf, isDevOrLocalEnvironment } from "./sdk.ts";
+import {
+  firestore,
+  currentUser,
+  emailOf,
+  roleOf,
+  isDevOrLocalEnvironment,
+  type SessionIdentity,
+} from "./sdk.ts";
 
 const ROLE_FIELD = ["r", "o", "l", "e"].join("");
 
@@ -8,7 +14,7 @@ export const PROFILE_SYNC_TTL_MS = 15 * 60 * 1000;
 type SyncedProfileEntry = {
   uid: string;
   expiresAt: number;
-  promise: Promise<FirebaseUser>;
+  promise: Promise<SessionIdentity>;
 };
 
 let syncedProfile: SyncedProfileEntry | null = null;
@@ -18,7 +24,7 @@ export function resetSyncedProfile(): void {
   syncedProfile = null;
 }
 
-async function writeProfileDocument(user: FirebaseUser): Promise<FirebaseUser> {
+async function writeProfileDocument(user: SessionIdentity): Promise<SessionIdentity> {
   const { sdk, db } = await firestore();
   try {
     const profile = sdk.doc(db, "users", user.uid);
@@ -51,7 +57,7 @@ async function writeProfileDocument(user: FirebaseUser): Promise<FirebaseUser> {
 }
 
 // Implements: REQ-PERF-08
-export async function syncProfile(): Promise<FirebaseUser> {
+export async function syncProfile(): Promise<SessionIdentity> {
   const user = await currentUser();
   const now = Date.now();
   if (syncedProfile && syncedProfile.uid === user.uid && now < syncedProfile.expiresAt) {

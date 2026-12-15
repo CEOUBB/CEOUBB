@@ -2,7 +2,22 @@
 
 ## Moodle UBB vs. Adecca UBB vs. CEOUBB
 
-**Status revision: 2026-08-11 (second revision).** The original edition of this document was a gap analysis written before implementation. The first revision recorded what was built. This revision reframes the document around the project's stated objective: **presenting CEOUBB to Universidad del Bío-Bío as the next official LMS.** That objective raises the bar rather than lowering it, so the document now separates _feature parity_ (sections 2–5) from _institutional adoption readiness_ (sections 7–9), and states what a state university's evaluation will demand that a pilot never had to answer.
+**Status revision: 2026-12-15 (third revision).** The capability tables below were written on 2026-08-11 and are kept as the historical baseline. The following capabilities have since shipped and supersede every row that marks them as open or partial:
+
+- **Relational academic hierarchy in Turso:** `facultades`, `departamentos`, `carreras`, `asignaturas`, `periodos`, `secciones` and `matriculas` (`db/schema.ts`), with periods that archive into read-only history.
+- **Per-section isolation:** course data is readable only through the server-written projection `enrollments/{uid}/sections/{seccionId}`, enforced by Firestore and Storage rules with `exists()`.
+- **Submissions:** individual and team submissions with exact-path receipts and enrollment checks.
+- **Quizzes:** a callable quiz engine bound to gradebook items, with server-held answer keys.
+- **Moodle and ADECCA imports:** course content and roster imports with pending enrollments claimed on first institutional sign-in.
+- **Interoperability:** LTI 1.3 launches, SCORM 1.2, SCORM 2004, xAPI packages and QTI items (`lib/interop/`).
+- **Grade audit trail:** audited grade writes with retained history and an aged IP purge.
+- **Course page builder:** team-named sections, hidden and scheduled items, and 30-day trash recovery.
+- **Staging environment:** a separate Firebase project and Worker gated before production.
+- **No hardcoded personal accounts:** the `owner` rank is an administrative state, never an email address.
+
+Institutional gates that remain explicitly open: institutional SSO (SAML 2.0 / OIDC), SIS synchronization, Cloudflare load certification at full institutional scale, drilled backup and restore, an external WCAG audit, and a signed data processing agreement.
+
+**Previous status revision: 2026-08-11 (second revision).** The original edition of this document was a gap analysis written before implementation. The first revision recorded what was built. This revision reframes the document around the project's stated objective: **presenting CEOUBB to Universidad del Bío-Bío as the next official LMS.** That objective raises the bar rather than lowering it, so the document now separates _feature parity_ (sections 2–5) from _institutional adoption readiness_ (sections 7–9), and states what a state university's evaluation will demand that a pilot never had to answer.
 
 Implementation notes, the manual verification matrix and deployment status live in `PLAN.md`; architectural invariants live in `AGENTS.md`.
 

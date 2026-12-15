@@ -84,5 +84,7 @@
   "tests/wave2-retention-and-indexes.test.ts": "9ba2be207dc3e53c01cbe13afb3e3fa4b2f15fef1c8c57e9d6f07baa5096b185",
   "tests/wave3-firestore-scale.test.ts": "78f5149d2d3d23c476559d3b3b407cd656c2e2aefaf5d6cb56a563d20e1927e7",
   "tests/wave3-interop-worker-bounds.test.ts": "1fc3b187b4611d4b6165b1da7a1cff4bd836bf1fad939b6059d72e21a1d573d8",
-  "tests/wave3-mobile-bridge.test.ts": "1edd50784732965b38d5260baf34491344164c98f0e9abc079191b4b7015ab9f"
+  "tests/wave3-mobile-bridge.test.ts": "1edd50784732965b38d5260baf34491344164c98f0e9abc079191b4b7015ab9f",
+  "tests/wave4-css-routing-a11y.test.ts": "32ad261d8576440ba9281b3fe8f4bb8a90a185e8b54aff7731d6aeb959265948",
+  "tests/wave4-modularity.test.ts": "0028bf6a21d2c6aa6cf9332a835542c0e816f1ad3c74c2b6716bfdbaf23cd1dd"
 }

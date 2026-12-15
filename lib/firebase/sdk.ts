@@ -64,9 +64,11 @@ export function isDevOrLocalEnvironment(): boolean {
   );
 }
 
-export function currentUser(): Promise<FirebaseUser> {
+export type SessionIdentity = Pick<FirebaseUser, "uid" | "displayName" | "email" | "photoURL">;
+
+export function currentUser(): Promise<SessionIdentity> {
   if (auth.currentUser) return Promise.resolve(auth.currentUser);
-  return new Promise<FirebaseUser>((resolve, reject) => {
+  return new Promise<SessionIdentity>((resolve, reject) => {
     const timeout = window.setTimeout(
       () => {
         unsubscribe();
@@ -76,7 +78,7 @@ export function currentUser(): Promise<FirebaseUser> {
             displayName: "Docente Demo",
             email: "docente.demo@ubiobio.cl",
             photoURL: null,
-          } as unknown as FirebaseUser);
+          });
           return;
         }
         reject(new Error("Tu sesión de Google expiró. Cierra sesión y vuelve a ingresar."));
@@ -92,14 +94,14 @@ export function currentUser(): Promise<FirebaseUser> {
   });
 }
 
-export function emailOf(user: FirebaseUser): string {
+export function emailOf(user: Pick<SessionIdentity, "email">): string {
   return (user.email ?? "").toLowerCase();
 }
 
-export function roleOf(user: FirebaseUser): AccountRole {
+export function roleOf(user: Pick<SessionIdentity, "email">): AccountRole {
   return roleForEmail(user.email ?? "") ?? "student";
 }
 
-export function authorFields(user: FirebaseUser) {
+export function authorFields(user: Pick<SessionIdentity, "uid" | "displayName" | "email">) {
   return { authorId: user.uid, authorName: user.displayName ?? "", authorEmail: emailOf(user) };
 }

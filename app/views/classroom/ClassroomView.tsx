@@ -274,7 +274,7 @@ export function ClassroomView({
       style={{ "--course-tone": course.tone } as React.CSSProperties}
     >
       <RichTextAssets />
-      <main className="classroom-main">
+      <div className="classroom-main">
         {course.readOnly && (
           <div className="classroom-archive-notice" role="status">
             <LockKey aria-hidden="true" size={19} weight="fill" />
@@ -418,7 +418,7 @@ export function ClassroomView({
             </ClassroomErrorBoundary>
           </div>
         </Screen>
-      </main>
+      </div>
     </div>
   );
 }

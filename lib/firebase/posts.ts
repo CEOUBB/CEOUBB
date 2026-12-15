@@ -1,4 +1,10 @@
-import { firestore, currentUser, authorFields, isDevOrLocalEnvironment } from "./sdk.ts";
+import {
+  firestore,
+  currentUser,
+  authorFields,
+  isDevOrLocalEnvironment,
+  type SessionIdentity,
+} from "./sdk.ts";
 import { syncProfile } from "./profile.ts";
 import {
   type ClassroomAttachment,
@@ -726,7 +732,7 @@ export async function publishClassroomPost(
   // Implements: REQ-PUB-09
   const attachments = toAttachments(input.attachments ?? []);
 
-  let user: { uid: string; displayName?: string | null; email?: string | null };
+  let user: Pick<SessionIdentity, "uid" | "displayName" | "email">;
   try {
     user = await currentUser();
   } catch (err) {
@@ -742,7 +748,7 @@ export async function publishClassroomPost(
   }
 
   const postFields = {
-    ...authorFields(user as unknown as import("firebase/auth").User),
+    ...authorFields(user),
     courseId,
     title: input.title.trim(),
     body,

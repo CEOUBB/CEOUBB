@@ -5,7 +5,7 @@ import { Command } from "cmdk";
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTouchCapable } from "@/lib/hooks/use-touch-capable";
-import { ClientPortal } from "./Portal";
+import { ClientPortal } from "./client-portal";
 
 export type PaletteItem = {
   id: string;

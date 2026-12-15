@@ -143,14 +143,14 @@ All plans are fully self-contained, specify exact file locations, explain the co
 | [090](090-wave2-enrollment-moodle-integrity.md) | Wave 2 | Preserve non-student roles, decouple Moodle Turso/Firestore locks, parallelize login claims | P1 | M | — | DONE |
 | [091](091-wave2-turso-indexes-retention-and-account-cleanup.md) | Wave 2 | Journaled Turso scale indexes (`0015`), batched daily retention cron, complete account deletion | P1 | M | — | DONE |
 | [092](092-wave2-functions-lint-behavioral-tests-ci.md) | Wave 2 | Lint `firebase/functions/*.js`, expand `check:functions`, fix `agent-qa.yml` API shard, behavioral schedule tests | P2 | M | 089, 091 | DONE |
-| [093](093-wave3-firestore-listeners-and-250-cap.md) | Wave 3 | Debounce Firestore listener detach, deduplicate `syncProfile`, throttle presence, bound `watchOwnSubmissions` | P1 | M | — | TODO |
-| [094](094-wave3-worker-interop-and-revocation-bounds.md) | Wave 3 | Bound concurrency in `interop-storage.ts` & collapse `contentGrant()` DB hops | P1 | M | 086 | TODO |
-| [095](095-wave3-code-splitting-and-barrel-decoupling.md) | Wave 3 | Split `lib/rich-text-core.ts`, narrow Firebase leaf imports, lazy-load teacher tabs, `domAnimation` + collapsed deferral | P1 | M | 093 | TODO |
-| [096](096-wave3-dependencies-and-dead-code-cleanup.md) | Wave 3 | Move `sonner` to `dependencies`, raise TS target to `ES2022`, retire orphaned `vercel.json` | P2 | S | — | TODO |
-| [097](097-wave3-mobile-bridge-and-capacitor-sync.md) | Wave 3 | Fix mobile bridge `staging.ceoubb.com` matching & repair Capacitor 8 iOS `Podfile` / `Info.plist` | P2 | S | — | TODO |
-| [098](098-wave4-portal-state-server-boundaries-and-god-modules.md) | Wave 4 | Break `Portal <-> command-palette` cycle, extract portal subscriptions, split `TeacherGradesSection` & `MultimodalEditor`, remove `as unknown as` | P2 | L | 095 | TODO |
-| [099](099-wave4-css-layering-and-campus-routing.md) | Wave 4 | Wrap `globals.css` base resets in `@layer base`, remove nested `<main>`, add URL-synchronized campus navigation | P2 | M | 098 | TODO |
-| [100](100-wave4-adr-docs-and-governance-sync.md) | Wave 4 | Sync ADRs, institutional dossier, `staging.md`, `PRODUCT.md`, `AGENTS.md`, `README.md`, archive `PLAN.md` | P2 | S | 084–099 | TODO |
+| [093](093-wave3-firestore-listeners-and-250-cap.md) | Wave 3 | Debounce Firestore listener detach, deduplicate `syncProfile`, throttle presence, bound `watchOwnSubmissions` | P1 | M | — | DONE |
+| [094](094-wave3-worker-interop-and-revocation-bounds.md) | Wave 3 | Bound concurrency in `interop-storage.ts` & collapse `contentGrant()` DB hops | P1 | M | 086 | DONE |
+| [095](095-wave3-code-splitting-and-barrel-decoupling.md) | Wave 3 | Split `lib/rich-text-core.ts`, narrow Firebase leaf imports, lazy-load teacher tabs, `domAnimation` + collapsed deferral | P1 | M | 093 | DONE (`domMax` kept async: layout and Reorder in use) |
+| [096](096-wave3-dependencies-and-dead-code-cleanup.md) | Wave 3 | Move `sonner` to `dependencies`, raise TS target to `ES2022`, retire orphaned `vercel.json` | P2 | S | — | PARTIAL (`sonner` stays dev only: sealed `support-pages` test) |
+| [097](097-wave3-mobile-bridge-and-capacitor-sync.md) | Wave 3 | Fix mobile bridge `staging.ceoubb.com` matching & repair Capacitor 8 iOS `Podfile` / `Info.plist` | P2 | S | — | DONE |
+| [098](098-wave4-portal-state-server-boundaries-and-god-modules.md) | Wave 4 | Break `Portal <-> command-palette` cycle, extract portal subscriptions, split `TeacherGradesSection` & `MultimodalEditor`, remove `as unknown as` | P2 | L | 095 | PARTIAL (subscription extraction and `TeacherGrades` split blocked by sealed source tests) |
+| [099](099-wave4-css-layering-and-campus-routing.md) | Wave 4 | Wrap `globals.css` base resets in `@layer base`, remove nested `<main>`, add URL-synchronized campus navigation | P2 | M | 098 | DONE |
+| [100](100-wave4-adr-docs-and-governance-sync.md) | Wave 4 | Sync ADRs, institutional dossier, `staging.md`, `PRODUCT.md`, `AGENTS.md`, `README.md`, archive `PLAN.md` | P2 | S | 084–099 | DONE |
 
 ### Sealed-Test Constraints Noted During Planning
 

@@ -51,5 +51,5 @@ Se establece una **invariante de seguridad estricta basada en el dominio de corr
 
 ### Negativas / Mitigaciones:
 
-- **Excepciones de Cuentas de Desarrollo:** La existencia de correos personales para los creadores del proyecto representa una deuda transitoria mientras se tramita el convenio institucional oficial.
-  - _Mitigación:_ Documentado formalmente en el backlog de `PLAN.md`; estas excepciones serán sustituidas por identidades SAML 2.0 / OIDC del directorio activo UBB cuando se concrete la adopción oficial.
+- **Sin Excepciones de Cuentas Personales:** Ningún correo personal concede acceso ni rango. El rango `owner` es un estado administrativo en Turso proyectado a Firestore.
+  - _Mitigación:_ La migración futura a identidades SAML 2.0 / OIDC del directorio activo UBB reemplazará el inicio de sesión con Google cuando se concrete la adopción oficial.
