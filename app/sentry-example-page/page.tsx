@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 // Implements: REQ-SEC-11
 export default function SentryExamplePage() {
-  if (process.env.NODE_ENV === "production") {
+  if (process.env.NODE_ENV === "production" && process.env.CEOUBB_QA !== "1") {
     notFound();
   }
   return <SentryExampleClient />;
