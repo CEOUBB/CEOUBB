@@ -172,19 +172,30 @@ function normalizedAssistant(value: unknown): AssistantInput {
   }
 }
 
-async function managedSection(actor: PublicUser, sectionId: string, db: Database, writable = true) {
-  requireTeacher(actor);
-  if (!/^[a-z0-9][a-z0-9-]{1,60}$/.test(sectionId)) {
+const SECTION_ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,60}$/;
+
+function assertSectionId(sectionId: string): void {
+  if (!SECTION_ID_PATTERN.test(sectionId)) {
     throw new CourseManagementError("NOT_FOUND", 404, "El ramo no existe.");
   }
-  const rows = await db
+}
+
+function selectManagedSection(db: Database, sectionId: string) {
+  return db
     .select({ id: secciones.id, teacherId: secciones.docenteId, periodStatus: periodos.estado })
     .from(secciones)
     .innerJoin(periodos, eq(secciones.periodoId, periodos.id))
     .where(eq(secciones.id, sectionId))
     .limit(1);
-  const section = rows[0];
+}
+
+function assertManagedSection<T extends { id: string; teacherId: string; periodStatus: string }>(
+  actor: PublicUser,
+  section: T | undefined,
+  writable = true
+): T {
   if (!section) throw new CourseManagementError("NOT_FOUND", 404, "El ramo no existe.");
+
   if (actor.role !== "owner" && section.teacherId !== actor.id) {
     throw new CourseManagementError(
       "FORBIDDEN",
@@ -196,43 +207,8 @@ async function managedSection(actor: PublicUser, sectionId: string, db: Database
   if (writable && section.periodStatus !== "abierto") {
     throw new CourseManagementError("CONFLICT", 409, "El período de esta sección está cerrado.");
   }
-  return section;
-}
 
-async function courseById(
-  sectionId: string,
-  role: CourseSectionRole,
-  actor: PublicUser,
-  db: Database
-): Promise<ManagedCourse> {
-  const rows = await db
-    .select({
-      id: secciones.id,
-      assignmentName: asignaturas.nombre,
-      assignmentCode: asignaturas.codigo,
-      creditsSct: asignaturas.creditosSct,
-      departmentId: asignaturas.departamentoId,
-      periodId: periodos.id,
-      periodName: periodos.nombre,
-      sectionNumber: secciones.numeroSeccion,
-      teacherId: secciones.docenteId,
-      teacherName: users.name,
-      title: sectionProfiles.title,
-      description: sectionProfiles.description,
-      modality: sectionProfiles.modality,
-      room: sectionProfiles.room,
-      tone: sectionProfiles.tone,
-    })
-    .from(secciones)
-    .innerJoin(asignaturas, eq(secciones.asignaturaId, asignaturas.id))
-    .innerJoin(periodos, eq(secciones.periodoId, periodos.id))
-    .innerJoin(users, eq(secciones.docenteId, users.id))
-    .leftJoin(sectionProfiles, eq(sectionProfiles.seccionId, secciones.id))
-    .where(eq(secciones.id, sectionId))
-    .limit(1);
-  const row = rows[0];
-  if (!row) throw new CourseManagementError("NOT_FOUND", 404, "El ramo no existe.");
-  return toCourse({ ...row, role }, actor.id, actor.role === "owner");
+  return section;
 }
 
 export async function listUserCourses(
@@ -378,7 +354,12 @@ export async function createTeacherCourse(
       .where(eq(periodos.id, input.periodId))
       .limit(1),
     db
-      .select({ id: asignaturas.id, name: asignaturas.nombre, credits: asignaturas.creditosSct })
+      .select({
+        id: asignaturas.id,
+        name: asignaturas.nombre,
+        credits: asignaturas.creditosSct,
+        departmentId: asignaturas.departamentoId,
+      })
       .from(asignaturas)
       .where(eq(asignaturas.codigo, input.code))
       .limit(1),
@@ -484,7 +465,28 @@ export async function createTeacherCourse(
       "No se pudo habilitar el aula ahora. Intenta nuevamente en unos minutos."
     );
   }
-  return courseById(sectionId, "teacher", actor, db);
+  return toCourse(
+    {
+      id: sectionId,
+      assignmentName: subject?.name ?? input.name,
+      assignmentCode: input.code,
+      creditsSct: subject?.credits ?? input.creditsSct,
+      departmentId: subject?.departmentId ?? input.departmentId,
+      periodId: period.id,
+      periodName: period.name,
+      sectionNumber: input.sectionNumber,
+      teacherId: actor.id,
+      teacherName: actor.name,
+      role: "teacher",
+      title: input.name,
+      description: input.summary,
+      modality: input.modality,
+      room: input.room,
+      tone: input.tone,
+    },
+    actor.id,
+    actor.role === "owner"
+  );
 }
 
 export async function updateTeacherCourse(
@@ -494,11 +496,22 @@ export async function updateTeacherCourse(
   dependencies: CourseManagementDependencies = {}
 ): Promise<ManagedCourse> {
   const input = normalizedUpdate(value);
+  requireTeacher(actor);
+  assertSectionId(sectionId);
   const db = database(dependencies);
-  await managedSection(actor, sectionId, db);
   const existingRows = await db
     .select({
+      id: secciones.id,
       assignmentName: asignaturas.nombre,
+      assignmentCode: asignaturas.codigo,
+      creditsSct: asignaturas.creditosSct,
+      departmentId: asignaturas.departamentoId,
+      periodId: periodos.id,
+      periodName: periodos.nombre,
+      periodStatus: periodos.estado,
+      sectionNumber: secciones.numeroSeccion,
+      teacherId: secciones.docenteId,
+      teacherName: users.name,
       title: sectionProfiles.title,
       description: sectionProfiles.description,
       modality: sectionProfiles.modality,
@@ -507,11 +520,12 @@ export async function updateTeacherCourse(
     })
     .from(secciones)
     .innerJoin(asignaturas, eq(secciones.asignaturaId, asignaturas.id))
+    .innerJoin(periodos, eq(secciones.periodoId, periodos.id))
+    .innerJoin(users, eq(secciones.docenteId, users.id))
     .leftJoin(sectionProfiles, eq(sectionProfiles.seccionId, secciones.id))
     .where(eq(secciones.id, sectionId))
     .limit(1);
-  const existing = existingRows[0];
-  if (!existing) throw new CourseManagementError("NOT_FOUND", 404, "El ramo no existe.");
+  const existing = assertManagedSection(actor, existingRows[0], true);
   const values = {
     seccionId: sectionId,
     title: input.title ?? existing.title ?? existing.assignmentName,
@@ -535,7 +549,28 @@ export async function updateTeacherCourse(
         updatedAt: values.updatedAt,
       },
     });
-  return courseById(sectionId, "teacher", actor, db);
+  return toCourse(
+    {
+      id: existing.id,
+      assignmentName: existing.assignmentName,
+      assignmentCode: existing.assignmentCode,
+      creditsSct: existing.creditsSct,
+      departmentId: existing.departmentId,
+      periodId: existing.periodId,
+      periodName: existing.periodName,
+      sectionNumber: existing.sectionNumber,
+      teacherId: existing.teacherId,
+      teacherName: existing.teacherName,
+      role: "teacher",
+      title: values.title,
+      description: values.description,
+      modality: values.modality,
+      room: values.room,
+      tone: values.tone,
+    },
+    actor.id,
+    actor.role === "owner"
+  );
 }
 
 export async function listCourseAssistants(
@@ -543,23 +578,28 @@ export async function listCourseAssistants(
   sectionId: string,
   options: { limit?: number; cursor?: string | null } & CourseManagementDependencies = {}
 ): Promise<Page<CourseAssistant>> {
+  requireTeacher(actor);
+  assertSectionId(sectionId);
   const db = database(options);
-  await managedSection(actor, sectionId, db, false);
   const limit = boundedLimit(options.limit);
-  const rows = await db
-    .select({ userId: users.id, name: users.name, email: users.email })
-    .from(matriculas)
-    .innerJoin(users, eq(matriculas.usuarioId, users.id))
-    .where(
-      and(
-        eq(matriculas.seccionId, sectionId),
-        eq(matriculas.rolSeccion, "assistant"),
-        eq(matriculas.estado, "activa"),
-        options.cursor ? gt(users.id, options.cursor) : undefined
+  const [sectionRows, rows] = await Promise.all([
+    selectManagedSection(db, sectionId),
+    db
+      .select({ userId: users.id, name: users.name, email: users.email })
+      .from(matriculas)
+      .innerJoin(users, eq(matriculas.usuarioId, users.id))
+      .where(
+        and(
+          eq(matriculas.seccionId, sectionId),
+          eq(matriculas.rolSeccion, "assistant"),
+          eq(matriculas.estado, "activa"),
+          options.cursor ? gt(users.id, options.cursor) : undefined
+        )
       )
-    )
-    .orderBy(asc(users.id))
-    .limit(limit + 1);
+      .orderBy(asc(users.id))
+      .limit(limit + 1),
+  ]);
+  assertManagedSection(actor, sectionRows[0], false);
   return page(rows, limit, (row) => row.userId);
 }
 
@@ -570,14 +610,41 @@ export async function assignCourseAssistant(
   dependencies: CourseManagementDependencies = {}
 ): Promise<CourseAssistant> {
   const input = normalizedAssistant(value);
+  requireTeacher(actor);
+  assertSectionId(sectionId);
   const db = database(dependencies);
-  await managedSection(actor, sectionId, db);
-  const targetRows = await db
-    .select({ id: users.id, name: users.name, email: users.email, role: users.role })
-    .from(users)
-    .where(eq(users.email, input.email))
-    .limit(1);
+  const [sectionRows, targetRows] = await Promise.all([
+    selectManagedSection(db, sectionId),
+    db
+      .select({
+        id: users.id,
+        name: users.name,
+        email: users.email,
+        role: users.role,
+        enrollmentId: matriculas.id,
+        enrollmentRole: matriculas.rolSeccion,
+        enrollmentStatus: matriculas.estado,
+        enrollmentCreatedAt: matriculas.createdAt,
+        assignmentId: assistantAssignments.id,
+      })
+      .from(users)
+      .leftJoin(
+        matriculas,
+        and(eq(matriculas.seccionId, sectionId), eq(matriculas.usuarioId, users.id))
+      )
+      .leftJoin(
+        assistantAssignments,
+        and(
+          eq(assistantAssignments.seccionId, sectionId),
+          eq(assistantAssignments.usuarioId, users.id)
+        )
+      )
+      .where(eq(users.email, input.email))
+      .limit(1),
+  ]);
+  assertManagedSection(actor, sectionRows[0], true);
   const target = targetRows[0];
+
   if (!target || target.role !== "student") {
     throw new CourseManagementError(
       "NOT_FOUND",
@@ -585,34 +652,26 @@ export async function assignCourseAssistant(
       "La cuenta estudiantil debe haber ingresado antes a CEOUBB."
     );
   }
-  const [enrollmentRows, assignmentRows] = await Promise.all([
-    db
-      .select({
-        id: matriculas.id,
-        role: matriculas.rolSeccion,
-        status: matriculas.estado,
-        createdAt: matriculas.createdAt,
-      })
-      .from(matriculas)
-      .where(and(eq(matriculas.seccionId, sectionId), eq(matriculas.usuarioId, target.id)))
-      .limit(1),
-    db
-      .select()
-      .from(assistantAssignments)
-      .where(
-        and(
-          eq(assistantAssignments.seccionId, sectionId),
-          eq(assistantAssignments.usuarioId, target.id)
-        )
-      )
-      .limit(1),
-  ]);
-  const enrollment = enrollmentRows[0];
-  if (assignmentRows[0] && enrollment?.role === "assistant" && enrollment.status === "activa") {
+
+  const enrollment =
+    target.enrollmentId &&
+    target.enrollmentRole &&
+    target.enrollmentStatus &&
+    target.enrollmentCreatedAt
+      ? {
+          id: target.enrollmentId,
+          role: target.enrollmentRole,
+          status: target.enrollmentStatus,
+          createdAt: target.enrollmentCreatedAt,
+        }
+      : undefined;
+
+  if (target.assignmentId && enrollment?.role === "assistant" && enrollment.status === "activa") {
     return { userId: target.id, name: target.name, email: target.email };
   }
+
   const createdAt = nowIso(dependencies);
-  const assignmentId = assignmentRows[0]?.id ?? crypto.randomUUID();
+  const assignmentId = target.assignmentId ?? crypto.randomUUID();
   const previousRole = enrollment && enrollment.role !== "assistant" ? enrollment.role : null;
   const previousStatus = enrollment ? enrollment.status : null;
   const assignmentWrite = db
@@ -685,30 +744,41 @@ export async function removeCourseAssistant(
   userId: string,
   dependencies: CourseManagementDependencies = {}
 ): Promise<void> {
+  requireTeacher(actor);
+  assertSectionId(sectionId);
   const db = database(dependencies);
-  await managedSection(actor, sectionId, db);
-  if (!userId || userId.length > 1500 || /[/\s]/.test(userId)) {
+  const validUserId = Boolean(userId && userId.length <= 1500 && !/[/\s]/.test(userId));
+  const [sectionRows, assignmentRows, enrollmentRows] = await Promise.all([
+    selectManagedSection(db, sectionId),
+    validUserId
+      ? db
+          .select()
+          .from(assistantAssignments)
+          .where(
+            and(
+              eq(assistantAssignments.seccionId, sectionId),
+              eq(assistantAssignments.usuarioId, userId)
+            )
+          )
+          .limit(1)
+      : Promise.resolve([]),
+    validUserId
+      ? db
+          .select({ id: matriculas.id, createdAt: matriculas.createdAt })
+          .from(matriculas)
+          .where(and(eq(matriculas.seccionId, sectionId), eq(matriculas.usuarioId, userId)))
+          .limit(1)
+      : Promise.resolve([]),
+  ]);
+  assertManagedSection(actor, sectionRows[0], true);
+
+  if (!validUserId) {
     throw new CourseManagementError("NOT_FOUND", 404, "La ayudantía no existe.");
   }
-  const [assignmentRows, enrollmentRows] = await Promise.all([
-    db
-      .select()
-      .from(assistantAssignments)
-      .where(
-        and(
-          eq(assistantAssignments.seccionId, sectionId),
-          eq(assistantAssignments.usuarioId, userId)
-        )
-      )
-      .limit(1),
-    db
-      .select({ id: matriculas.id, createdAt: matriculas.createdAt })
-      .from(matriculas)
-      .where(and(eq(matriculas.seccionId, sectionId), eq(matriculas.usuarioId, userId)))
-      .limit(1),
-  ]);
+
   const assignment = assignmentRows[0];
   const enrollment = enrollmentRows[0];
+
   if (!assignment || !enrollment) {
     throw new CourseManagementError("NOT_FOUND", 404, "La ayudantía no existe.");
   }

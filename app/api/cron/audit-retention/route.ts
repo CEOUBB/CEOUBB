@@ -27,19 +27,33 @@ export async function GET(request: Request) {
     return Response.json({ error: "Credencial de programador inválida." }, { status: 401 });
 
   try {
-    const purged = await purgeAgedAuditIpAddresses(auditIpRetentionCutoff(new Date()));
-    let pendingAdeccaPurged = 0;
-    let pendingMoodlePurged = 0;
-    for (let batch = 0; batch < 50; batch += 1) {
-      const [adecca, moodle] = await Promise.all([
-        purgeExpiredPendingAdeccaEnrollments(),
-        purgeExpiredPendingMoodleEnrollments(),
-      ]);
-      pendingAdeccaPurged += adecca;
-      pendingMoodlePurged += moodle;
-      if (adecca < 100 && moodle < 100) break;
-    }
-    return Response.json({ purged, pendingAdeccaPurged, pendingMoodlePurged });
+    const drainPending = async () => {
+      let pendingAdeccaPurged = 0;
+      let pendingMoodlePurged = 0;
+      let adeccaActive = true;
+      let moodleActive = true;
+
+      for (let batch = 0; batch < 50 && (adeccaActive || moodleActive); batch += 1) {
+        const [adecca, moodle] = await Promise.all([
+          adeccaActive ? purgeExpiredPendingAdeccaEnrollments() : Promise.resolve(0),
+          moodleActive ? purgeExpiredPendingMoodleEnrollments() : Promise.resolve(0),
+        ]);
+        pendingAdeccaPurged += adecca;
+        pendingMoodlePurged += moodle;
+
+        if (adecca < 100) adeccaActive = false;
+
+        if (moodle < 100) moodleActive = false;
+      }
+
+      return { pendingAdeccaPurged, pendingMoodlePurged };
+    };
+
+    const [purged, pending] = await Promise.all([
+      purgeAgedAuditIpAddresses(auditIpRetentionCutoff(new Date())),
+      drainPending(),
+    ]);
+    return Response.json({ purged, ...pending });
   } catch {
     return Response.json({ error: "No se pudo ejecutar la purga de retención." }, { status: 500 });
   }

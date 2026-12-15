@@ -1,9 +1,17 @@
 import { inflateSync, unzipSync, ZipPassThrough } from "fflate";
+import { MoodleImportError, type MoodleImportErrorCode } from "./errors.ts";
+
+export { MoodleImportError, type MoodleImportErrorCode };
 
 export const MAX_MOODLE_ARCHIVE_BYTES = 250 * 1024 * 1024;
 export const MAX_MOODLE_EXPANDED_BYTES = 512 * 1024 * 1024;
 export const MAX_MOODLE_ENTRIES = 20_000;
 export const MAX_MOODLE_XML_BYTES = 8 * 1024 * 1024;
+
+const MAX_ZIP_CACHE_BYTES = 4 * 1024 * 1024;
+const MAX_ZIP_CACHED_ENTRY_BYTES = 1 * 1024 * 1024;
+const UTF8_FATAL_DECODER = new TextDecoder("utf-8", { fatal: true });
+const UTF8_DECODER = new TextDecoder("utf-8");
 
 type ArchiveEntry = {
   name: string;
@@ -16,19 +24,6 @@ export type MoodleArchive = {
   has: (name: string) => boolean;
   read: (name: string, limit?: number) => Promise<Uint8Array>;
 };
-
-export class MoodleImportError extends Error {
-  readonly code: "INVALID_ARCHIVE" | "ARCHIVE_LIMIT" | "UNSUPPORTED_CONTENT" | "INVALID_XML";
-
-  constructor(
-    message: string,
-    code: "INVALID_ARCHIVE" | "ARCHIVE_LIMIT" | "UNSUPPORTED_CONTENT" | "INVALID_XML"
-  ) {
-    super(message);
-    this.name = "MoodleImportError";
-    this.code = code;
-  }
-}
 
 function fail(message: string, code: MoodleImportError["code"] = "INVALID_ARCHIVE"): never {
   throw new MoodleImportError(message, code);
@@ -72,7 +67,7 @@ function archiveFromEntries(entries: ArchiveEntry[]): MoodleArchive {
 
 function text(bytes: Uint8Array) {
   try {
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/\0+$/g, "");
+    return UTF8_FATAL_DECODER.decode(bytes).replace(/\0+$/g, "");
   } catch {
     fail("El respaldo contiene texto que no usa UTF-8 válido.");
   }
@@ -199,17 +194,18 @@ type ZipEntryMeta = {
   compressionMethod: number;
 };
 
-function getZipEntryMap(bytes: Uint8Array): Map<string, ZipEntryMeta> {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+function getZipEntryMap(bytes: Uint8Array, view: DataView): Map<string, ZipEntryMeta> {
   const entries = new Map<string, ZipEntryMeta>();
   let eocd = bytes.length - 22;
+
   while (eocd >= Math.max(0, bytes.length - 65557) && view.getUint32(eocd, true) !== 0x06054b50) {
     eocd--;
   }
+
   if (eocd < 0 || view.getUint32(eocd, true) !== 0x06054b50) return entries;
   const count = view.getUint16(eocd + 10, true);
   let offset = view.getUint32(eocd + 16, true);
-  const decoder = new TextDecoder("utf-8");
+
   for (let i = 0; i < count; i++) {
     if (offset + 46 > bytes.length || view.getUint32(offset, true) !== 0x02014b50) break;
     const compressionMethod = view.getUint16(offset + 10, true);
@@ -220,7 +216,7 @@ function getZipEntryMap(bytes: Uint8Array): Map<string, ZipEntryMeta> {
     const extraLen = view.getUint16(offset + 30, true);
     const commentLen = view.getUint16(offset + 32, true);
     const localOffset = view.getUint32(offset + 42, true);
-    const rawName = decoder.decode(bytes.subarray(offset + 46, offset + 46 + nameLen));
+    const rawName = UTF8_DECODER.decode(bytes.subarray(offset + 46, offset + 46 + nameLen));
     entries.set(rawName, {
       crc,
       localOffset,
@@ -230,6 +226,7 @@ function getZipEntryMap(bytes: Uint8Array): Map<string, ZipEntryMeta> {
     });
     offset += 46 + nameLen + extraLen + commentLen;
   }
+
   return entries;
 }
 
@@ -244,17 +241,21 @@ function openZip(bytes: Uint8Array): MoodleArchive {
         if (file.name.endsWith("/")) return false;
         const name = safeArchivePath(file.name);
         expandedTotal += file.originalSize;
+
         if (expandedTotal > MAX_MOODLE_EXPANDED_BYTES) {
           fail("El respaldo expandido supera 512 MiB.", "ARCHIVE_LIMIT");
         }
+
         discovered.push({
           rawName: file.name,
           name,
           size: file.originalSize,
         });
+
         if (discovered.length > MAX_MOODLE_ENTRIES) {
           fail("El respaldo supera 20.000 entradas.", "ARCHIVE_LIMIT");
         }
+
         return false;
       },
     });
@@ -267,26 +268,36 @@ function openZip(bytes: Uint8Array): MoodleArchive {
     fail("El ZIP no contiene archivos restaurables.");
   }
 
-  const zipEntryMap = getZipEntryMap(bytes);
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const zipEntryMap = getZipEntryMap(bytes, view);
   const decompressedCache = new Map<string, Uint8Array>();
+  let cachedBytes = 0;
 
   const entries: ArchiveEntry[] = discovered.map((entry) => ({
     name: entry.name,
     size: entry.size,
     read: async () => {
       const cached = decompressedCache.get(entry.rawName);
-      if (cached) return cached;
+
+      if (cached) {
+        decompressedCache.delete(entry.rawName);
+        decompressedCache.set(entry.rawName, cached);
+        return cached;
+      }
+
       try {
         let content: Uint8Array | undefined;
         const meta = zipEntryMap.get(entry.rawName);
+
         if (meta && meta.localOffset + 30 <= bytes.length) {
-          const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
           if (view.getUint32(meta.localOffset, true) === 0x04034b50) {
             const localNameLen = view.getUint16(meta.localOffset + 26, true);
             const localExtraLen = view.getUint16(meta.localOffset + 28, true);
             const dataOffset = meta.localOffset + 30 + localNameLen + localExtraLen;
+
             if (dataOffset + meta.compressedSize <= bytes.length) {
               const slice = bytes.subarray(dataOffset, dataOffset + meta.compressedSize);
+
               if (meta.compressionMethod === 0) {
                 content = new Uint8Array(slice);
               } else if (meta.compressionMethod === 8) {
@@ -295,14 +306,34 @@ function openZip(bytes: Uint8Array): MoodleArchive {
             }
           }
         }
+
         if (!content || content.length !== entry.size) {
           fail(`La entrada ZIP ${entry.name} quedó incompleta.`);
         }
+
         const expectedCrc = meta?.crc;
+
         if (expectedCrc !== undefined && computeCrc(content) !== expectedCrc) {
           fail(`La entrada ZIP ${entry.name} no supera su CRC.`);
         }
-        decompressedCache.set(entry.rawName, content);
+
+        if (content.byteLength <= MAX_ZIP_CACHED_ENTRY_BYTES) {
+          while (
+            cachedBytes + content.byteLength > MAX_ZIP_CACHE_BYTES &&
+            decompressedCache.size > 0
+          ) {
+            const oldestKey = decompressedCache.keys().next().value;
+
+            if (oldestKey === undefined) break;
+            const oldest = decompressedCache.get(oldestKey);
+            decompressedCache.delete(oldestKey);
+            cachedBytes -= oldest?.byteLength ?? 0;
+          }
+
+          decompressedCache.set(entry.rawName, content);
+          cachedBytes += content.byteLength;
+        }
+
         return content;
       } catch (cause) {
         if (cause instanceof MoodleImportError) throw cause;
@@ -320,18 +351,23 @@ export async function openMoodleArchive(file: {
   arrayBuffer: () => Promise<ArrayBuffer>;
 }): Promise<MoodleArchive> {
   if (file.size <= 0) fail("Selecciona un respaldo que no esté vacío.");
+
   if (file.size > MAX_MOODLE_ARCHIVE_BYTES) {
     fail("El respaldo supera el máximo de 250 MiB.", "ARCHIVE_LIMIT");
   }
-  const sourceBytes = new Uint8Array(await file.arrayBuffer());
+
+  const sourceBuffer = await file.arrayBuffer();
+  const sourceBytes = new Uint8Array(sourceBuffer);
   const signature = sourceBytes.subarray(0, 4);
+
   if (signature[0] === 0x1f && signature[1] === 0x8b) {
     const bytes = await readStreamWithLimit(
-      new Blob([sourceBytes.slice().buffer]).stream().pipeThrough(new DecompressionStream("gzip")),
+      new Blob([sourceBuffer]).stream().pipeThrough(new DecompressionStream("gzip")),
       MAX_MOODLE_EXPANDED_BYTES
     );
     return openTar(bytes);
   }
+
   if (
     signature[0] === 0x50 &&
     signature[1] === 0x4b &&
@@ -339,5 +375,6 @@ export async function openMoodleArchive(file: {
   ) {
     return openZip(sourceBytes);
   }
+
   return openTar(sourceBytes);
 }

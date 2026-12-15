@@ -242,12 +242,7 @@ export function PublishConfirmDialog({
       onClose={onCancel}
       ref={dialogRef}
     >
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          onConfirm();
-        }}
-      >
+      <form action={() => onConfirm()}>
         <header>
           <h2 id="publish-dialog-title">{title}</h2>
           <button aria-label="Cerrar" onClick={onCancel} type="button">

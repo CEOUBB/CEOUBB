@@ -50,11 +50,13 @@ export async function POST(request: Request) {
 
     let user = existing[0];
     if (user) {
-      await db
-        .update(users)
-        .set({ name: targetTestUser.name, role: targetTestUser.role })
-        .where(eq(users.id, user.id));
-      user = { ...user, name: targetTestUser.name, role: targetTestUser.role };
+      if (user.name !== targetTestUser.name || user.role !== targetTestUser.role) {
+        await db
+          .update(users)
+          .set({ name: targetTestUser.name, role: targetTestUser.role })
+          .where(eq(users.id, user.id));
+        user = { ...user, name: targetTestUser.name, role: targetTestUser.role };
+      }
     } else {
       user = {
         id: targetTestUser.id,
@@ -68,19 +70,16 @@ export async function POST(request: Request) {
     }
 
     const safeUser = publicUser(user);
-    await claimPendingEnrollments({ id: user.id, email: user.email }).catch(() => undefined);
-    try {
-      await claimPendingMoodleEnrollments(safeUser);
-    } catch (claimError) {
-      console.error("[Dev Login Moodle Enrollment]:", claimError);
-    }
-    try {
-      await claimPendingAdeccaEnrollments(safeUser);
-    } catch (claimError) {
-      console.error("[Dev Login ADECCA Enrollment]:", claimError);
-    }
-
-    const cookie = await createSession(user.id);
+    const [cookie] = await Promise.all([
+      createSession(user.id),
+      claimPendingEnrollments({ id: user.id, email: user.email }).catch(() => undefined),
+      claimPendingMoodleEnrollments(safeUser).catch((claimError) => {
+        console.error("[Dev Login Moodle Enrollment]:", claimError);
+      }),
+      claimPendingAdeccaEnrollments(safeUser).catch((claimError) => {
+        console.error("[Dev Login ADECCA Enrollment]:", claimError);
+      }),
+    ]);
 
     const [current, archived] = await Promise.all([
       listUserSections(user.id, { limit: MAX_PAGE_SIZE, scope: "current" }).catch(() => ({

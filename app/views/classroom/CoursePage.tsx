@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   ArrowRight,
@@ -56,7 +56,7 @@ function storeCollapsed(courseId: string, ids: ReadonlySet<string>) {
 }
 
 // Implements: REQ-PAGE-01, REQ-PAGE-02
-function PageSectionBlock({
+const PageSectionBlock = memo(function PageSectionBlock({
   section,
   collapsed,
   onToggle,
@@ -64,7 +64,7 @@ function PageSectionBlock({
 }: {
   section: PageSectionView;
   collapsed: boolean;
-  onToggle: () => void;
+  onToggle: (sectionId: string) => void;
   openAttachment: OpenAttachment;
 }) {
   const anchor = sectionAnchor(section.id);
@@ -82,7 +82,7 @@ function PageSectionBlock({
             aria-controls={`${anchor}-body`}
             aria-expanded={!collapsed}
             className="page-section-toggle"
-            onClick={onToggle}
+            onClick={() => onToggle(section.id)}
             type="button"
           >
             <span aria-hidden="true" className="page-section-mark" />
@@ -98,25 +98,26 @@ function PageSectionBlock({
         <VisibilityNote hidden={section.hidden} noun="sección" publishAt={section.publishAt} />
       </header>
       <div className="page-section-body" hidden={collapsed} id={`${anchor}-body`}>
-        {section.items.length === 0 ? (
-          <p className="page-section-empty">Esta sección aún no tiene contenido.</p>
-        ) : (
-          section.items.map((item) => (
-            <div
-              className="page-item"
-              data-hidden={item.hidden}
-              data-type={item.itemType}
-              key={item.id}
-            >
-              <PageItemContent item={item} openAttachment={openAttachment} />
-              <VisibilityNote hidden={item.hidden} noun="elemento" publishAt={item.publishAt} />
-            </div>
-          ))
-        )}
+        {!collapsed &&
+          (section.items.length === 0 ? (
+            <p className="page-section-empty">Esta sección aún no tiene contenido.</p>
+          ) : (
+            section.items.map((item) => (
+              <div
+                className="page-item"
+                data-hidden={item.hidden}
+                data-type={item.itemType}
+                key={item.id}
+              >
+                <PageItemContent item={item} openAttachment={openAttachment} />
+                <VisibilityNote hidden={item.hidden} noun="elemento" publishAt={item.publishAt} />
+              </div>
+            ))
+          ))}
       </div>
     </section>
   );
-}
+});
 
 // Implements: REQ-PAGE-01, REQ-PAGE-05
 export function PageSectionsView({
@@ -131,14 +132,26 @@ export function PageSectionsView({
   openAttachment: OpenAttachment;
 }) {
   const [collapsed, setCollapsed] = useState(() => readCollapsed(courseId));
+  const persistedCourseRef = useRef(courseId);
 
-  const toggle = (sectionId: string) => {
-    const next = new Set(collapsed);
-    if (next.has(sectionId)) next.delete(sectionId);
-    else next.add(sectionId);
-    setCollapsed(next);
-    storeCollapsed(courseId, next);
-  };
+  useEffect(() => {
+    if (persistedCourseRef.current !== courseId) {
+      persistedCourseRef.current = courseId;
+      return;
+    }
+
+    storeCollapsed(courseId, collapsed);
+  }, [collapsed, courseId]);
+
+  const toggle = useCallback((sectionId: string) => {
+    setCollapsed((previous) => {
+      const next = new Set(previous);
+
+      if (next.has(sectionId)) next.delete(sectionId);
+      else next.add(sectionId);
+      return next;
+    });
+  }, []);
 
   return (
     <div className="page-sections">
@@ -146,7 +159,7 @@ export function PageSectionsView({
         <PageSectionBlock
           collapsed={!expanded && collapsed.has(section.id)}
           key={section.id}
-          onToggle={() => toggle(section.id)}
+          onToggle={toggle}
           openAttachment={openAttachment}
           section={section}
         />

@@ -2,8 +2,12 @@ import { and, desc, eq, gt } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../../../../db";
 import { sessions } from "../../../../db/schema";
-import { currentSessionTokenHash, getSessionUser, sessionPublicId } from "../../../../lib/auth";
-import { destroySession } from "../../../../lib/auth";
+import {
+  currentSessionTokenHash,
+  expiredSessionCookie,
+  getSessionUser,
+  sessionPublicId,
+} from "../../../../lib/auth";
 import { revokeFirebaseAccess } from "../../../../lib/services/firebase-revocation";
 
 const MAX_ACTIVE_SESSIONS = 20;
@@ -129,7 +133,7 @@ export async function DELETE(request: Request) {
     return Response.json(
       { revoked: parsed.data.id, current: true, scope: "all" },
       {
-        headers: { "Set-Cookie": await destroySession(request) },
+        headers: { "Set-Cookie": expiredSessionCookie() },
       }
     );
   } catch (cause) {

@@ -3693,6 +3693,8 @@ button.planner-headday {
 }
 .page-item {
   min-width: 0;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 88px;
 }
 .page-item:is([data-type="file"], [data-type="link"])
   + .page-item:is([data-type="file"], [data-type="link"]) {
@@ -4152,6 +4154,8 @@ button.planner-headday {
   flex-direction: column;
   gap: 10px;
   scroll-margin-top: 12px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 160px;
   & header {
     display: flex;
     flex-direction: column;

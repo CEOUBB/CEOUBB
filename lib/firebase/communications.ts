@@ -82,19 +82,31 @@ export function watchCommunications(
     memberships.map((membership) => [membership.sectionId, membership])
   );
   const sections = watchableSections(memberships.map((membership) => membership.sectionId));
+  let emitQueued = false;
+  let lastError = "";
   const emit = () => {
-    if (!active) return;
-    onChange({
-      threads: mergeMessageThreads(threadsBySection),
-      cursors,
-      ready: cursorsReady && threadsBySection.size === sections.length && errors.size === 0,
+    if (!active || emitQueued) return;
+    emitQueued = true;
+    queueMicrotask(() => {
+      emitQueued = false;
+
+      if (!active) return;
+      onChange({
+        threads: mergeMessageThreads(threadsBySection),
+        cursors,
+        ready: cursorsReady && threadsBySection.size === sections.length && errors.size === 0,
+      });
+      const message = errors.values().next().value ?? "";
+      const nextError =
+        message === "No tienes permiso para acceder a esta conversación."
+          ? "No se pudieron cargar las comunicaciones de tus secciones. Reintenta o contacta a soporte."
+          : message;
+
+      if (nextError !== lastError) {
+        lastError = nextError;
+        onError(nextError);
+      }
     });
-    const message = errors.values().next().value ?? "";
-    onError(
-      message === "No tienes permiso para acceder a esta conversación."
-        ? "No se pudieron cargar las comunicaciones de tus secciones. Reintenta o contacta a soporte."
-        : message
-    );
   };
 
   const fail = (key: string, message: string) => {

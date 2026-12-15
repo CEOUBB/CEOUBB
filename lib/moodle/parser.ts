@@ -3,7 +3,7 @@ import { normalizeAccessEmail, roleForEmail } from "../access-policy.ts";
 // Implements: REQ-PERF-LOAD-01
 import { sanitizeAcademicHtml } from "../academic-sanitizer.ts";
 import { htmlToAcademicMarkdown } from "../multimodal-editor.ts";
-import { RICH_TEXT_MAX_LENGTH, safeLinkDestination } from "../rich-text.ts";
+import { RICH_TEXT_MAX_LENGTH, safeLinkDestination } from "../rich-text-validate.ts";
 import {
   MAX_MOODLE_XML_BYTES,
   MoodleImportError,

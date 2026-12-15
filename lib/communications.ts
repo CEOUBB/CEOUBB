@@ -80,7 +80,9 @@ export function mergeMessageThreads(
 ): MessageThreadSummary[] {
   const sorted = [...bySection.values()]
     .flat()
-    .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt));
+    .sort((left, right) =>
+      right.updatedAt > left.updatedAt ? 1 : right.updatedAt < left.updatedAt ? -1 : 0
+    );
   const merged = new Map<string, MessageThreadSummary>();
   for (const item of sorted) {
     const key = `${item.courseId}:${item.id}`;
@@ -229,7 +231,11 @@ export function deriveNotifications(
     });
   }
 
-  return items.sort((left, right) => right.createdAt.localeCompare(left.createdAt)).slice(0, limit);
+  return items
+    .sort((left, right) =>
+      right.createdAt > left.createdAt ? 1 : right.createdAt < left.createdAt ? -1 : 0
+    )
+    .slice(0, limit);
 }
 
 // Implements: REQ-NOTIF-04
@@ -295,10 +301,6 @@ export function dayKey(value: string | Date): string {
   return date ? DAY_KEY.format(date) : "";
 }
 
-function dayDistance(from: Date, to: Date): number {
-  return Math.round((Date.parse(dayKey(to)) - Date.parse(dayKey(from))) / DAY_MS);
-}
-
 export function clockTime(value: string): string {
   const date = validDate(value);
   return date ? CLOCK.format(date) : "";
@@ -312,15 +314,23 @@ export function fullStamp(value: string): string {
 // Implements: REQ-COMM-08
 export function stampLabel(value: string, now: Date): string {
   const date = validDate(value);
+
   if (!date) return "";
   const elapsed = now.getTime() - date.getTime();
+
   if (elapsed >= 0 && elapsed < 60_000) return "Ahora";
+
   if (elapsed >= 0 && elapsed < 3_600_000) return `Hace ${Math.floor(elapsed / 60_000)} min`;
-  const days = dayDistance(date, now);
+  const valueDay = dayKey(date);
+  const currentDay = dayKey(now);
+  const days = Math.round((Date.parse(currentDay) - Date.parse(valueDay)) / DAY_MS);
+
   if (days === 0) return CLOCK.format(date);
+
   if (days === 1) return "Ayer";
+
   if (days > 1 && days < 7) return capitalize(WEEKDAY.format(date));
-  return dayKey(date).slice(0, 4) === dayKey(now).slice(0, 4)
+  return valueDay.slice(0, 4) === currentDay.slice(0, 4)
     ? SHORT_DATE.format(date)
     : SHORT_DATE_YEAR.format(date);
 }

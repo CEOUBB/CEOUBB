@@ -1,5 +1,5 @@
 import type { ImportedQuizQuestion, QuizImportResult } from "../quizzes.ts";
-import { MAX_IMPORTED_QUESTIONS, MAX_QUIZ_FILE_BYTES } from "../quizzes.ts";
+import { MAX_IMPORTED_QUESTIONS, MAX_QUIZ_FILE_BYTES } from "../quiz-limits.ts";
 import { escapeXml, fail } from "./errors.ts";
 import { child, children, descendants, nodeText, parseXml, type XmlNode } from "./xml.ts";
 import { createZip, openPackageZip, safePackagePath } from "./zip.ts";
@@ -411,14 +411,9 @@ export async function importQtiBank(bytes: Uint8Array): Promise<QuizImportResult
       if (!archive.has(path)) fail("El manifiesto QTI referencia un archivo ausente.");
       itemsToRead.push({ path, index });
     }
-    const readContents = await Promise.all(
-      itemsToRead.map(async ({ path, index }) => ({
-        xml: await archive.read(path, 1024 * 1024),
-        index,
-      }))
-    );
-    for (const { xml, index } of readContents) {
-      append(parseXml(xml), index);
+    for (const { path, index } of itemsToRead) {
+      // react-doctor-disable-next-line async-await-in-loop
+      append(parseXml(await archive.read(path, 1024 * 1024)), index);
     }
   }
   return result;

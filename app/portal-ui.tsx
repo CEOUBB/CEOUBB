@@ -1,21 +1,43 @@
 "use client";
 
-import { Suspense, useEffect, useState, ViewTransition } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore, ViewTransition } from "react";
 import Image from "next/image";
-import { watchGooglePhoto } from "../lib/firebase-client";
 import { cachedPhoto, initials, rememberPhoto } from "../lib/portal-utils";
 
-function useGooglePhoto(email: string) {
-  const [photo, setPhoto] = useState<string | null>(null);
-  useEffect(
-    () =>
-      watchGooglePhoto((url) => {
-        if (url) rememberPhoto(email, url);
-        setPhoto(url ?? cachedPhoto(email));
-      }),
-    [email]
+const noopSubscribe = () => () => undefined;
+
+function useGooglePhoto(email: string, enabled: boolean) {
+  const [livePhoto, setLivePhoto] = useState<string | null>(null);
+  const [droppedUrl, setDroppedUrl] = useState<string | null>(null);
+  const cached = useSyncExternalStore(
+    noopSubscribe,
+    () => (enabled ? cachedPhoto(email) : null),
+    () => null
   );
-  return [photo, () => setPhoto(null)] as const;
+
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    let unsubscribe: (() => void) | undefined;
+    void import("../lib/firebase-client").then(({ watchGooglePhoto }) => {
+      if (!alive) return;
+      unsubscribe = watchGooglePhoto((url) => {
+        if (!alive) return;
+
+        if (url) rememberPhoto(email, url);
+        setLivePhoto(url ?? cachedPhoto(email));
+      });
+    });
+
+    return () => {
+      alive = false;
+      unsubscribe?.();
+    };
+  }, [email, enabled]);
+
+  const candidate = livePhoto ?? cached;
+  const photo = candidate && droppedUrl === candidate ? null : candidate;
+  return [photo, () => setDroppedUrl(candidate)] as const;
 }
 
 /*
@@ -35,7 +57,7 @@ export function Avatar({
   photoUrl?: string | null;
   large?: boolean;
 }) {
-  const [googlePhoto, dropPhoto] = useGooglePhoto(email);
+  const [googlePhoto, dropPhoto] = useGooglePhoto(email, !photoUrl);
   const photo = photoUrl || googlePhoto;
   const size = large ? 44 : 32;
   return (

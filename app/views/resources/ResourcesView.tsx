@@ -61,9 +61,10 @@ function ResourceMark({ item }: { item: ResourceItem }) {
       alt=""
       aria-hidden="true"
       className="brand-mark"
-      height={594}
-      src="/brand/ubb-shield.webp"
-      width={388}
+      height={129}
+      src="/brand/access/ubb-shield-header.webp"
+      unoptimized
+      width={84}
     />
   );
 }

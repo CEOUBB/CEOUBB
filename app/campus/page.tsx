@@ -12,5 +12,11 @@ export default async function CampusPage() {
     cookieStore.get(SESSION_COOKIE)?.value ?? null
   );
 
-  return <Portal initialSession={initialSession} />;
+  return (
+    <>
+      <link rel="preconnect" href="https://firestore.googleapis.com" />
+      <link rel="preconnect" href="https://identitytoolkit.googleapis.com" />
+      <Portal initialSession={initialSession} />
+    </>
+  );
 }

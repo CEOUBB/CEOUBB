@@ -1,14 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Course } from "../../../lib/courses";
-import type { CourseActivity, CourseGradebook } from "../../../lib/firebase-classroom-client";
+import type { CourseActivity } from "../../../lib/firebase/posts";
+import type { CourseGradebook } from "../../../lib/firebase/grades";
 import {
   deletePersonalEvent,
   savePersonalEvent,
   setPersonalEventCompleted,
   watchPersonalEvents,
-} from "../../../lib/firebase-classroom-client";
+} from "../../../lib/firebase/calendar";
 import { dayItems, plannerItems, shiftDate, viewDates, weekDates } from "../../../lib/planner";
 import type { CalendarView, PersonalEvent, PlannerItem } from "../../../lib/planner";
 import { draftOf, longDate } from "./calendar-constants";
@@ -184,19 +185,28 @@ export function useBlockActions({
 
 // Implements: REQ-CEO72-08 — atajos de una tecla fuera de campos, diálogos y popovers.
 export function useShortcutKeys(handle: (key: string) => boolean) {
+  const handleRef = useRef(handle);
+
+  useEffect(() => {
+    handleRef.current = handle;
+  }, [handle]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
       const target = event.target;
+
       if (
         target instanceof HTMLElement &&
         (target.isContentEditable || target.closest("input, textarea, select, [popover]"))
       )
         return;
+
       if (document.querySelector("dialog[open], [popover]:popover-open")) return;
-      if (handle(event.key.toLowerCase())) event.preventDefault();
+
+      if (handleRef.current(event.key.toLowerCase())) event.preventDefault();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  });
+  }, []);
 }

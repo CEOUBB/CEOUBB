@@ -13,12 +13,11 @@ import {
   enrollmentImportTotals,
   enrollmentPreviewPage,
   importChunks,
-  parseEnrollmentCsv,
   type CurrentEnrollment,
   type EnrollmentImportPreview,
   type EnrollmentImportState,
   type RegisteredImportUser,
-} from "../bulk-enrollment.ts";
+} from "../bulk-enrollment-common.ts";
 import { isValidPathSegment, projectEnrollments } from "./enrollment-projection.ts";
 
 export type EnrollmentSectionAuthorization = {
@@ -253,6 +252,7 @@ export async function claimPendingEnrollments(user: {
 
 async function prepareEnrollmentImport(actor: PublicUser, input: EnrollmentImportInput) {
   await authorizeEnrollmentImport(actor, input.sectionId);
+  const { parseEnrollmentCsv } = await import("../bulk-enrollment.ts");
   const parsedRows = parseEnrollmentCsv(input.csv);
   const state = await loadEnrollmentImportState(input.sectionId, parsedRows);
   const rows = classifyEnrollmentRows(parsedRows, state);
@@ -266,20 +266,29 @@ async function authorizeEnrollmentImport(actor: PublicUser, sectionId: string) {
   if (!isValidPathSegment(sectionId)) {
     throw new EnrollmentImportError("invalid_request", "La sección solicitada no es válida.", 400);
   }
+
   const db = getDb();
   const sectionRows = await db
     .select({
       docenteId: secciones.docenteId,
       periodStatus: periodos.estado,
+      membershipRole: matriculas.rolSeccion,
+      membershipStatus: matriculas.estado,
     })
     .from(secciones)
     .innerJoin(periodos, eq(secciones.periodoId, periodos.id))
+    .leftJoin(
+      matriculas,
+      and(eq(matriculas.seccionId, secciones.id), eq(matriculas.usuarioId, actor.id))
+    )
     .where(eq(secciones.id, sectionId))
     .limit(1);
   const section = sectionRows[0];
+
   if (!section) {
     throw new EnrollmentImportError("section_not_found", "La sección solicitada no existe.", 404);
   }
+
   if (section.periodStatus !== "abierto") {
     throw new EnrollmentImportError(
       "period_closed",
@@ -287,24 +296,10 @@ async function authorizeEnrollmentImport(actor: PublicUser, sectionId: string) {
       409
     );
   }
+
   if (actor.role === "owner" || section.docenteId === actor.id) return;
 
-  const memberships = await db
-    .select({
-      membershipRole: matriculas.rolSeccion,
-      membershipStatus: matriculas.estado,
-    })
-    .from(matriculas)
-    .where(and(eq(matriculas.seccionId, sectionId), eq(matriculas.usuarioId, actor.id)))
-    .limit(1);
-  const membership = memberships[0];
-  if (
-    !canManageEnrollmentSection(actor, {
-      ...section,
-      membershipRole: membership?.membershipRole,
-      membershipStatus: membership?.membershipStatus,
-    })
-  ) {
+  if (!canManageEnrollmentSection(actor, section)) {
     throw new EnrollmentImportError(
       "forbidden",
       "No tienes permiso para administrar esta sección.",

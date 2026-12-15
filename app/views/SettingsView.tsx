@@ -55,6 +55,17 @@ const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX_BYTES = 2 * 1024 * 1024;
+const PREFERENCES_CACHE_KEY = "ceoubb:preferences";
+
+function hasCachedPreferences(): boolean {
+  if (typeof window === "undefined") return false;
+
+  try {
+    return Boolean(window.localStorage.getItem(PREFERENCES_CACHE_KEY));
+  } catch {
+    return false;
+  }
+}
 
 const CHANNEL_TARGETS: readonly { key: ChannelTarget; label: string }[] = [
   { key: "web", label: "Web" },
@@ -725,8 +736,9 @@ export function SettingsView({
 }) {
   const [status, setStatus] = useState("");
   const [preferences, setPreferences] = useState<UserPreferences>(cachedPreferences);
-  const [preferencesBusy, setPreferencesBusy] = useState(true);
+  const [preferencesBusy, setPreferencesBusy] = useState(() => !hasCachedPreferences());
   const [preferencesError, setPreferencesError] = useState("");
+  const loadControllerRef = useRef<AbortController | null>(null);
 
   /*
     Cargar no es guardar: la respuesta sólo alimenta el estado local. Una
@@ -735,12 +747,16 @@ export function SettingsView({
   */
   // Implements: REQ-CFG-04
   useEffect(() => {
+    const controller = new AbortController();
+    loadControllerRef.current = controller;
     let alive = true;
-    loadPreferences()
+    loadPreferences(controller.signal)
       .then((value) => {
-        if (alive) setPreferences(value);
+        if (alive && !controller.signal.aborted) setPreferences(value);
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
+        if (cause instanceof DOMException && cause.name === "AbortError") return;
+
         if (alive) {
           setPreferencesError(
             "No se pudieron leer tus preferencias. Se muestran los valores por defecto."
@@ -748,10 +764,11 @@ export function SettingsView({
         }
       })
       .finally(() => {
-        if (alive) setPreferencesBusy(false);
+        if (alive && !controller.signal.aborted) setPreferencesBusy(false);
       });
     return () => {
       alive = false;
+      controller.abort();
     };
   }, []);
   /*
@@ -761,10 +778,12 @@ export function SettingsView({
   */
   // Implements: REQ-CFG-04 REQ-CFG-05
   async function commitPreferences(next: UserPreferences, message: string) {
+    loadControllerRef.current?.abort();
     const previous = preferences;
     setPreferences(next);
     setPreferencesError("");
     setPreferencesBusy(true);
+
     try {
       setPreferences(await savePreferences(next));
       setStatus(message);

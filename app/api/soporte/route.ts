@@ -2,13 +2,11 @@ import { roleForEmail } from "../../../lib/access-policy.ts";
 import { getSessionUser } from "../../../lib/auth.ts";
 import { enviarCorreoSoporte } from "../../../lib/services/support-mail.ts";
 import {
-  contarSolicitudesRecientes,
   direccionDeSolicitud,
   hashDireccion,
   marcarEntregada,
   marcarFallida,
   registrarSolicitud,
-  superaLimite,
 } from "../../../lib/services/support-requests.ts";
 import { verifyTurnstileToken } from "../../../lib/services/turnstile.ts";
 import {
@@ -109,17 +107,6 @@ export async function POST(request: Request) {
   const ipHash = hashDireccion(clientIp);
 
   try {
-    const conteo = await contarSolicitudesRecientes(ipHash);
-    if (superaLimite(conteo)) {
-      return Response.json(
-        {
-          error:
-            "Recibimos varias solicitudes desde aquí en la última hora. Inténtalo más tarde o escribe directamente a contacto@ceoubb.com.",
-        },
-        { status: 429 }
-      );
-    }
-
     /*
       Implements: REQ-SUP-06
       El dominio se anota, nunca se rechaza. `roleForEmail()` es la fuente única
@@ -143,11 +130,16 @@ export async function POST(request: Request) {
       ipHash,
       userId: sesion?.id ?? null,
     });
-    if (!solicitud)
+
+    if (!solicitud) {
       return Response.json(
-        { error: "Se alcanzó el límite de solicitudes. Inténtalo más tarde." },
+        {
+          error:
+            "Recibimos varias solicitudes desde aquí en la última hora. Inténtalo más tarde o escribe directamente a contacto@ceoubb.com.",
+        },
         { status: 429 }
       );
+    }
 
     const entrega = await enviarCorreoSoporte({
       nombre: solicitud.nombre,

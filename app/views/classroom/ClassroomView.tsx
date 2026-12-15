@@ -15,17 +15,29 @@ import { transitionView } from "../../../lib/view-transition";
 import { CoursePage, type ComposeSeed } from "./CoursePage";
 import { AnnouncementsPanel, AnnouncementsReader } from "./AnnouncementsPanel";
 import { CourseIndex, CourseMobileBar } from "./CourseNavigation";
-import { GradesSection } from "./GradesSection";
-import { PeopleSection } from "./PeopleSection";
 import { LiveClassBanner } from "./LiveClassSection";
 import { CourseRail } from "./CourseRail";
-import { QuizzesSection } from "./QuizzesSection";
 import { RichTextAssets } from "./RichText";
 import { useClassroomHandlers } from "./use-classroom-handlers";
 import type { SectionRole } from "../../../lib/section-roles";
 import { canReadGradeHistory } from "../../../lib/section-roles";
 import { ClassroomErrorBoundary } from "../../components/ClassroomErrorBoundary";
-import { InteropWorkspaceSkeleton } from "../ViewSkeletons";
+import { GradesSkeleton, InteropWorkspaceSkeleton, QuizListSkeleton } from "../ViewSkeletons";
+
+const GradesSection = dynamic(
+  () => import("./GradesSection").then((module) => module.GradesSection),
+  { ssr: false, loading: () => <GradesSkeleton /> }
+);
+
+const PeopleSection = dynamic(
+  () => import("./PeopleSection").then((module) => module.PeopleSection),
+  { ssr: false }
+);
+
+const QuizzesSection = dynamic(
+  () => import("./QuizzesSection").then((module) => module.QuizzesSection),
+  { ssr: false, loading: () => <QuizListSkeleton /> }
+);
 
 const MoodleImportDialog = dynamic(
   () => import("./MoodleImportDialog").then((module) => module.MoodleImportDialog),

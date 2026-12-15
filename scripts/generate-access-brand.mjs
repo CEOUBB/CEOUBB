@@ -8,20 +8,21 @@ const output = new URL("../public/brand/access/", import.meta.url);
 // Implements: REQ-PERF-LOAD-01
 await mkdir(output, { recursive: true });
 
-for (const [name, width] of [
-  ["app-store-badge-es", 405],
-  ["google-play-badge-es", 405],
-  ["google-g", 72],
+for (const [sourceName, targetName, width] of [
+  ["app-store-badge-es", "app-store-badge-es", 270],
+  ["google-play-badge-es", "google-play-badge-es", 270],
+  ["google-g", "google-g", 72],
+  ["ubb-shield", "ubb-shield-header", 84],
 ]) {
-  const source = new URL(`../public/brand/${name}.webp`, import.meta.url);
-  const destination = new URL(`${name}.webp`, output);
+  const source = new URL(`../public/brand/${sourceName}.webp`, import.meta.url);
+  const destination = new URL(`${targetName}.webp`, output);
   const result = await sharp(fileURLToPath(source))
     .resize({ width, withoutEnlargement: true })
     .webp({ quality: 90 })
     .toFile(fileURLToPath(destination));
   console.log(
     JSON.stringify({
-      name,
+      name: targetName,
       originalBytes: (await stat(source)).size,
       bytes: result.size,
       width: result.width,

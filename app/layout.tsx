@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Manrope, Merriweather } from "next/font/google";
-import { NuqsAdapter } from "nuqs/adapters/next/app";
-import { AppToaster } from "../components/AppToaster";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -99,20 +97,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       className={`${manrope.variable} ${merriweather.variable} ${inter.variable} ${jetBrainsMono.variable}`}
       lang="es"
     >
-      <head>
-        <link rel="preconnect" href="https://accounts.google.com" />
-        <link rel="dns-prefetch" href="https://accounts.google.com" />
-        <link rel="preconnect" href="https://identitytoolkit.googleapis.com" />
-        <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com" />
-        <link rel="preconnect" href="https://firestore.googleapis.com" />
-        <link rel="dns-prefetch" href="https://firestore.googleapis.com" />
-      </head>
-      <body>
-        <NuqsAdapter>
-          {children}
-          <AppToaster />
-        </NuqsAdapter>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

@@ -2,17 +2,20 @@
 
 // Implements: REQ-HELP-03, REQ-HELP-04, REQ-HELP-05, REQ-SUP-03, REQ-QMD-01, REQ-QMD-07, REQ-TURN-01, REQ-TURN-02, REQ-TURN-03
 import { CheckCircle, Info, PaperPlaneTilt, WarningCircle } from "@phosphor-icons/react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import { Turnstile } from "@marsidev/react-turnstile";
 import { roleForEmail } from "../../lib/access-policy.ts";
 import {
   CATEGORIAS_SOPORTE,
   CATEGORIA_ETIQUETAS,
   type CategoriaSoporte,
   type ErroresPorCampo,
-  erroresPorCampo,
-  solicitudSoporteSchema,
-} from "../../lib/support-request.ts";
+  validateSolicitudSoporte,
+} from "../../lib/support-request-client.ts";
+
+const Turnstile = dynamic(() => import("@marsidev/react-turnstile").then((mod) => mod.Turnstile), {
+  ssr: false,
+});
 
 const CORREO_INSTITUCIONAL = "contacto@ceoubb.com";
 
@@ -321,9 +324,10 @@ export default function ContactForm() {
     if (enviandoAhora.current) return;
     enviandoAhora.current = true;
 
-    const analisis = solicitudSoporteSchema.safeParse(valores);
+    const analisis = validateSolicitudSoporte(valores);
+
     if (!analisis.success) {
-      const fallos = erroresPorCampo(analisis.error);
+      const fallos = analisis.errores;
       setErrores(fallos);
       setEstado("error");
       setMensajeEstado("");

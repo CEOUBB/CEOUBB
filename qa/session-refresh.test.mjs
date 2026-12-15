@@ -64,6 +64,7 @@ test("server refresh replaces retained client sessions and rejects old private r
     "@phosphor-icons/react": icons,
     "next/navigation": { useRouter: () => ({ refresh() {} }) },
     "../lib/mobile-bridge": {
+      isNativeShell: () => false,
       useAppVisibility: () => true,
       useExternalLinks() {},
       useHardwareBack() {},
@@ -116,6 +117,9 @@ test("server refresh replaces retained client sessions and rejects old private r
       watchGradebooks: watch("gradebooks"),
       watchCommunications: watch("communications"),
     },
+    "../lib/firebase/posts": { watchCourseActivity: watch("activity") },
+    "../lib/firebase/grades": { watchGradebooks: watch("gradebooks") },
+    "../lib/firebase/communications": { watchCommunications: watch("communications") },
   };
   const proxyModule = { exports: {} };
   new Function("require", "module", "exports", compiled)(

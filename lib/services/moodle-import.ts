@@ -150,37 +150,53 @@ export async function authorizeMoodleImport(
   if (!SECTION_ID_PATTERN.test(sectionId)) {
     throw new MoodleImportServiceError("La sección no existe.", "SECTION_NOT_FOUND", 404);
   }
+
   const db = getDb();
-  const section = await db
-    .select({ id: secciones.id })
-    .from(secciones)
-    .where(eq(secciones.id, sectionId))
-    .limit(1);
-  if (!section[0]) {
+  const [sectionRows, enrollmentRows] = await Promise.all([
+    db
+      .select({ id: secciones.id, periodStatus: periodos.estado })
+      .from(secciones)
+      .leftJoin(periodos, eq(secciones.periodoId, periodos.id))
+      .where(eq(secciones.id, sectionId))
+      .limit(1),
+    actor.role === "owner"
+      ? Promise.resolve([])
+      : db
+          .select({ id: matriculas.id })
+          .from(matriculas)
+          .where(
+            and(
+              eq(matriculas.seccionId, sectionId),
+              eq(matriculas.usuarioId, actor.id),
+              eq(matriculas.estado, "activa"),
+              or(eq(matriculas.rolSeccion, "teacher"), eq(matriculas.rolSeccion, "coordinator"))
+            )
+          )
+          .limit(1),
+  ]);
+  const section = sectionRows[0];
+
+  if (!section) {
     throw new MoodleImportServiceError("La sección no existe.", "SECTION_NOT_FOUND", 404);
   }
-  if (writable) await requireOpenMoodleSection(db, sectionId);
-  if (actor.role === "owner") return section[0];
-  const enrollment = await db
-    .select({ id: matriculas.id })
-    .from(matriculas)
-    .where(
-      and(
-        eq(matriculas.seccionId, sectionId),
-        eq(matriculas.usuarioId, actor.id),
-        eq(matriculas.estado, "activa"),
-        or(eq(matriculas.rolSeccion, "teacher"), eq(matriculas.rolSeccion, "coordinator"))
-      )
-    )
-    .limit(1);
-  if (!enrollment[0]) {
+
+  if (writable && section.periodStatus !== "abierto") {
+    throw new MoodleImportServiceError(
+      "El período de esta sección está cerrado.",
+      "PERIOD_READ_ONLY",
+      409
+    );
+  }
+
+  if (actor.role !== "owner" && !enrollmentRows[0]) {
     throw new MoodleImportServiceError(
       "No tienes permisos docentes activos en esta sección.",
       "IMPORT_FORBIDDEN",
       403
     );
   }
-  return section[0];
+
+  return { id: section.id };
 }
 
 type ImportTransaction = Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0];
@@ -195,12 +211,34 @@ async function requireOpenMoodleSection(
     .innerJoin(periodos, eq(secciones.periodoId, periodos.id))
     .where(eq(secciones.id, sectionId))
     .limit(1);
+
   if (section?.status !== "abierto")
     throw new MoodleImportServiceError(
       "El período de esta sección está cerrado.",
       "PERIOD_READ_ONLY",
       409
     );
+}
+
+async function requireOpenMoodleSections(
+  db: ReturnType<typeof getDb> | ImportTransaction,
+  sectionIds: string[]
+) {
+  if (sectionIds.length === 0) return;
+  const rows = await db
+    .select({ id: secciones.id, status: periodos.estado })
+    .from(secciones)
+    .innerJoin(periodos, eq(secciones.periodoId, periodos.id))
+    .where(inArray(secciones.id, sectionIds))
+    .limit(sectionIds.length);
+
+  if (rows.length !== sectionIds.length || rows.some((row) => row.status !== "abierto")) {
+    throw new MoodleImportServiceError(
+      "El período de esta sección está cerrado.",
+      "PERIOD_READ_ONLY",
+      409
+    );
+  }
 }
 
 function digestId(...parts: string[]) {
@@ -211,20 +249,33 @@ function importId(sectionId: string, fingerprint: string) {
   return `moodle-${digestId(sectionId, fingerprint).slice(0, 40)}`;
 }
 
-async function requireMoodleImport(sectionId: string, fingerprint: string) {
+async function requireMoodleImport(sectionId: string, fingerprint: string, requireOpen = false) {
   const rows = await getDb()
-    .select({ id: moodleImports.id })
+    .select({ id: moodleImports.id, periodStatus: periodos.estado })
     .from(moodleImports)
+    .leftJoin(secciones, eq(moodleImports.seccionId, secciones.id))
+    .leftJoin(periodos, eq(secciones.periodoId, periodos.id))
     .where(and(eq(moodleImports.seccionId, sectionId), eq(moodleImports.fingerprint, fingerprint)))
     .limit(1);
-  if (!rows[0]) {
+  const row = rows[0];
+
+  if (!row) {
     throw new MoodleImportServiceError(
       "La importación no fue iniciada o ya no está disponible.",
       "INVALID_IMPORT_BATCH",
       400
     );
   }
-  return rows[0];
+
+  if (requireOpen && row.periodStatus !== "abierto") {
+    throw new MoodleImportServiceError(
+      "El período de esta sección está cerrado.",
+      "PERIOD_READ_ONLY",
+      409
+    );
+  }
+
+  return { id: row.id };
 }
 
 // Implements: REQ-MOODLE-08
@@ -334,8 +385,7 @@ export async function reconcileMoodleRoster(
   fingerprint: string,
   values: MoodleRosterParticipant[]
 ) {
-  await requireMoodleImport(sectionId, fingerprint);
-  await requireOpenMoodleSection(getDb(), sectionId);
+  await requireMoodleImport(sectionId, fingerprint, true);
   const participants = normalizeRoster(values);
   if (participants.length === 0) return { matched: 0, pending: 0 };
   const db = getDb();
@@ -458,7 +508,7 @@ export async function claimPendingMoodleEnrollments(actor: PublicUser) {
   }));
   await db.transaction(async (tx) => {
     const uniqueSeccionIds = Array.from(new Set(pending.map((e) => e.seccionId)));
-    await Promise.all(uniqueSeccionIds.map((seccionId) => requireOpenMoodleSection(tx, seccionId)));
+    await requireOpenMoodleSections(tx, uniqueSeccionIds);
     await tx
       .insert(matriculas)
       .values(claimedValues)

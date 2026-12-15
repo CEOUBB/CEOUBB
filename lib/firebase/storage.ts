@@ -325,7 +325,8 @@ export function watchOwnSubmissions(
       stop = sdk.onSnapshot(
         sdk.query(
           sdk.collection(db, "courses", courseId, "submissions"),
-          sdk.where("uid", "==", user.uid)
+          sdk.where("uid", "==", user.uid),
+          sdk.limit(MAX_SECTION_SUBMISSIONS)
         ),
         (snapshot) => {
           if (

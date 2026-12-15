@@ -7,11 +7,12 @@ export function PolicyHead() {
     <header className="policy-head">
       <Link prefetch={false} className="app-brand" href="/">
         <Image
-          src="/brand/ubb-shield.webp"
+          src="/brand/access/ubb-shield-header.webp"
           alt=""
           aria-hidden="true"
-          width={388}
-          height={594}
+          width={84}
+          height={129}
+          unoptimized
           priority
         />
         <strong>Centro de Estudio UBB</strong>

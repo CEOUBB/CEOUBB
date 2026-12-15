@@ -1,22 +1,25 @@
 import { z } from "zod";
+import {
+  NOTIFICATION_CHANNELS,
+  defaultPreferences,
+  parseUserPreferences,
+  type ChannelPreference,
+  type NotificationChannel,
+  type UserPreferences,
+} from "./user-preferences-model.ts";
+
+export {
+  NOTIFICATION_CHANNELS,
+  defaultPreferences,
+  parseUserPreferences,
+  type ChannelPreference,
+  type NotificationChannel,
+  type UserPreferences,
+};
 
 // Implements: REQ-PERF-LOAD-01 REQ-CFG-02
 export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 export const AVATAR_CONTENT_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
-
-export const NOTIFICATION_CHANNELS = [
-  "sectionPublications",
-  "teacherAnnouncements",
-  "gradeChanges",
-  "assessmentReminders",
-] as const;
-
-export type NotificationChannel = (typeof NOTIFICATION_CHANNELS)[number];
-export type ChannelPreference = { web: boolean; push: boolean };
-export type UserPreferences = {
-  channels: Record<NotificationChannel, ChannelPreference>;
-  reducedMotion: boolean;
-};
 
 const channelPreferenceSchema = z.object({ web: z.boolean(), push: z.boolean() });
 
@@ -30,16 +33,6 @@ export const preferencesSchema = z.strictObject({
   }),
   reducedMotion: z.boolean(),
 });
-
-// Implements: REQ-CFG-04
-export function defaultPreferences(): UserPreferences {
-  const channels = {} as Record<NotificationChannel, ChannelPreference>;
-
-  for (const channel of NOTIFICATION_CHANNELS) {
-    channels[channel] = { web: true, push: true };
-  }
-  return { channels, reducedMotion: false };
-}
 
 export function firebaseUid(value: string): string {
   return value.startsWith("firebase:") ? value.slice("firebase:".length) : value;

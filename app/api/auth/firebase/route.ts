@@ -84,16 +84,18 @@ export async function POST(request: Request) {
     const email = normalizeAccessEmail(account?.email ?? "");
     if (!account?.localId || !account.emailVerified)
       return error("Tu correo de Google debe estar verificado.", 403);
-    if (!(await firebaseCredentialIsActive(idToken, account.localId)))
-      return error("Vuelve a autenticarte con Google.", 401);
 
     const db = getDb();
-    const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    const [credentialActive, existing] = await Promise.all([
+      firebaseCredentialIsActive(idToken, account.localId),
+      db.select().from(users).where(eq(users.email, email)).limit(1),
+    ]);
+
+    if (!credentialActive) return error("Vuelve a autenticarte con Google.", 401);
     let user = existing[0];
 
     const derivedRole = roleForEmail(email);
-    // Si la cuenta ya posee rol administrativo 'owner' en la base de datos, se autoriza su acceso.
-    // De lo contrario, se exige que el correo pertenezca a un dominio institucional válido.
+
     if (!user || user.role !== "owner") {
       if (!derivedRole) return error(ACCESS_REJECTION_MESSAGE, 403);
     }
@@ -102,8 +104,10 @@ export async function POST(request: Request) {
     const name = account.displayName?.trim().replace(/\s+/g, " ") || email.split("@")[0];
 
     if (user) {
-      await db.update(users).set({ name }).where(eq(users.id, user.id));
-      user = { ...user, name };
+      if (user.name !== name) {
+        await db.update(users).set({ name }).where(eq(users.id, user.id));
+        user = { ...user, name };
+      }
     } else {
       user = {
         id: `firebase:${account.localId}`,
@@ -117,18 +121,16 @@ export async function POST(request: Request) {
     }
 
     const safeUser = publicUser(user);
-    await claimPendingEnrollments({ id: user.id, email: user.email }).catch(() => undefined);
-    try {
-      await claimPendingMoodleEnrollments(safeUser);
-    } catch (claimError) {
-      console.error("[Moodle Pending Enrollment]:", claimError);
-    }
-    try {
-      await claimPendingAdeccaEnrollments(safeUser);
-    } catch (claimError) {
-      console.error("[ADECCA Pending Enrollment]:", claimError);
-    }
-    const cookie = await createSession(user.id);
+    const [cookie] = await Promise.all([
+      createSession(user.id),
+      claimPendingEnrollments({ id: user.id, email: user.email }).catch(() => undefined),
+      claimPendingMoodleEnrollments(safeUser).catch((claimError) => {
+        console.error("[Moodle Pending Enrollment]:", claimError);
+      }),
+      claimPendingAdeccaEnrollments(safeUser).catch((claimError) => {
+        console.error("[ADECCA Pending Enrollment]:", claimError);
+      }),
+    ]);
     const googlePhoto =
       account.photoUrl ||
       account.providerUserInfo?.find((provider) => provider.photoUrl)?.photoUrl ||

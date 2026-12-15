@@ -3,11 +3,7 @@
 import { ChangeEvent, useEffect, useId, useRef, useState } from "react";
 import { ArrowCounterClockwise, DownloadSimple, FileArrowUp, X } from "@phosphor-icons/react";
 import type { Course } from "../../../lib/courses";
-import {
-  executeAdeccaImport,
-  type AdeccaImportProgress,
-} from "../../../lib/firebase/adecca-import";
-import { prepareAdeccaCourseImport } from "../../../lib/adecca/parser";
+import type { AdeccaImportProgress } from "../../../lib/firebase/adecca-import";
 import type { AdeccaImportReport, PreparedAdeccaCourseImport } from "../../../lib/adecca/types";
 
 const POST_KIND_LABEL: Record<string, string> = {
@@ -84,6 +80,7 @@ export function AdeccaImportDialog({ course }: { course: Course }) {
     if (!file) return;
     setAnalyzing(true);
     try {
+      const { prepareAdeccaCourseImport } = await import("../../../lib/adecca/parser");
       const next = await prepareAdeccaCourseImport(file);
       if (operation === operationRef.current) setPrepared(next);
     } catch (reason) {
@@ -106,6 +103,7 @@ export function AdeccaImportDialog({ course }: { course: Course }) {
     setError("");
     setReport(null);
     try {
+      const { executeAdeccaImport } = await import("../../../lib/firebase/adecca-import");
       const next = await executeAdeccaImport(
         course.id,
         prepared,

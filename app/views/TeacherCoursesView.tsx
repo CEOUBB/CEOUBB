@@ -538,7 +538,8 @@ function CourseDataForm({
 }) {
   const [working, setWorking] = useState(false);
   const [status, setStatus] = useState("");
-  const [tone, setTone] = useState<CourseTone>(course.toneKey);
+  const [selectedTone, setSelectedTone] = useState<CourseTone | null>(null);
+  const tone = selectedTone ?? course.toneKey;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -589,7 +590,7 @@ function CourseDataForm({
           Sala o enlace
           <input defaultValue={course.room} maxLength={80} name="room" />
         </label>
-        <TonePicker onChange={setTone} value={tone} />
+        <TonePicker onChange={setSelectedTone} value={tone} />
         <label className="teacher-field-full">
           Descripción
           <textarea defaultValue={course.summary} maxLength={2000} name="summary" rows={5} />
@@ -620,7 +621,7 @@ function CourseEvaluations({ course }: { course: ManagedCourse }) {
   useEffect(() => {
     let stop: (() => void) | undefined;
     let active = true;
-    import("../../lib/firebase-classroom-client")
+    import("../../lib/firebase/grades")
       .then(({ watchGradebook }) => {
         if (!active) return;
         stop = watchGradebook(
