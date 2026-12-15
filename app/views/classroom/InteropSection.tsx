@@ -10,7 +10,7 @@ import {
   useTransition,
   type ChangeEvent,
 } from "react";
-import { ArrowSquareOut, DownloadSimple, PlugsConnected, X } from "@phosphor-icons/react";
+import { ArrowSquareOut, DownloadSimple, Package, PlugsConnected, X } from "@phosphor-icons/react";
 import Link from "next/link";
 import { z } from "zod";
 import { InteropListSkeleton } from "../ViewSkeletons";
@@ -304,9 +304,21 @@ export function InteropSection({
         <ul className="interop-resource-list resolve-children">
           {state.resources.map((resource) => (
             <li key={resource.id}>
-              <div>
-                <h3>{resource.title}</h3>
-                <span>{kindLabel[resource.kind]}</span>
+              <div className="interop-identity">
+                {resource.kind === "lti" ? (
+                  <PlugsConnected aria-hidden="true" size={24} weight="duotone" />
+                ) : (
+                  <Package aria-hidden="true" size={24} weight="duotone" />
+                )}
+                <div>
+                  <h3>{resource.title}</h3>
+                  <span>
+                    {kindLabel[resource.kind]} ·{" "}
+                    {resource.kind === "lti"
+                      ? "Se abre en el sitio del proveedor"
+                      : "Se abre en el aula"}
+                  </span>
+                </div>
               </div>
               <div className="interop-actions">
                 {resource.kind !== "lti" && (

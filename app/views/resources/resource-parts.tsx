@@ -1,7 +1,52 @@
+import { useRef } from "react";
 import Image from "next/image";
-import { ArrowUpRight, DeviceMobile, DownloadSimple } from "@phosphor-icons/react";
+import {
+  ArrowUpRight,
+  DeviceMobile,
+  DownloadSimple,
+  MagnifyingGlass,
+  X,
+} from "@phosphor-icons/react";
 import { APK_URL } from "../../../lib/portal-utils";
 import type { ResourceGroup, ResourceItem } from "./resources-data";
+
+export function ResourceSearch({
+  query = "",
+  onChange,
+}: {
+  query?: string;
+  onChange?: (value: string) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+
+  return (
+    <search className="classroom-search-box">
+      <MagnifyingGlass aria-hidden="true" size={18} />
+      <input
+        ref={input}
+        aria-label="Buscar recursos"
+        type="search"
+        placeholder="Nombre, sitio o beneficio"
+        value={query}
+        readOnly={!onChange}
+        onChange={(event) => onChange?.(event.target.value)}
+      />
+      {query && (
+        <button
+          type="button"
+          aria-label="Limpiar búsqueda"
+          className="search-clear-btn"
+          onClick={() => {
+            input.current?.focus();
+            onChange?.("");
+          }}
+        >
+          <X aria-hidden="true" size={16} />
+        </button>
+      )}
+    </search>
+  );
+}
 
 export function MobileStrip() {
   return (
@@ -46,6 +91,7 @@ export function ResourceRow({ item, mark }: { item: ResourceItem; mark: React.Re
   return (
     <li className="res-row">
       <a
+        className="res-link"
         aria-label={`${item.name}${item.tag ? ` · ${item.tag}` : ""} (se abre en una nueva pestaña)`}
         href={item.url}
         rel="noreferrer noopener"
@@ -59,7 +105,7 @@ export function ResourceRow({ item, mark }: { item: ResourceItem; mark: React.Re
           </span>
           {item.note ? <small>{item.note}</small> : <small className="res-host">{item.host}</small>}
         </span>
-        <ArrowUpRight aria-hidden="true" className="brand-go" size={14} />
+        <ArrowUpRight aria-hidden="true" className="brand-go" size={17} />
       </a>
     </li>
   );
@@ -73,11 +119,7 @@ export function ResourceGroupSection({
   renderMark: (item: ResourceItem) => React.ReactNode;
 }) {
   return (
-    <section
-      className={`res-group${group.disclaimer ? " res-group-ubb" : ""}`}
-      id={`recursos-${group.id}`}
-      tabIndex={-1}
-    >
+    <section className="res-group" id={`recursos-${group.id}`} tabIndex={-1}>
       <div className="section-title compact-title">
         <h2>{group.title}</h2>
         <span className="res-group-count num">{group.items.length}</span>
@@ -87,7 +129,7 @@ export function ResourceGroupSection({
           <ResourceRow item={item} key={item.url} mark={renderMark(item)} />
         ))}
       </ul>
-      {group.notes && (
+      {group.notes && group.items.some((item) => item.tag?.endsWith("*")) && (
         <ul className="res-notes">
           {group.notes.map((note) => (
             <li key={note}>{note}</li>

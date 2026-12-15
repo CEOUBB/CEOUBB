@@ -278,27 +278,42 @@
 }
 
 .interop-resource-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-xs);
-}
-
-.interop-resource-list li {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-md);
-  min-height: 64px;
-  padding: var(--space-sm) var(--space-sm) var(--space-sm) 20px;
+  display: grid;
+  gap: 4px;
+  padding: 6px;
   background: var(--surface-card);
-  border: 0;
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-1);
-  transition: box-shadow var(--transition-fast);
+  &:empty {
+    display: none;
+  }
+  li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--space-md);
+    padding: 18px;
+    border-radius: var(--radius-md);
+    transition: background-color var(--transition-fast);
+    &:is(:hover, :focus-within) {
+      background: var(--canvas-soft);
+    }
+  }
 }
-
-.interop-resource-list li:hover {
-  box-shadow: var(--shadow-lift);
+.interop-identity {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  svg {
+    flex: none;
+    color: var(--tone-ink);
+  }
+  span {
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.5;
+  }
 }
 
 .interop-resource-list h3 {
@@ -307,11 +322,6 @@
   font-weight: 650;
   letter-spacing: -0.012em;
   overflow-wrap: anywhere;
-}
-
-.interop-resource-list li > div:first-child > span {
-  color: var(--text-muted);
-  font-size: 13px;
 }
 
 .interop-actions {

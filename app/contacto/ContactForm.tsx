@@ -137,7 +137,7 @@ function EmailField({
         id="soporte-email"
         onBlur={onBlur}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="nombre@alumnos.ubiobio.cl o correo personal"
+        placeholder="nombre@correo.cl"
         type="email"
         value={value}
       />
@@ -154,7 +154,7 @@ function EmailField({
         </p>
       ) : (
         <p className="policy-field-hint" id="ayuda-email">
-          Usa tu correo institucional si puedes. Si no tienes acceso a él, cualquier otro sirve.
+          Usa tu correo institucional si tienes acceso.
         </p>
       )}
     </div>
@@ -220,7 +220,7 @@ function AsuntoField({
         id="soporte-asunto"
         maxLength={160}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="¿De qué se trata tu consulta o problema?"
+        placeholder="Motivo de tu consulta"
         type="text"
         value={value}
       />
@@ -257,7 +257,7 @@ function MensajeField({
         id="soporte-mensaje"
         maxLength={4000}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Describe con detalle lo que intentabas hacer, lo que esperabas y lo que ocurrió…"
+        placeholder="Escribe tu consulta aquí…"
         value={value}
       />
       {error ? (

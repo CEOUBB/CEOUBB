@@ -38,41 +38,29 @@ export default function FaqPage() {
       {/* Cabecera institucional: className="policy-back" provisto por PolicyHead */}
       <PolicyHead />
 
-      <article id="contenido-principal" tabIndex={-1}>
-        <h1>Preguntas frecuentes</h1>
-        <p className="policy-lead">
-          Lo que la comunidad UBB pregunta con más frecuencia sobre acceso, secciones,
-          calificaciones, recursos y aplicación móvil. Cada respuesta tiene su propio enlace, por si
-          necesitas compartirla.
-        </p>
-
-        <ul className="policy-index">
-          {CATEGORIAS_FAQ.map((categoria, indice) => (
-            <li key={categoria.slug}>
-              <a href={`#titulo-${categoria.slug}`}>
-                <span className="num">{indice + 1}</span>. {categoria.titulo}
-              </a>
-            </li>
-          ))}
-        </ul>
+      <article className="help-page" id="contenido-principal" tabIndex={-1}>
+        <header className="help-heading">
+          <h1>Preguntas frecuentes</h1>
+          <p>Busca una pregunta o elige un tema para consultar las respuestas.</p>
+          <nav aria-label="Opciones de ayuda">
+            <Link prefetch={false} href="/contacto">
+              Escribir a soporte
+            </Link>
+          </nav>
+        </header>
 
         <FaqBrowser />
 
-        <h2 id="sin-respuesta">¿No encontraste tu respuesta?</h2>
-        <p>
-          Escríbenos y te respondemos. Acusamos recibo dentro de cinco días hábiles y procuramos
-          entregar una respuesta dentro de treinta días corridos. Si la pregunta se repite, termina
-          publicada en esta página.
-        </p>
-        {/*
-          Sin envoltorio `<p>`: una píldora de acción no es contenido de
-          párrafo, y `.policy-page p a` le impondría subrayado y color de
-          enlace por encima de los suyos.
-        */}
-        <Link prefetch={false} className="policy-submit" href="/contacto">
-          Ir a contacto y soporte
-        </Link>
-
+        <section className="help-followup">
+          <h2 id="sin-respuesta">¿No encontraste tu respuesta?</h2>
+          <p>
+            Confirmamos la recepción dentro de cinco días hábiles y respondemos dentro de treinta
+            días corridos.
+          </p>
+          <Link prefetch={false} className="policy-submit" href="/contacto">
+            Ir a contacto y soporte
+          </Link>
+        </section>
         <nav aria-label="Documentos relacionados">
           Ver también la{" "}
           <Link prefetch={false} href="/privacidad">

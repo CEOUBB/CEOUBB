@@ -99,18 +99,15 @@ export function StudentQuizzes({
   }
   return (
     <section className="quiz-student-view">
-      <div className="quiz-student-hero">
-        <div>
-          <h2>Cuestionarios de la sección</h2>
+      <header className="quiz-intro">
+        <h2>Cuestionarios de la sección</h2>
+        {!readOnly && quizzes.length > 0 && (
           <p>
-            Tu avance se guarda pregunta por pregunta. Al entregar verás la corrección y tu nota
-            oficial.
+            El tiempo corre desde que abres el cuestionario. Tus respuestas se guardan
+            automáticamente.
           </p>
-        </div>
-        <div className="quiz-hero-mark" aria-hidden="true">
-          <Exam size={34} weight="duotone" />
-        </div>
-      </div>
+        )}
+      </header>
       {loading ? (
         <QuizLoading />
       ) : quizzes.length === 0 ? (
@@ -123,20 +120,21 @@ export function StudentQuizzes({
             <article className="quiz-student-card" key={quiz.id}>
               <span className="quiz-sequence">{index + 1}</span>
               <div>
-                <span className="quiz-card-state">Disponible</span>
                 <h3>{quiz.title}</h3>
-                <p>{quiz.description || "Control breve con corrección inmediata."}</p>
+                {quiz.description && <p>{quiz.description}</p>}
                 <div className="quiz-card-facts">
                   <span>
-                    <Exam size={16} aria-hidden="true" /> {quiz.questions.length} preguntas
+                    <Exam size={16} aria-hidden="true" /> {quiz.questions.length}{" "}
+                    {quiz.questions.length === 1 ? "pregunta" : "preguntas"}
                   </span>
                   <span>
-                    <ClockCountdown size={16} aria-hidden="true" /> {quiz.durationMinutes} minutos
+                    <ClockCountdown size={16} aria-hidden="true" /> {quiz.durationMinutes}{" "}
+                    {quiz.durationMinutes === 1 ? "minuto" : "minutos"}
                   </span>
                 </div>
               </div>
               <button
-                className="secondary-button"
+                className="primary-button"
                 disabled={opening !== null}
                 onClick={() => open(quiz)}
                 type="button"
@@ -287,7 +285,7 @@ function QuizRunner({
         <div
           className={remaining <= 60 ? "quiz-timer urgent" : "quiz-timer"}
           role="timer"
-          aria-live="polite"
+          aria-label="Tiempo restante"
         >
           <ClockCountdown size={20} weight="fill" aria-hidden="true" />
           <span>{formatTimer(remaining)}</span>

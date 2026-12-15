@@ -635,7 +635,10 @@ export function usePortalCore(initialSession?: SessionState) {
     [screen, setCoursesSheet, setScreen]
   );
 
-  const entries = useMemo(() => calendarEntries(courses, gradebooks), [courses, gradebooks]);
+  const entries = useMemo(
+    () => calendarEntries(courses, gradebooks, activity),
+    [courses, gradebooks, activity]
+  );
 
   // Implements: REQ-PERF-06
   return useMemo(

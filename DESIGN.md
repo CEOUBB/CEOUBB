@@ -1,17 +1,20 @@
 ---
 name: CEOUBB Design System
-description: Campus de separadores de archivador; escritorio gris frío, hojas blancas sin borde, Inter con tamaño óptico y azul UBB para acciones y estado.
+description: CEOUBB campus with a navy navigation rail, white paper surfaces, section dividers, an illustrated entry and a chronological student agenda.
 colors:
   primary: "oklch(0.5 0.19 258)"
   primary-active: "oklch(0.43 0.17 258)"
   primary-wash: "oklch(0.5 0.19 258 / 0.08)"
   primary-tint: "oklch(0.5 0.19 258 / 0.13)"
-  canvas-soft: "oklch(0.966 0.004 265)"
+  canvas-soft: "oklch(0.971 0.006 252)"
+  navigation: "oklch(0.265 0.061 256)"
+  navigation-text: "oklch(0.93 0.02 251)"
+  navigation-muted: "oklch(0.81 0.035 251)"
   surface: "#ffffff"
-  ink: "oklch(0.21 0.006 265)"
-  ink-secondary: "oklch(0.38 0.008 265)"
-  ink-muted: "oklch(0.5 0.01 265)"
-  ink-faint: "oklch(0.53 0.01 265)"
+  ink: "oklch(0.245 0.045 257)"
+  ink-secondary: "oklch(0.385 0.037 257)"
+  ink-muted: "oklch(0.48 0.031 257)"
+  ink-faint: "oklch(0.517 0.026 257)"
   hairline: "oklch(0.2 0.01 265 / 0.09)"
   control-border: "oklch(0.64 0.01 265)"
   fill-quiet: "oklch(0.2 0.01 265 / 0.05)"
@@ -81,9 +84,9 @@ typography:
 rounded:
   xs: "5px"
   sm: "7px"
-  md: "10px"
-  lg: "14px"
-  xl: "20px"
+  md: "8px"
+  lg: "12px"
+  xl: "16px"
   full: "9999px"
 spacing:
   xxs: "4px"
@@ -125,15 +128,15 @@ components:
     backgroundColor: "{colors.fill-quiet}"
     textColor: "{colors.ink-muted}"
     rounded: "{rounded.md}"
-    height: "36px"
+    height: "40px"
   side-item:
-    textColor: "{colors.ink-secondary}"
+    textColor: "{colors.navigation-text}"
     rounded: "{rounded.md}"
-    padding: "7px 10px"
-    height: "38px"
+    padding: "9px 12px"
+    height: "44px"
   side-item-active:
-    backgroundColor: "{colors.surface}"
-    textColor: "{colors.ink}"
+    backgroundColor: "{colors.primary}"
+    textColor: "{colors.surface}"
   sheet:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.lg}"
@@ -141,28 +144,25 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.lg}"
-    padding: "16px 18px 6px"
+    padding: "18px 20px 0"
   divider-tab:
     typography: "{typography.tab-label}"
     padding: "0 12px"
     height: "24px"
   classroom-top:
     rounded: "{rounded.xl}"
-    padding: "24px 28px 22px"
+    padding: "14px 32% 24px 28px"
   course-tabs:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.xl}"
-    padding: "0 18px"
-    height: "50px"
+    padding: "6px 14px 0"
+    height: "58px"
   agenda-sheet:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.lg}"
-  agenda-next:
-    padding: "16px 16px 8px"
-  agenda-later-row:
-    rounded: "{rounded.md}"
-    padding: "10px"
-    height: "60px"
+  agenda-summary:
+    padding: "16px 18px"
+    minHeight: "84px"
   pending-stack:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.lg}"
@@ -206,18 +206,18 @@ components:
 
 **Creative North Star: "Separadores de archivador"**
 
-Cada sección del campus es un separador de archivador con su propio color. El escritorio es gris frío; sobre él descansan hojas blancas que se elevan con sombra en capas y sin bordes. El aula abierta es ese separador unido sin costura a su hoja: la pestaña con el código de la asignatura sobresale, la cabecera conserva el tinte del separador y la tira blanca de pestañas del aula cierra la pieza.
+A section keeps its color from the course list through the calendar and classroom. The course code moves from its cover into the classroom breadcrumb. White sheets sit on a cool paper workspace beside a navy navigation rail.
 
 La densidad es de herramienta de trabajo: títulos de 32px, cuerpo de 14px, filas de 38 a 58px. Inter con eje óptico organiza todo el campus; el azul UBB queda reservado para acciones e indicadores de estado, y el color de sección nunca compite con él porque identifica, no ordena.
 
 **Alcance y fuente:** `app/globals.css` declara los tokens en `:root:has(.app-shell, .policy-page, .public-page)`, de modo que el campus, las páginas públicas de ayuda y políticas, la página 404 y el error del sistema comparten el sistema, y los diálogos y hojas montados en `body` lo heredan. `app/campus.css` compone el campus; `app/campus-base.css` contiene la base de componentes que consume esos tokens y `app/mobile-shell.css` el comportamiento móvil. `app/layout.tsx` carga Inter con eje `opsz` y sin precarga. El código construido prevalece sobre las capturas en `.impeccable/review`.
 
-**La Regla del Acceso Intacto.** La pantalla pública de acceso (login) conserva su propio sistema independiente con Merriweather para títulos y Manrope para la interfaz, sus tokens base de `app/globals.css` y su composición. Este rediseño no la toca: el acceso no monta `.app-shell`, `.policy-page` ni `.public-page`, así que ningún token de este documento lo alcanza.
+The entry screen uses Merriweather for titles and Manrope for controls. Reuse the Biobío landscape on the right of the campus greeting. Set the name and academic period on warm paper. Keep the campus greeting short so the next deadline and course list are immediately visible. Keep the independent platform disclosure and inactive store marks visible.
 
 **Key Characteristics:**
 
 - Escritorio gris frío (`canvas-soft`) y hojas blancas sin borde con sombra en capas.
-- Pestaña de separador en el tono de la sección sobre fichas de curso y cabecera de aula.
+- Section colors connect course covers, classroom headers and calendar events.
 - El tono de sección es idéntico como pestaña, marca del riel, bloque de calendario y chip de publicación.
 - Azul UBB sólo para acciones y estado; nunca como decoración ni como color de sección.
 - Inter con tamaño óptico; cifras tabulares para datos y proporcionales para identificadores.
@@ -237,7 +237,7 @@ Neutros fríos casi sin croma, un azul institucional para actuar y un conjunto a
 
 ### Neutral
 
-- **Escritorio gris frío** (`canvas-soft`): fondo de cabecera, riel y área de trabajo. En el campus `--paper` se redefine con este valor y `--canvas-soft` lo hereda; fuera del campus conserva su valor global.
+- The workspace uses `canvas-soft`, the toolbar uses `surface`, and the rail uses `navigation` with dedicated light text tokens.
 - **Hoja** (`surface`): fichas, paneles, listas, diálogos, campos y la tira de pestañas del aula.
 - **Tinta** (`ink`, `ink-secondary`, `ink-muted`, `ink-faint`): título y cuerpo, texto secundario, metadatos, separadores tipográficos y marcadores de posición.
 - **Rellenos tranquilos** (`fill-quiet`, `fill-quiet-strong`): buscador de cabecera, filtro de cursos, botones discretos, hover de filas y fondo del conmutador de vista.
@@ -249,7 +249,7 @@ Neutros fríos casi sin croma, un azul institucional para actuar y un conjunto a
 
 **La Regla del Azul que Actúa.** El azul aparece sólo donde hay una acción o un estado: botón, enlace, foco, selección, día de hoy, no leído. Si un elemento azul no se puede pulsar ni comunica estado, es un error.
 
-**La Regla del Tono Único.** Una sección tiene un solo tono y se ve igual en la pestaña de su ficha, en la marca del riel, en el bloque del calendario, en la cabecera del aula y en el chip de publicación. No introducir variaciones por superficie.
+Keep each section tone consistent across the rail, cover, classroom, calendar and publications.
 
 ## Typography
 
@@ -260,7 +260,7 @@ Neutros fríos casi sin croma, un azul institucional para actuar y un conjunto a
 
 ### Hierarchy
 
-- **Page title** (700, 32px, 1.15): "Mis cursos", títulos de página y nombre de la asignatura en el aula. Baja a 28px hasta 700px.
+- **Page title** (700, 32px, 1.15) for the campus greeting and view titles.
 - **Section title** (650, 19px, 1.3): encabezados de bloque del dashboard, columnas del aula y grupos de recursos.
 - **Card title** (650, 18px, 1.3): nombre del curso en la ficha y título de la próxima evaluación.
 - **Item title** (650, 16px, 1.4): publicaciones.
@@ -279,18 +279,13 @@ Neutros fríos casi sin croma, un azul institucional para actuar y un conjunto a
 
 ## Layout
 
-Cabecera de 56px más área segura; riel de 256px a la izquierda, sobre el mismo gris que el escritorio y sin línea divisoria. El contenido tiene un máximo de 1360px con padding horizontal `clamp(20px, 3vw, 44px)`. Portal y aula comienzan 32px bajo la cabecera; los bloques del portal se separan 28px.
+The desktop toolbar is 64px high plus safe area. The rail scales between 232px and 276px. The workspace has a maximum width of 1360px.
 
-El dashboard combina cursos y una columna de agenda de 320px con separación de 36px. Las fichas usan `auto-fill` con mínimo de 264px, separación de 20px entre columnas y 34px entre filas para dejar sitio a la pestaña que sobresale. La agenda es una sola hoja: la próxima evaluación es su cabecera y las siguientes, sus filas.
+The course list and agenda share a row. The agenda takes 32% of the workspace with a minimum of 330px. At widths up to 1200px it takes 314px. Below 901px the rail becomes an overlay and upcoming work precedes the course list.
 
-| Umbral       | Comportamiento construido                                                                                                   |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------- |
-| Hasta 1200px | Agenda de 288px y separación de 28px; lista de secciones de Administrar ramos de 208px.                                     |
-| Hasta 900px  | El riel pasa a superponerse con sombra de diálogo; dashboard y Administrar ramos en una columna.                            |
-| Hasta 767px  | El shell móvil oculta el riel y muestra navegación inferior de 58px más área segura.                                        |
-| Hasta 700px  | Padding de contenedor de 16px, comienzo a 20px, títulos de 28px, cabecera de aula y pestañas con radio `lg` en vez de `xl`. |
+At widths up to 767px the bottom navigation reserves 58px plus the safe area. A disclosure keeps the first date visible and lets the reader expand later dates. An empty agenda follows the course list.
 
-Desde 768px la cabecera es translúcida sobre el escritorio (`saturate(180%) blur(20px)`); por debajo es opaca. En las vistas de día y semana el calendario fija la altura de su zona de trabajo en `clamp(520px, calc(100dvh - var(--header-offset) - 210px), 1040px)` y desplaza las horas dentro de su hoja con barras finas; en el teléfono la altura es `max(380px, …)` descontando cabecera, navegación inferior, área segura y la barra propia. La columna lateral del calendario (272px) desaparece cuando el contenedor `planner` mide menos de 880px.
+The planner manages its own scroll area and collapses the calendar sidebar when its container is narrower than 880px.
 
 ## Elevation & Depth
 
@@ -315,15 +310,15 @@ La profundidad viene de la diferencia entre escritorio y hoja más una sombra en
 
 ## Shapes
 
-Rectángulos suaves en escala corta: 5px para teclas y detalles, 7px para botones discretos, 10px para acciones, campos y destinos del riel, 14px para hojas y fichas, 20px para diálogos, la ficha abierta de Administrar ramos y el conjunto del aula. El círculo completo queda para avatares, el día de hoy y los saltos del índice de recursos.
+Use the shared radius scale for details, quiet actions, controls, sheets and large surfaces.
 
-La silueta propia del sistema es el separador: la ficha de curso tiene la esquina superior izquierda recta porque de ella nace la pestaña (radio superior de 9px; 10px en el aula), y un remate cóncavo de 10 a 12px hecho con un gradiente radial la funde con el borde superior. La pila de cada sección en Avisos y mensajes repite la pestaña de 24px con el mismo radio de 9px y el mismo remate. La misma forma, en 16 por 12px, es la marca de sección en el riel y, en 12 por 9px, la marca de cada sección en la lista de Administrar ramos. Las muestras del selector de identidad visual repiten la forma en 16 por 12px. En el calendario la marca de sección es un rectángulo de 16 por 12px en el tono puro con radio `4px 4px 2px 2px` y una base interior más clara de 4px; es la única medida de radio del calendario fuera de los tokens, junto con los extremos de 16px de la banda de semana del mes mínimo. Lo demás usa tokens: `sm` para bloques y opciones del conmutador, `md` para controles, `lg` para hojas y popovers, `xl` para el botón flotante y las hojas inferiores del teléfono. Los mensajes son burbujas `xl` con la esquina de la cola en `xs`: abajo a la izquierda en las entrantes y abajo a la derecha en las propias; cada burbuja siguiente de una tanda cierra también la esquina superior de su lado, de modo que la tanda se lee como una sola columna. El compositor es una píldora `xl` y enviar, un círculo de 42px.
+The course cover and tool strip form a single header. The active tab uses a blue underline with a shared view transition.
 
 ## Components
 
 ### Buttons
 
-- **Shape:** rectángulo suave (10px), 40px de alto, 44px con puntero grueso.
+- **Shape** uses the medium radius with a minimum height of 40px and 44px for touch.
 - **Primary:** azul UBB con texto blanco, padding horizontal de 18px, sombra corta azulada e inserto de luz de 0.5px; hover a `primary-active`.
 - **Secondary:** hoja blanca con sombra de control; en hover sube a hoja levantada sin cambiar de color.
 - **Quiet:** relleno tranquilo con texto secundario y radio de 7px para paginación, filtros y acciones de contenido; la acción de eliminar es transparente en `danger` y se separa 24px de las demás.
@@ -331,7 +326,7 @@ La silueta propia del sistema es el separador: la ficha de curso tiene la esquin
 
 ### Cards / Containers
 
-- **Corner Style:** 14px.
+- **Corner style** uses the large radius.
 - **Background:** hoja blanca sobre escritorio gris.
 - **Shadow Strategy:** hoja; flotante para lo que se superpone (ver Elevation & Depth).
 - **Border:** ninguno.
@@ -339,30 +334,30 @@ La silueta propia del sistema es el separador: la ficha de curso tiene la esquin
 
 ### Inputs / Fields
 
-- **Style:** borde de 1px en `control-border`, fondo blanco, radio de 10px; el hover oscurece el borde.
+- **Style** uses a white background, a native field stroke in `control-border` and the medium radius.
 - **Focus:** borde azul y halo de 4px; los controles enfocados no animan. El filtro de cursos y el buscador de cabecera son rellenos tranquilos sin borde que pasan a hoja con halo al enfocarse.
 
 ### Navigation
 
-- **Riel:** destinos de 38px, 14px peso 500, iconos de 22px en tinta tenue. El destino activo es una hoja blanca con sombra de hoja, peso 600 e icono azul. Los cursos del riel sustituyen el icono por la marca de separador en su tono.
-- **Cabecera:** marca de 15px peso 650, contexto, buscador de 36px, notificaciones y cuenta con hover de relleno tranquilo.
-- **Móvil:** navegación inferior de 58px más área segura; el destino activo es azul con un velo azul tras el icono.
+- The navy rail uses light labels and a solid blue active destination. Keep course links available on the dashboard and in other views. Show the section color and name. Include the code and section for repeated names.
+- The white toolbar contains search, notifications and the account menu. Omit repeated titles on the dashboard, in the classroom and in course management.
+- Mobile navigation reserves the bottom safe area. Color and icon weight distinguish the current destination.
 
 ### Course Card (signature)
 
-Separador de archivador: pestaña de 24px con el código de asignatura en `tab-label` y cifras proporcionales; franja de portada de 52px en `--tone-wash` reservada para la portada docente; cuerpo con nombre en `card-title`, docente, sección y período en metadatos, actividad y próxima fecha en cifras tabulares; acción "Entrar al aula" azul a todo el ancho con flecha. El hover sólo profundiza la sombra.
+Each course has a single focusable card. Fit as many columns as the available width allows. Use the catalog code and section as real text. The course tone and a deterministic pattern derived from the subject code form the cover. Reuse that cover inside the classroom. It requires no image asset or manual assignment. Keep the name and section legible when colors repeat. Show activity counts only when there are publications. Keep dates in the agenda. Reveal the optional course filter on demand. Search matches subject, code, section and teacher.
 
 ### Classroom Divider (signature)
 
-La cabecera del aula es el separador abierto: hoja en `--tone-wash` con radio de 20px sólo en la esquina superior derecha, pestaña de 26px con el código sobresaliendo arriba a la izquierda, breadcrumb e identidad en `--tone-ink`, título de 32px. Debajo, sin espacio, la tira blanca de pestañas del aula con radio inferior de 20px; pestañas de 50px y un indicador de 3px en el tono puro de la sección bajo la activa, cuyo icono toma `--tone-ink`.
+Give the classroom the same cover as its course card. Show the back link and code, then the title, section, term and teacher. Place teacher actions outside the graphic area. The main column contains search, collapse controls, and the sections. Place the meeting link above announcements beside the content on wide screens and before the content on narrow ones.
 
 ### Administrar ramos
 
-Es el archivador abierto del docente. La lista de secciones descansa sobre el escritorio como el riel: filas de 56px con la marca de separador en el tono de la sección, y la elegida como hoja blanca con sombra de hoja. La ficha del ramo repite el separador del aula: pestaña con el código, cabecera en `--tone-wash` con el nombre en 26px y período y sección en `--tone-ink`, y debajo, en la misma hoja, pestañas de 50px con el indicador de 3px en el tono puro. El formulario de creación es un separador nuevo cuya pestaña muestra en vivo el código escrito (o "Nuevo ramo") y cuyo tinte sigue el color elegido. La identidad visual se elige con seis muestras de color sobre relleno tranquilo; la elegida pasa a hoja de control con un anillo interior en su tono. Los campos usan una rejilla de seis columnas (tercio, dos tercios o fila completa) que en teléfonos pasa a una sola columna.
+Align the section picker with the top of the course editor. Group the code, section and period under the course name. Place the classroom shortcut beside the name. Keep the selected tab visible above its fields. On phones, scroll the section picker horizontally and stack form fields.
 
 ### Agenda
 
-Una sola hoja con dos columnas que se alinean de arriba abajo: fecha (48px) y texto, a 14px. La cabecera es la próxima evaluación en `--tone-wash` de su sección, como el separador del aula: una hoja de fecha blanca con sombra de control (día y mes a 11px en mayúsculas, el día de la semana en `--tone-ink`, número de 24px peso 700), el título en `card-title` sin recortar, el ramo y la ponderación ("40% de la nota") a 13px peso 550 en `--tone-ink`, y al pie la cuenta regresiva a 13px (`danger` si es hoy o pronto) frente a "Ir al ramo" en azul. Toda la cabecera abre el ramo: el botón se extiende sobre ella, el hover profundiza el tinte y el foco la rodea con un anillo azul de 2px. Debajo, las siguientes son filas de 60px como mínimo con 6px de margen dentro de la hoja: fecha compacta (día de la semana a 10.5px, número de 19px), título de 14.5px peso 600 hasta tres líneas, ramo con su marca de separador de 12 por 9px y ponderación a 12.5px, y la cuenta regresiva a la derecha. El título y la ponderación vienen separados en los datos (`title`, `weight`); ramo y ponderación se separan con un punto que, si la ponderación baja de renglón, queda recortado en vez de colgar. Sin evaluaciones, la hoja "Espacio para organizarte" del mismo patrón que "Todo al día", con el icono en `state-ok`.
+Show the next deadline or assessment first, followed by up to three dates and a calendar link. Use Santiago time. Combine a dated assessment and its published deadline only when section, title and day match. Use a consistent date, title and course layout for every row. Expand one row at a time for the countdown, weight, time and classroom action when available. A date alone does not imply that a submission is missing.
 
 ### Páginas públicas y estados del sistema
 
@@ -422,10 +417,10 @@ Rol, estado de período, estado de corrección, tipo de recurso, tramo de benefi
 
 El movimiento explica continuidad, nunca decora. Todo vive en `app/globals.css` (transiciones de vista y fotogramas) y `app/campus-base.css` (material de los esqueletos).
 
-- **Cambio de pantalla.** Con puntero o toque, la vista que sale se funde en 100ms y la que entra llega 90ms después: opacidad y 10px de subida en 300ms con `--ease-spring`. Las pestañas del aula entran 20px desde el lado de la pestaña elegida y el indicador de 3px se desliza hasta ella. Con teclado o movimiento reducido el cambio es inmediato (`lib/view-transition.ts`). Cabecera y barra inferior tienen nombre de transición propio y no parpadean.
-- **Momento firma.** Al abrir un ramo desde su ficha, la pestaña del separador con el código viaja de la ficha a la cabecera del aula en 440ms mientras las pantallas se funden; al volver, regresa a su ficha.
+- Pointer and touch navigation fade the old view in 80ms and bring the new one into place in 150ms. Classroom tabs follow the direction of travel. Keep keyboard and reduced motion navigation immediate.
+- Carry the course code from the cover to the classroom breadcrumb and back through a shared view transition.
 - **Esqueletos.** Muestran todo lo que ya se conoce (copia fija, nombre, código y tono del ramo, cuenta, vista del calendario) y dibujan huesos sólo para lo que falta. El hueso es tinta al 7.5% (5% en el apagado), por lo que funciona sobre hoja, escritorio o tinte de sección; `.sk-line` ocupa exactamente el alto de línea del texto que reemplaza. Aparece tras 140ms para que una carga rápida no destelle, y un único brillo diagonal recorre la página a velocidad constante (`lib/skeleton-wave.ts`).
-- **Resolución.** Un módulo diferido se funde con su esqueleto mediante una transición de vista que deja quietos títulos y controles; las listas que llegan dentro de una vista entran con `resolve`: opacidad y 6px en 320ms, escalonadas hasta 120ms; si la última entrada fue el teclado, aparecen sin animar.
+- Deferred content replaces its skeleton in place. Resolved lists use the 150ms reveal and skip it after keyboard input.
 - **Superposiciones.** El menú de cuenta baja 6px desde `scale(0.97)` y los diálogos de escritorio suben 8px desde `scale(0.97)`, ambos con `@starting-style` y sólo con puntero. El panel de la campana baja 6px desde `scale(0.98)` con resorte 340/28 en cada apertura, y el contador de la cabecera crece desde `scale(0.86)` cuando cambia.
 - **Avisos y mensajes.** La columna de conversación entra con `@starting-style`: 24px y opacidad en escritorio, 100% desde la derecha en el teléfono. Pilas e indicador del conmutador usan el resorte 340/28. El detalle está en Components.
 - **Primer cuadro en el teléfono.** La barra inferior viaja siempre en el HTML del servidor y el ancho decide qué cromo se pinta; bajo 768px el shell llega móvil desde el primer cuadro y la hidratación no reordena nada.
@@ -450,7 +445,7 @@ El movimiento explica continuidad, nunca decora. Todo vive en `app/globals.css` 
 - **Don't** dibujar líneas divisorias entre cabecera, riel, pie o filas.
 - **Don't** poner rótulos pequeños en mayúsculas, píldoras de etiqueta ni textos sobre los títulos.
 - **Don't** usar `transition: all`, gradientes de texto, resplandores saturados ni emojis como iconos; los iconos son de `@phosphor-icons/react`.
-- **Don't** desplazar elementos en hover; el hover cambia fondo o sombra.
+- Keep content still on hover. A small shift of a directional icon can clarify a destination.
 - **Don't** afirmar conformidad WCAG por estas capturas o comprobaciones automáticas; la auditoría integral sigue pendiente.
 
 ### Pendientes conocidos

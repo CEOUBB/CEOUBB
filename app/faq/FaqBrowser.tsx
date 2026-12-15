@@ -102,78 +102,91 @@ export default function FaqBrowser() {
   const filtrando = filtro.length > 0;
 
   return (
-    <>
-      <div className="policy-filter">
-        <label htmlFor="faq-filtro">Buscar en las preguntas</label>
-        <div className="policy-filter-control">
-          <MagnifyingGlass aria-hidden="true" size={18} />
-          <input
-            autoComplete="off"
-            id="faq-filtro"
-            onChange={(evento) => setTermino(evento.target.value)}
-            placeholder="notas, contraseña, materiales…"
-            type="search"
-            value={termino}
-          />
+    <div className="help-layout faq-layout">
+      <div className="faq-tools">
+        <div className="policy-filter">
+          <label htmlFor="faq-filtro">Buscar en las preguntas</label>
+          <div className="policy-filter-control">
+            <MagnifyingGlass aria-hidden="true" size={18} />
+            <input
+              autoComplete="off"
+              id="faq-filtro"
+              onChange={(evento) => setTermino(evento.target.value)}
+              placeholder="Notas, contraseña, materiales…"
+              type="search"
+              value={termino}
+            />
+          </div>
+          <p aria-live="polite" className="policy-count" role="status">
+            {filtrando
+              ? `${visibles} de ${TOTAL_PREGUNTAS} preguntas coinciden`
+              : `${TOTAL_PREGUNTAS} preguntas publicadas`}
+          </p>
         </div>
-        <p aria-live="polite" className="policy-count" role="status">
-          {filtrando
-            ? `${visibles} de ${TOTAL_PREGUNTAS} preguntas coinciden`
-            : `${TOTAL_PREGUNTAS} preguntas publicadas`}
-        </p>
-      </div>
 
-      {grupos.map((categoria) => (
-        <section
-          aria-labelledby={`titulo-${categoria.slug}`}
-          className="policy-section"
-          key={categoria.slug}
-        >
-          <h2 id={`titulo-${categoria.slug}`}>{categoria.titulo}</h2>
-          <div className="policy-group">
-            {categoria.preguntas.map((pregunta) => (
-              <details
-                className="policy-disclosure"
-                id={pregunta.slug}
-                key={pregunta.slug}
-                /*
+        {grupos.length > 0 && (
+          <nav aria-label="Temas de ayuda">
+            {grupos.map((categoria) => (
+              <a key={categoria.slug} href={`#titulo-${categoria.slug}`}>
+                {categoria.titulo}
+              </a>
+            ))}
+          </nav>
+        )}
+      </div>
+      <div className="faq-answers">
+        {grupos.map((categoria) => (
+          <section
+            aria-labelledby={`titulo-${categoria.slug}`}
+            className="policy-section"
+            key={categoria.slug}
+          >
+            <h2 id={`titulo-${categoria.slug}`}>{categoria.titulo}</h2>
+            <div className="policy-group">
+              {categoria.preguntas.map((pregunta) => (
+                <details
+                  className="policy-disclosure"
+                  id={pregunta.slug}
+                  key={pregunta.slug}
+                  /*
                   Con filtro activo las coincidencias se abren solas: filtrar y
                   después tener que abrir cada resultado sería pedir dos gestos
                   para una sola intención.
                 */
-                open={filtrando || pregunta.slug === anclaAbierta ? true : undefined}
-              >
-                <summary>
-                  <CaretRight aria-hidden="true" size={16} weight="bold" />
-                  <span>{pregunta.pregunta}</span>
-                </summary>
-                <div className="policy-answer">
-                  {pregunta.respuesta.map((parrafo) => (
-                    <p key={parrafo.slice(0, 40)}>{parrafo}</p>
-                  ))}
-                  {pregunta.enlace ? (
-                    <Link prefetch={false} href={pregunta.enlace.href}>
-                      {pregunta.enlace.texto}
-                    </Link>
-                  ) : null}
-                </div>
-              </details>
-            ))}
-          </div>
-        </section>
-      ))}
+                  open={filtrando || pregunta.slug === anclaAbierta ? true : undefined}
+                >
+                  <summary>
+                    <CaretRight aria-hidden="true" size={16} weight="bold" />
+                    <span>{pregunta.pregunta}</span>
+                  </summary>
+                  <div className="policy-answer">
+                    {pregunta.respuesta.map((parrafo) => (
+                      <p key={parrafo.slice(0, 40)}>{parrafo}</p>
+                    ))}
+                    {pregunta.enlace ? (
+                      <Link prefetch={false} href={pregunta.enlace.href}>
+                        {pregunta.enlace.texto}
+                      </Link>
+                    ) : null}
+                  </div>
+                </details>
+              ))}
+            </div>
+          </section>
+        ))}
 
-      {visibles === 0 ? (
-        <div className="policy-empty">
-          <p>
-            Ninguna pregunta publicada menciona <strong>{filtro}</strong>. Puede que sea algo que
-            todavía no hemos respondido aquí.
-          </p>
-          <Link prefetch={false} className="policy-submit" href="/contacto">
-            Preguntar directamente
-          </Link>
-        </div>
-      ) : null}
-    </>
+        {visibles === 0 ? (
+          <div className="policy-empty">
+            <p>
+              Ninguna pregunta publicada menciona <strong>{filtro}</strong>. Puede que sea algo que
+              todavía no hemos respondido aquí.
+            </p>
+            <Link prefetch={false} className="policy-submit" href="/contacto">
+              Preguntar directamente
+            </Link>
+          </div>
+        ) : null}
+      </div>
+    </div>
   );
 }

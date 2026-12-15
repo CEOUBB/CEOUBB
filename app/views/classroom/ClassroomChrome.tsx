@@ -1,7 +1,8 @@
 "use client";
 
+import { ArrowLeft } from "@phosphor-icons/react";
 import { ViewTransition } from "react";
-import type { Course } from "../../../lib/courses";
+import { coursePattern, type Course } from "../../../lib/courses";
 import { COURSE_TABS, type Tab } from "./classroom-utils";
 
 // Implements: REQ-MOTION-04
@@ -16,23 +17,26 @@ export function ClassroomHeader({
 }) {
   return (
     <header className="classroom-top">
-      <ViewTransition default="none" name={`course-${course.id}`} share="course-divider">
-        <span aria-hidden="true" className="classroom-tab num">
-          {course.code}
-        </span>
-      </ViewTransition>
-      <div className="classroom-heading">
-        <span className="breadcrumb">
-          <button onClick={onBack} type="button">
-            Mis cursos
-          </button>{" "}
-          / {course.name}
-        </span>
-        <h1>{course.name}</h1>
-        <p className="classroom-identity">
-          <span className="num">{course.code}</span> · Sección{" "}
-          <span className="num">{course.section}</span> · {course.period}
-        </p>
+      <div className="course-cover" data-pattern={coursePattern(course.code)}>
+        <div className="classroom-heading">
+          <div className="breadcrumb">
+            <button onClick={onBack} type="button">
+              <ArrowLeft size={16} aria-hidden="true" /> Mis cursos
+            </button>
+            <span aria-hidden="true">/</span>
+            <ViewTransition default="none" name={`course-${course.id}`} share="course-divider">
+              <span className="course-code num">{course.code}</span>
+            </ViewTransition>
+          </div>
+          <h1>{course.name}</h1>
+          <p className="classroom-identity">
+            <span>
+              Sección <span className="num">{course.section}</span>
+            </span>
+            <span>{course.period}</span>
+            {course.teacher && <span>{course.teacher}</span>}
+          </p>
+        </div>
       </div>
       {children}
     </header>

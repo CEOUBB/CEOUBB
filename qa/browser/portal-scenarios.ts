@@ -124,8 +124,11 @@ export async function portalScenario(
       await expect(page.getByRole("button", { name: "Nuevo aviso", exact: true })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Editar página", exact: true })).toHaveCount(0);
     } else if (id === "courses.filter-empty") {
+      await page.getByRole("button", { name: "Filtrar cursos" }).click();
+      await expect(page.getByRole("searchbox", { name: "Filtrar cursos" })).toBeFocused();
       await page.getByRole("searchbox", { name: "Filtrar cursos" }).fill("no-such-qa-course");
       await expect(page.locator(".course-card")).toHaveCount(0);
+      await expect(page.getByRole("button", { name: "Ver todos los cursos" })).toBeVisible();
       await expect(page.getByRole("searchbox", { name: "Filtrar cursos" })).toHaveValue(
         "no-such-qa-course"
       );
@@ -154,6 +157,22 @@ export async function portalScenario(
       }
       await expect(page.getByRole("heading", { name: "En tu agenda" })).toBeVisible();
       await expect(page.locator(".agenda-next h3")).toBeVisible();
+      const agenda = page.locator(".dashboard-agenda");
+      await expect(agenda.getByText("Informe individual QA", { exact: true })).toHaveCount(1);
+      const firstDate = agenda.locator(".agenda-next summary");
+      await expect(agenda.locator(".agenda-next .agenda-detail")).toBeHidden();
+      await firstDate.click();
+      await expect(agenda.getByText("Entrega", { exact: true })).toBeVisible();
+      await expect(agenda.getByText("40% de la nota", { exact: true })).toBeVisible();
+      await expect(agenda.getByRole("button", { name: "Ir al ramo QA Aula activa" })).toBeVisible();
+      await firstDate.click();
+      const remaining = agenda.locator(".agenda-remaining > summary");
+      if (await remaining.isVisible()) {
+        await remaining.click();
+        await expect(agenda.locator(".agenda-later")).toBeVisible();
+        await remaining.click();
+        await expect(agenda.locator(".agenda-later")).toBeHidden();
+      }
     } else
       await expect(
         page.getByRole("button", { name: "Entrar al aula de QA Aula activa" })
@@ -221,6 +240,14 @@ export async function portalScenario(
     } else if (id === "calendar.day") {
       await page.getByRole("button", { name: "Día", exact: true }).click();
       await expect(page.getByRole("region", { name: "Horario del día" })).toBeVisible();
+      const upcoming = page.locator(".planner-upcoming");
+      if (await upcoming.isVisible()) {
+        const report = upcoming
+          .locator(".planner-upcoming-open")
+          .filter({ hasText: "Informe individual QA" });
+        await expect(report).toHaveCount(1);
+        await expect(report).toContainText("Entrega · 40% de la nota");
+      }
     } else if (id === "calendar.agenda") {
       await page.getByRole("button", { name: "Agenda", exact: true }).click();
       await expect(page.locator(".planner-agenda")).toBeVisible();
@@ -269,6 +296,17 @@ export async function portalScenario(
     await navigate(page, "Recursos");
     await expect(page.getByRole("heading", { level: 1 })).toContainText(/Recursos/);
     await expect(page.locator(".res-row").first()).toBeVisible();
+    const search = page.getByRole("searchbox", { name: "Buscar recursos", exact: true });
+    await search.fill("educacion");
+    await expect(page.locator(".res-row").filter({ hasText: "Notion" })).toBeVisible();
+    await expect(page.locator(".res-row").filter({ hasText: "Moodle" })).toHaveCount(0);
+    await search.fill("inexistenteQA");
+    await expect(page.locator(".resource-results [role=status]")).toContainText(
+      "No hay coincidencias"
+    );
+    await page.getByRole("button", { name: "Limpiar búsqueda", exact: true }).click();
+    await expect(search).toBeFocused();
+    await expect(page.locator(".res-row").filter({ hasText: "Moodle" })).toBeVisible();
     return true;
   }
   if (id.startsWith("teacher.")) {
@@ -454,6 +492,14 @@ export async function portalScenario(
       ]);
       expect(response.status()).toBe(200);
       await expect(toggle).toBeChecked({ checked: !original });
+      await expect(
+        page.getByText(
+          original
+            ? "El movimiento del portal vuelve a depender de tu sistema."
+            : "El portal reducirá el movimiento en tu cuenta.",
+          { exact: true }
+        )
+      ).toBeVisible();
       await page.reload();
       await settings(page);
       await expect(toggle).toBeChecked({ checked: !original });
@@ -524,7 +570,16 @@ export async function portalScenario(
         ]);
         expect(reset.status()).toBe(200);
       }
-    } else await expect(page.locator("#settings-photo-title")).toBeVisible();
+    } else {
+      await expect(page.locator("#settings-photo-title")).toBeVisible();
+      if (id === "settings.profile") {
+        const index = page.getByRole("navigation", { name: "Secciones de configuración" });
+        await index.getByRole("link", { name: "Cuenta y seguridad" }).click();
+        await expect(page.locator("#settings-account-title")).toBeInViewport();
+        await index.getByRole("link", { name: "Foto de perfil" }).click();
+        await expect(page.locator("#settings-photo-title")).toBeInViewport();
+      }
+    }
     return true;
   }
   return false;

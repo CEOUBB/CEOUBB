@@ -199,10 +199,7 @@ export function TeacherCoursesView({
   return (
     <section className="teacher-manager">
       <header className="teacher-manager-hero">
-        <div>
-          <h1>Administrar ramos</h1>
-          <p>Crea tu sección y mantén su ficha, evaluaciones y ayudantes desde un solo lugar.</p>
-        </div>
+        <h1>Administrar ramos</h1>
         <button
           aria-expanded={creating}
           className={`${creating ? "secondary-button" : "primary-button"} teacher-create-trigger`}
@@ -280,13 +277,10 @@ export function TeacherCoursesView({
               style={{ "--course-tone": selected.tone } as React.CSSProperties}
             >
               <div className="teacher-course-heading">
-                <span aria-hidden="true" className="classroom-tab">
-                  {selected.code}
-                </span>
                 <div>
                   <h2>{selected.name}</h2>
                   <p className="num">
-                    {selected.period} · Sección {selected.section}
+                    {selected.code} · Sección {selected.section} · {selected.period}
                   </p>
                 </div>
                 <button
@@ -415,9 +409,6 @@ function CreateCourseForm({
       style={{ "--course-tone": courseToneValue(tone) } as React.CSSProperties}
     >
       <div className="teacher-form-heading">
-        <span aria-hidden="true" className="classroom-tab">
-          {code.trim() || "Nuevo ramo"}
-        </span>
         <h2>Datos académicos esenciales</h2>
         {period && <p>{period.label}</p>}
       </div>
@@ -566,10 +557,7 @@ function CourseDataForm({
 
   return (
     <form className="teacher-config-panel" onSubmit={submit}>
-      <div className="teacher-panel-intro">
-        <h3>Datos del ramo</h3>
-        <p>Esta información aparece en la portada y en la navegación de tus estudiantes.</p>
-      </div>
+      <h3 className="sr-only">Datos del ramo</h3>
       <div className="teacher-form-grid">
         <label className="teacher-field-full">
           Nombre visible

@@ -302,15 +302,15 @@ export function ClassroomView({
             <ClassroomErrorBoundary fallbackTitle="No se pudo cargar la vista del curso" key={tab}>
               {tab === "home" && (
                 <>
-                  <LiveClassBanner liveClass={classroom.liveClass} />
-                  {!editingPage && (
-                    <CourseMobileBar
-                      announcements={page.announcements}
-                      onOpenAnnouncements={(focusId) => setReader({ focusId: focusId ?? "" })}
-                      sections={page.sections}
-                    />
-                  )}
                   <div className="classroom-columns" data-editing={editingPage}>
+                    <LiveClassBanner liveClass={classroom.liveClass} />
+                    {!editingPage && (
+                      <CourseMobileBar
+                        announcements={page.announcements}
+                        onOpenAnnouncements={(focusId) => setReader({ focusId: focusId ?? "" })}
+                        sections={page.sections}
+                      />
+                    )}
                     <CoursePage
                       canEdit={canManageContent}
                       classroom={classroom}

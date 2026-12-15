@@ -6,7 +6,6 @@ import {
   Exam,
   FileCsv,
   FileText,
-  SealCheck,
   Trash,
   WarningCircle,
 } from "@phosphor-icons/react";
@@ -328,11 +327,8 @@ function QuizCatalogList({
                 <Exam size={22} weight="duotone" aria-hidden="true" />
               </div>
               <div>
-                <span className="quiz-card-state">
-                  <SealCheck size={15} weight="fill" aria-hidden="true" /> Publicado
-                </span>
                 <h3>{quiz.title}</h3>
-                <p>{quiz.description || "Sin instrucciones adicionales."}</p>
+                {quiz.description && <p>{quiz.description}</p>}
                 <button
                   className="secondary-button"
                   type="button"
@@ -357,7 +353,7 @@ function QuizCatalogList({
                   <DownloadSimple size={18} aria-hidden="true" />
                   Exportar QTI
                 </button>
-                <dl>
+                <dl className="num">
                   <div>
                     <dt>Preguntas</dt>
                     <dd>{quiz.questions.length}</dd>
