@@ -76,12 +76,17 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
             echo "::error::CLOUDFLARE_API_TOKEN no está configurado."
             exit 1
           fi
-          pnpm exec wrangler deploy --minify --keep-vars
+          : "${CRON_SECRET:?CRON_SECRET no está configurado}"
+          secrets_file=$(mktemp --suffix=.json)
+          trap 'rm -f "$secrets_file"' EXIT
+          jq -n '{CRON_SECRET: env.CRON_SECRET}' > "$secrets_file"
+          pnpm exec wrangler deploy --minify --keep-vars --secrets-file "$secrets_file"
           echo "url=https://ceoubb.com" >> $GITHUB_OUTPUT
 
       - name: Deploy Preview Artifacts to Cloudflare Workers

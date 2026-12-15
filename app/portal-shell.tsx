@@ -202,6 +202,18 @@ export const PortalHeader = memo(function PortalHeader({
 
   useDismissablePopovers(account, notificationsMenu);
 
+  const menuOpen = notificationsOpen || accountOpen;
+
+  useEffect(() => {
+    const main = document.getElementById("contenido-principal");
+
+    if (!main) return;
+    main.inert = menuOpen;
+    return () => {
+      main.inert = false;
+    };
+  }, [menuOpen]);
+
   const closeNotifications = useCallback(() => {
     const menu = notificationsMenu.current;
     if (menu) menu.open = false;
@@ -229,10 +241,7 @@ export const PortalHeader = memo(function PortalHeader({
   ) : null;
 
   return (
-    <header
-      className="app-header"
-      data-menu-open={notificationsOpen || accountOpen ? "true" : undefined}
-    >
+    <header className="app-header" data-menu-open={menuOpen ? "true" : undefined}>
       <button
         aria-controls="portal-sidebar"
         aria-expanded={sidebarOpen}

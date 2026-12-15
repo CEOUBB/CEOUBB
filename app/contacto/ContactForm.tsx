@@ -353,6 +353,7 @@ export default function ContactForm() {
       });
 
       if (respuesta.status === 201 || respuesta.status === 202) {
+        await respuesta.json();
         setCategoriaEnviada(analisis.data.categoria);
         setEstado(respuesta.status === 201 ? "entregado" : "diferido");
         return;

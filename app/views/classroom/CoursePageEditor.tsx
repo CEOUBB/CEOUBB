@@ -130,22 +130,7 @@ function ActionMenu({
 }) {
   const id = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-
-  useLayoutEffect(() => {
-    if (!open) return;
-    const menu = menuRef.current;
-
-    if (!menu) return;
-    const anchor = buttonRef.current?.getBoundingClientRect();
-    const { height } = menu.getBoundingClientRect();
-
-    if (anchor && anchor.bottom + 6 + height > window.innerHeight - 8) {
-      menu.style.setProperty("--menu-y", `${Math.round(Math.max(8, anchor.top - height - 6))}px`);
-    }
-    menu.querySelector<HTMLButtonElement>("[role=menuitem]:not(:disabled)")?.focus();
-  }, [open]);
 
   return (
     <>
@@ -188,13 +173,24 @@ function ActionMenu({
           setOpen(true);
         }}
         onToggle={(event) => {
-          const isOpen = event.newState === "open";
-          setOpen(isOpen);
+          if (event.newState !== "open") {
+            setOpen(false);
+            onClose?.();
+            return;
+          }
+          const menu = event.currentTarget;
+          const anchor = buttonRef.current?.getBoundingClientRect();
+          const { height } = menu.getBoundingClientRect();
 
-          if (!isOpen) onClose?.();
+          if (anchor && anchor.bottom + 6 + height > window.innerHeight - 8) {
+            menu.style.setProperty(
+              "--menu-y",
+              `${Math.round(Math.max(8, anchor.top - height - 6))}px`
+            );
+          }
+          menu.querySelector<HTMLButtonElement>("[role=menuitem]:not(:disabled)")?.focus();
         }}
         popover="auto"
-        ref={menuRef}
         role="menu"
         tabIndex={-1}
       >
