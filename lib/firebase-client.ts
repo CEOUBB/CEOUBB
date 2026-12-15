@@ -116,6 +116,7 @@ export async function signOutOfFirebase() {
 
   const results = await Promise.allSettled([
     signOut(getAuth(firebaseApp)),
+    import("./firebase/profile.ts").then(({ resetSyncedProfile }) => resetSyncedProfile()),
     ...(Capacitor.isNativePlatform() ? [FirebaseAuthentication.signOut()] : []),
   ]);
   const failure = results.find((result) => result.status === "rejected");

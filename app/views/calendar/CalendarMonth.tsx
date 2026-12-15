@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { memo, useMemo, useRef } from "react";
 import { ArrowRight, Plus } from "@phosphor-icons/react";
 import type { PlannerItem } from "../../../lib/planner";
 import { shiftDate } from "../../../lib/planner";
@@ -30,7 +30,7 @@ function dayLabel(day: string, events: PlannerItem[]): string {
 }
 
 // Implements: REQ-CEO72-01, REQ-CEO72-04
-export function CalendarMonth({
+export const CalendarMonth = memo(function CalendarMonth({
   days,
   anchor,
   today,
@@ -59,7 +59,7 @@ export function CalendarMonth({
 }) {
   const buttons = useRef(new Map<string, HTMLButtonElement>());
   const swipe = useSwipe(onSwipe);
-  const itemsByDate = Map.groupBy(items, (item) => item.date);
+  const itemsByDate = useMemo(() => Map.groupBy(items, (item) => item.date), [items]);
   const selectedItems = itemsByDate.get(selected) ?? EMPTY_ITEMS;
   const month = anchor.slice(0, 7);
 
@@ -189,4 +189,4 @@ export function CalendarMonth({
       </section>
     </div>
   );
-}
+});

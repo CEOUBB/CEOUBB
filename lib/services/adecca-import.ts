@@ -35,7 +35,7 @@ import type { PublicUser } from "../auth.ts";
 import { stableAdeccaDocumentId } from "../adecca/ids.ts";
 import { adeccaFileIsSupported } from "../adecca/file-policy.ts";
 import {
-  containsCredentialLikeMaterial,
+  containsDirectCredentialMaterial,
   containsPersonalData,
   containsUnsafeHttpUrl,
   safeAdeccaHttpUrl,
@@ -83,6 +83,22 @@ type AdeccaTrackingOutcome =
   "content" | "file" | "participant-matched" | "participant-pending" | "participant-skipped";
 
 type AdeccaTrackingCounts = Record<AdeccaTrackingOutcome, number>;
+
+const ADECCA_AUTH_BRAND = Symbol("adeccaAuthorized");
+
+export type AdeccaImportAuthorization = {
+  id: string;
+  periodStatus: "abierto" | "cerrado" | "archivado";
+  readonly [ADECCA_AUTH_BRAND]: {
+    actorId: string;
+    sectionId: string;
+  };
+};
+
+export type AdeccaImportCallOptions = {
+  authorization?: AdeccaImportAuthorization;
+  secretChecked?: boolean;
+};
 
 type AdeccaDb = ReturnType<typeof getDb>;
 type AdeccaTransaction = Parameters<Parameters<AdeccaDb["transaction"]>[0]>[0];
@@ -181,7 +197,10 @@ export function pendingAdeccaEnrollmentExpiry(now = new Date()) {
   return new Date(now.getTime() + 90 * 24 * 60 * 60 * 1000).toISOString();
 }
 
-export function validateAdeccaImportSource(source: AdeccaImportSource): AdeccaImportSource {
+export function validateAdeccaImportSource(
+  source: AdeccaImportSource,
+  options?: { secretChecked?: boolean }
+): AdeccaImportSource {
   const value = (source ?? {}) as Partial<AdeccaImportSource>;
   const fields = [
     value.sourceKey,
@@ -192,18 +211,23 @@ export function validateAdeccaImportSource(source: AdeccaImportSource): AdeccaIm
     value.adeccaVersion,
     value.fileName,
   ];
+
   if (fields.some((field) => typeof field !== "string" || field.length > 500)) {
     invalidBatch("El origen de la importación no es válido.");
   }
+
+  const skipSecretCheck = Boolean(options?.secretChecked);
+
   for (const field of fields.slice(2) as string[]) {
     if (
       containsPersonalData(field) ||
-      containsCredentialLikeMaterial(field) ||
-      containsUnsafeHttpUrl(field)
+      (!skipSecretCheck && containsDirectCredentialMaterial(field)) ||
+      containsUnsafeHttpUrl(field, { skipSecretCheck })
     ) {
       invalidBatch("El origen contiene datos personales o enlaces inseguros.");
     }
   }
+
   if (
     !SHA256_PATTERN.test(value.sourceKey ?? "") ||
     !SHA256_PATTERN.test(value.fingerprint ?? "") ||
@@ -212,17 +236,23 @@ export function validateAdeccaImportSource(source: AdeccaImportSource): AdeccaIm
   ) {
     invalidBatch("Faltan identificadores del paquete ADECCA.");
   }
+
   return source;
 }
 
 export function validateAdeccaImportPosts(
   sectionId: string,
-  posts: AdeccaImportPost[]
+  posts: AdeccaImportPost[],
+  options?: { secretChecked?: boolean }
 ): AdeccaImportPost[] {
   if (!SECTION_ID_PATTERN.test(sectionId)) invalidBatch("La sección de destino no es válida.");
+
   if (!Array.isArray(posts) || posts.length > MAX_IMPORT_BATCH) {
     invalidBatch("Cada lote puede contener hasta 100 publicaciones.");
   }
+
+  const skipSecretCheck = Boolean(options?.secretChecked);
+
   for (const post of posts) {
     if (
       !post ||
@@ -231,16 +261,21 @@ export function validateAdeccaImportPosts(
     ) {
       invalidBatch("Una publicación no trae un identificador ADECCA válido.");
     }
+
     if (typeof post.title !== "string" || !post.title.trim() || post.title.length > 140) {
       invalidBatch("Una publicación tiene un título inválido.");
     }
+
     if (typeof post.body !== "string" || post.body.length > 40_000) {
       invalidBatch("Una publicación supera el límite de contenido.");
     }
+
     if (!POST_KINDS.includes(post.kind)) invalidBatch("El tipo de publicación no es compatible.");
+
     if (typeof post.folder !== "string" || post.folder.length > 60) {
       invalidBatch("La carpeta de una publicación no es válida.");
     }
+
     if (
       typeof post.linkUrl !== "string" ||
       typeof post.dueDate !== "string" ||
@@ -254,32 +289,39 @@ export function validateAdeccaImportPosts(
     ) {
       invalidBatch("Una publicación contiene metadatos incompletos.");
     }
-    if (post.linkUrl && !safeAdeccaHttpUrl(post.linkUrl)) {
+
+    if (post.linkUrl && !safeAdeccaHttpUrl(post.linkUrl, { skipSecretCheck })) {
       invalidBatch("Una publicación contiene un enlace inseguro.");
     }
+
     for (const field of [post.title, post.body, post.folder, post.fileName]) {
       if (
         containsPersonalData(field) ||
-        containsCredentialLikeMaterial(field) ||
-        containsUnsafeHttpUrl(field)
+        (!skipSecretCheck && containsDirectCredentialMaterial(field)) ||
+        containsUnsafeHttpUrl(field, { skipSecretCheck })
       ) {
         invalidBatch("Una publicación contiene datos personales o enlaces inseguros.");
       }
     }
+
     for (const date of [post.dueDate, post.sourceCreatedAt]) {
       if (date && Number.isNaN(Date.parse(date))) invalidBatch("Una fecha importada no es válida.");
     }
+
     if (!Number.isInteger(post.fileSize) || post.fileSize < 0 || post.fileSize > MAX_FILE_BYTES) {
       invalidBatch("Un archivo supera el límite permitido.");
     }
+
     const hasFile = Boolean(
       post.storagePath || post.fileName || post.contentType || post.fileSize || post.contentHash
     );
+
     if (!hasFile) continue;
     const expected = `courses/${sectionId}/`;
     const rest = post.storagePath.startsWith(expected)
       ? post.storagePath.slice(expected.length).split("/")
       : [];
+
     if (
       rest.length !== 2 ||
       !rest.every(isValidPathSegment) ||
@@ -291,23 +333,47 @@ export function validateAdeccaImportPosts(
       invalidBatch("La ruta del archivo no pertenece a la sección de destino.");
     }
   }
+
   return posts;
 }
 
-async function requireOpenSection(sectionId: string) {
+export async function authorizeAdeccaImport(
+  actor: PublicUser,
+  sectionId: string
+): Promise<AdeccaImportAuthorization> {
   if (!SECTION_ID_PATTERN.test(sectionId)) {
     throw new AdeccaImportServiceError("La sección no existe.", "SECTION_NOT_FOUND", 404);
   }
-  const rows = await getDb()
-    .select({ id: secciones.id, periodStatus: periodos.estado })
-    .from(secciones)
-    .innerJoin(periodos, eq(secciones.periodoId, periodos.id))
-    .where(eq(secciones.id, sectionId))
-    .limit(1);
-  const section = rows[0];
+
+  const db = getDb();
+  const [sectionRows, enrollmentRows] = await Promise.all([
+    db
+      .select({ id: secciones.id, periodStatus: periodos.estado })
+      .from(secciones)
+      .innerJoin(periodos, eq(secciones.periodoId, periodos.id))
+      .where(eq(secciones.id, sectionId))
+      .limit(1),
+    actor.role === "owner"
+      ? Promise.resolve([])
+      : db
+          .select({ id: matriculas.id })
+          .from(matriculas)
+          .where(
+            and(
+              eq(matriculas.seccionId, sectionId),
+              eq(matriculas.usuarioId, actor.id),
+              eq(matriculas.estado, "activa"),
+              or(eq(matriculas.rolSeccion, "teacher"), eq(matriculas.rolSeccion, "coordinator"))
+            )
+          )
+          .limit(1),
+  ]);
+  const section = sectionRows[0];
+
   if (!section) {
     throw new AdeccaImportServiceError("La sección no existe.", "SECTION_NOT_FOUND", 404);
   }
+
   if (section.periodStatus !== "abierto") {
     throw new AdeccaImportServiceError(
       "La importación sólo está disponible mientras el período académico esté abierto.",
@@ -315,32 +381,33 @@ async function requireOpenSection(sectionId: string) {
       409
     );
   }
-  return section;
-}
 
-export async function authorizeAdeccaImport(actor: PublicUser, sectionId: string) {
-  const section = await requireOpenSection(sectionId);
-  if (actor.role === "owner") return section;
-  const enrollment = await getDb()
-    .select({ id: matriculas.id })
-    .from(matriculas)
-    .where(
-      and(
-        eq(matriculas.seccionId, sectionId),
-        eq(matriculas.usuarioId, actor.id),
-        eq(matriculas.estado, "activa"),
-        or(eq(matriculas.rolSeccion, "teacher"), eq(matriculas.rolSeccion, "coordinator"))
-      )
-    )
-    .limit(1);
-  if (!enrollment[0]) {
+  if (actor.role !== "owner" && !enrollmentRows[0]) {
     throw new AdeccaImportServiceError(
       "No tienes permisos docentes activos en esta sección.",
       "IMPORT_FORBIDDEN",
       403
     );
   }
-  return section;
+
+  return {
+    ...section,
+    [ADECCA_AUTH_BRAND]: { actorId: actor.id, sectionId },
+  };
+}
+
+async function ensureAdeccaAuthorized(
+  actor: PublicUser,
+  sectionId: string,
+  authorization?: AdeccaImportAuthorization
+): Promise<AdeccaImportAuthorization> {
+  const verified = authorization?.[ADECCA_AUTH_BRAND];
+
+  if (verified && verified.actorId === actor.id && verified.sectionId === sectionId) {
+    return authorization;
+  }
+
+  return authorizeAdeccaImport(actor, sectionId);
 }
 
 type AdeccaImportRow = typeof adeccaImports.$inferSelect;
@@ -560,10 +627,11 @@ export async function startAdeccaImport(
   actor: PublicUser,
   sectionId: string,
   source: AdeccaImportSource,
-  plan: AdeccaImportPlan
+  plan: AdeccaImportPlan,
+  options?: AdeccaImportCallOptions
 ) {
-  await authorizeAdeccaImport(actor, sectionId);
-  const validSource = validateAdeccaImportSource(source);
+  await ensureAdeccaAuthorized(actor, sectionId, options?.authorization);
+  const validSource = validateAdeccaImportSource(source, options);
   const validPlan = validateAdeccaImportPlan(plan);
   const now = new Date().toISOString();
   const id = adeccaImportId(sectionId, validSource.fingerprint);
@@ -684,10 +752,11 @@ export async function writeAdeccaImportPosts(
   sourceKey: string,
   fingerprint: string,
   runToken: string,
-  values: AdeccaImportPost[]
+  values: AdeccaImportPost[],
+  options?: AdeccaImportCallOptions
 ) {
-  await authorizeAdeccaImport(actor, sectionId);
-  const posts = validateAdeccaImportPosts(sectionId, values);
+  await ensureAdeccaAuthorized(actor, sectionId, options?.authorization);
+  const posts = validateAdeccaImportPosts(sectionId, values, options);
   const sourceIds = new Set<string>();
   for (const post of posts) {
     if (sourceIds.has(post.sourceId)) invalidBatch("El lote repite un identificador ADECCA.");
@@ -847,9 +916,10 @@ export async function reconcileAdeccaRoster(
   sourceKey: string,
   fingerprint: string,
   runToken: string,
-  values: AdeccaRosterParticipant[]
+  values: AdeccaRosterParticipant[],
+  options?: Pick<AdeccaImportCallOptions, "authorization">
 ) {
-  await authorizeAdeccaImport(actor, sectionId);
+  await ensureAdeccaAuthorized(actor, sectionId, options?.authorization);
   const participants = normalizeRoster(values);
   if (participants.length === 0) {
     return getDb().transaction(async (tx) => {
@@ -1219,9 +1289,10 @@ export async function completeAdeccaImport(
   sourceKey: string,
   fingerprint: string,
   runToken: string,
-  warnings: AdeccaImportWarningSummary
+  warnings: AdeccaImportWarningSummary,
+  options?: Pick<AdeccaImportCallOptions, "authorization">
 ) {
-  await authorizeAdeccaImport(actor, sectionId);
+  await ensureAdeccaAuthorized(actor, sectionId, options?.authorization);
   const validWarnings = validateWarningSummary(warnings);
   return getDb().transaction(async (tx) => {
     const entry = await requireAdeccaImport(tx, actor, sectionId, sourceKey, fingerprint, runToken);
@@ -1308,9 +1379,10 @@ export async function listAdeccaImports(
   actor: PublicUser,
   sectionId: string,
   limit = 20,
-  before?: string
+  before?: string,
+  options?: Pick<AdeccaImportCallOptions, "authorization">
 ) {
-  await authorizeAdeccaImport(actor, sectionId);
+  await ensureAdeccaAuthorized(actor, sectionId, options?.authorization);
   const [beforeDate, beforeId, extra] = before?.split("|") ?? [];
   if (
     before &&

@@ -141,7 +141,9 @@ export function watchQuizzes(
         (snapshot) => {
           const quizzes = snapshot.docs
             .map((document) => toQuiz(document.id, document.data()))
-            .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+            .sort((left, right) =>
+              right.createdAt < left.createdAt ? -1 : right.createdAt > left.createdAt ? 1 : 0
+            );
           onChange(quizzes);
         },
         () => {

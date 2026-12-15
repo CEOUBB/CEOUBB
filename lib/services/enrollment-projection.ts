@@ -19,8 +19,39 @@ export type { SectionRole };
 export const FIREBASE_PROJECT_ID =
   resolveQaRuntime()?.projectId ?? (process.env.FIREBASE_PROJECT_ID || "centro-de-estudio-ubb");
 
+// Implements: REQ-SEC-10, REQ-STG-01
+export function isInstitutionalProduction(): boolean {
+  return (
+    (process.env.CEOUBB_ENVIRONMENT || process.env.NEXT_PUBLIC_CEOUBB_ENVIRONMENT || "")
+      .trim()
+      .toLowerCase() === "production"
+  );
+}
+
 /** Firestore acepta 500 escrituras por commit; 400 deja margen ante reintentos. */
 export const MAX_WRITES_PER_COMMIT = 400;
+const FIRESTORE_COMMIT_CONCURRENCY = 5;
+
+const storagePageSchema = z.object({
+  nextPageToken: z.string().optional(),
+  items: z
+    .array(
+      z.object({
+        name: z.string(),
+        metageneration: z.string(),
+        metadata: z.record(z.string(), z.string()).optional(),
+      })
+    )
+    .optional(),
+});
+const firestoreTransactionSchema = z.object({ transaction: z.string().min(1) });
+const openAcademicPeriodBatchGetSchema = z.tuple([
+  z.object({
+    found: z.object({
+      fields: z.object({ status: z.object({ stringValue: z.literal("abierto") }) }),
+    }),
+  }),
+]);
 
 const ENROLLMENT_STATES = ["activa", "retirada", "congelada"] as const;
 
@@ -69,6 +100,16 @@ export function isValidPathSegment(value: unknown): value is string {
     typeof value === "string" && value.length > 0 && value.length <= 1500 && !/[/\s]/.test(value)
   );
 }
+
+const academicSectionBatchGetSchema = z.tuple([
+  z.object({
+    found: z.object({
+      fields: z.object({
+        periodoId: z.object({ stringValue: z.string().refine(isValidPathSegment) }),
+      }),
+    }),
+  }),
+]);
 
 export function parseEnrollmentProjection(value: unknown): EnrollmentProjection {
   const input = (value ?? {}) as Partial<EnrollmentProjection>;
@@ -209,9 +250,14 @@ export async function projectUserRoleToFirestore(
   role: "teacher" | "student",
   projectId = FIREBASE_PROJECT_ID
 ): Promise<void> {
-  const clientEmail = process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL ?? "";
-  const privateKey = process.env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY ?? "";
+  const clientEmail = process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL?.trim() ?? "";
+  const privateKey = process.env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY?.trim() ?? "";
   if ((!clientEmail || !privateKey) && !resolveQaRuntime()) {
+    if (isInstitutionalProduction()) {
+      throw new Error(
+        "FIREBASE_SERVICE_ACCOUNT_MISSING: faltan credenciales de cuenta de servicio para proyectar roles en producción."
+      );
+    }
     return;
   }
 
@@ -264,18 +310,6 @@ export async function invalidateCourseDownloadTokens(sectionId?: string, dryRun 
   const token = await googleAccessToken(STORAGE_SCOPE);
   const headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
   const prefix = sectionId ? `courses/${sectionId}/` : "courses/";
-  const pageSchema = z.object({
-    nextPageToken: z.string().optional(),
-    items: z
-      .array(
-        z.object({
-          name: z.string(),
-          metageneration: z.string(),
-          metadata: z.record(z.string(), z.string()).optional(),
-        })
-      )
-      .optional(),
-  });
   let pageToken = "";
   let tokenizedFiles = 0;
   // ponytail: recorre los archivos de la sección al revocar; migrar a un gateway si el volumen exige revocación O(1).
@@ -287,15 +321,19 @@ export async function invalidateCourseDownloadTokens(sectionId?: string, dryRun 
       ...(pageToken ? { pageToken } : {}),
     });
     const response = await fetch(`${base}?${query}`, { headers });
+
     if (!response.ok) throw new Error("No se pudo invalidar el acceso a archivos anteriores.");
-    const page = pageSchema.parse(await response.json());
+    const page = storagePageSchema.parse(await response.json());
+
     for (const batch of chunkWrites(page.items ?? [], 10)) {
       await Promise.all(
         batch.map(async (object) => {
           if (!object.name.startsWith(prefix))
             throw new Error("Archivo fuera del alcance de revocación.");
+
           if (!object.metadata?.firebaseStorageDownloadTokens) return;
           tokenizedFiles++;
+
           if (dryRun) return;
           const result = await fetch(
             `${base}/${encodeURIComponent(object.name)}?ifMetagenerationMatch=${encodeURIComponent(object.metageneration)}`,
@@ -305,23 +343,42 @@ export async function invalidateCourseDownloadTokens(sectionId?: string, dryRun 
               body: JSON.stringify({ metadata: { firebaseStorageDownloadTokens: null } }),
             }
           );
+
           if (!result.ok && result.status !== 404)
             throw new Error("Un archivo cambió al revocar sus enlaces. Reintenta.");
         })
       );
     }
+
     pageToken = page.nextPageToken ?? "";
   } while (pageToken);
   return tokenizedFiles;
+}
+
+async function commitBatches(writes: FirestoreWrite[], token: string): Promise<void> {
+  const batches = chunkWrites(writes);
+  let cursor = 0;
+
+  const runWorker = async () => {
+    while (cursor < batches.length) {
+      const index = cursor;
+      cursor += 1;
+      await commit(batches[index], token);
+    }
+  };
+
+  await Promise.all(
+    Array.from({ length: Math.min(FIRESTORE_COMMIT_CONCURRENCY, batches.length) }, () =>
+      runWorker()
+    )
+  );
 }
 
 // Implements: REQ-MOODLE-05
 export async function commitFirestoreWrites(writes: FirestoreWrite[]): Promise<void> {
   if (writes.length === 0) return;
   const token = await accessToken();
-  for (const batch of chunkWrites(writes)) {
-    await commit(batch, token);
-  }
+  await commitBatches(writes, token);
 }
 
 // Implements: REQ-MOODLE-07 — SEC-03: el archivado compite con esta transacción.
@@ -337,8 +394,10 @@ export async function commitOpenSectionWrites(sectionId: string, writes: Firesto
     headers: jsonHeaders,
     body: JSON.stringify({ options: { readWrite: {} } }),
   });
+
   if (!begin.ok) throw new Error("No se pudo iniciar la comprobación del período.");
-  const { transaction } = z.object({ transaction: z.string().min(1) }).parse(await begin.json());
+  const { transaction } = firestoreTransactionSchema.parse(await begin.json());
+
   try {
     const section = await fetch(`${base}:batchGet`, {
       method: "POST",
@@ -348,22 +407,13 @@ export async function commitOpenSectionWrites(sectionId: string, writes: Firesto
         transaction,
       }),
     });
+
     if (!section.ok) throw new Error("La sección no está sincronizada.");
     const [
       {
         found: { fields },
       },
-    ] = z
-      .tuple([
-        z.object({
-          found: z.object({
-            fields: z.object({
-              periodoId: z.object({ stringValue: z.string().refine(isValidPathSegment) }),
-            }),
-          }),
-        }),
-      ])
-      .parse(await section.json());
+    ] = academicSectionBatchGetSchema.parse(await section.json());
     const period = await fetch(`${base}:batchGet`, {
       method: "POST",
       headers: jsonHeaders,
@@ -372,22 +422,17 @@ export async function commitOpenSectionWrites(sectionId: string, writes: Firesto
         transaction,
       }),
     });
+
     if (!period.ok) throw new Error("El período no está sincronizado.");
-    const data = z
-      .tuple([
-        z.object({
-          found: z.object({
-            fields: z.object({ status: z.object({ stringValue: z.literal("abierto") }) }),
-          }),
-        }),
-      ])
-      .safeParse(await period.json());
+    const data = openAcademicPeriodBatchGetSchema.safeParse(await period.json());
+
     if (!data.success) throw new Error("El período de esta sección está cerrado.");
     const response = await fetch(`${base}:commit`, {
       method: "POST",
       headers: jsonHeaders,
       body: JSON.stringify({ writes, transaction }),
     });
+
     if (!response.ok) throw new Error("El período cambió durante la importación. Reintenta.");
   } catch (cause) {
     await fetch(`${base}:rollback`, {
@@ -403,11 +448,10 @@ export async function projectAcademicSectionsToFirestore(
   entries: AcademicSectionProjection[]
 ): Promise<FirestoreWrite[]> {
   const writes = entries.map((entry) => toAcademicSectionWrite(entry));
+
   if (writes.length === 0) return [];
   const token = await accessToken();
-  for (const batch of chunkWrites(writes)) {
-    await commit(batch, token);
-  }
+  await commitBatches(writes, token);
   return writes;
 }
 
@@ -440,6 +484,7 @@ const DATASTORE_SCOPE = "https://www.googleapis.com/auth/datastore";
 export const STORAGE_SCOPE = "https://www.googleapis.com/auth/devstorage.read_write";
 
 const cachedTokens = new Map<string, { value: string; expiresAt: number }>();
+const inFlightTokens = new Map<string, Promise<string>>();
 
 /*
   Sin firebase-admin en el servidor web: se firma un JWT RS256 con la cuenta de
@@ -452,42 +497,65 @@ export async function googleAccessToken(scope: string = DATASTORE_SCOPE): Promis
   if (resolveQaRuntime()) return "owner";
   const now = Math.floor(Date.now() / 1000);
   const cachedToken = cachedTokens.get(scope);
+
   if (cachedToken && cachedToken.expiresAt > now + 60) return cachedToken.value;
+
+  const existingRequest = inFlightTokens.get(scope);
+
+  if (existingRequest) return existingRequest;
 
   const clientEmail = process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL ?? "";
   const privateKey = (process.env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY ?? "").replace(/\\n/g, "\n");
+
   if (!clientEmail || !privateKey) {
     throw new Error(
       "Faltan FIREBASE_SERVICE_ACCOUNT_EMAIL y FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY para proyectar matrículas."
     );
   }
 
-  const claim = {
-    iss: clientEmail,
-    scope,
-    aud: "https://oauth2.googleapis.com/token",
-    iat: now,
-    exp: now + 3600,
-  };
-  const unsigned = `${base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${base64url(JSON.stringify(claim))}`;
-  const signature = createSign("RSA-SHA256").update(unsigned).sign(privateKey, "base64url");
+  const request = (async () => {
+    const claim = {
+      iss: clientEmail,
+      scope,
+      aud: "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: now + 3600,
+    };
+    const unsigned = `${base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${base64url(JSON.stringify(claim))}`;
+    const signature = createSign("RSA-SHA256").update(unsigned).sign(privateKey, "base64url");
 
-  const response = await fetch("https://oauth2.googleapis.com/token", {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({
-      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-      assertion: `${unsigned}.${signature}`,
-    }),
-  });
-  if (!response.ok) {
-    throw new Error("La cuenta de servicio de Firebase no pudo autenticarse contra Google OAuth.");
+    const response = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+        assertion: `${unsigned}.${signature}`,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(
+        "La cuenta de servicio de Firebase no pudo autenticarse contra Google OAuth."
+      );
+    }
+
+    const token = (await response.json()) as { access_token?: string; expires_in?: number };
+
+    if (!token.access_token) throw new Error("Google OAuth no devolvió un token de acceso.");
+    const issued = { value: token.access_token, expiresAt: now + (token.expires_in ?? 3600) };
+    cachedTokens.set(scope, issued);
+    return issued.value;
+  })();
+
+  inFlightTokens.set(scope, request);
+
+  try {
+    return await request;
+  } finally {
+    if (inFlightTokens.get(scope) === request) {
+      inFlightTokens.delete(scope);
+    }
   }
-  const token = (await response.json()) as { access_token?: string; expires_in?: number };
-  if (!token.access_token) throw new Error("Google OAuth no devolvió un token de acceso.");
-  const issued = { value: token.access_token, expiresAt: now + (token.expires_in ?? 3600) };
-  cachedTokens.set(scope, issued);
-  return issued.value;
 }
 
 const accessToken = googleAccessToken;

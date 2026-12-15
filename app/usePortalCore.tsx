@@ -13,6 +13,7 @@ import {
 import { useRouter } from "next/navigation";
 import { Bell, Books, CalendarBlank, FolderSimple, House, Stack } from "@phosphor-icons/react";
 import {
+  isNativeShell,
   useAppVisibility,
   useExternalLinks,
   useHardwareBack,
@@ -20,7 +21,6 @@ import {
   useStatusBar,
 } from "../lib/mobile-bridge";
 import { COURSES, partitionAcademicCourses, type Course } from "../lib/courses";
-import { loadMyCourses } from "../lib/teacher-course-client";
 import {
   SEEN_KEY,
   SETTINGS_SCREEN_LABEL,
@@ -49,12 +49,38 @@ import {
 } from "../lib/communications.ts";
 import { forgetPreferences, useReducedMotionPreference } from "../lib/user-preferences";
 import { portalSessionReducer } from "./portal-session";
+import { buildCampusUrl, parseCampusUrl, screenAllowed } from "./portal-url";
 import { transitionView } from "../lib/view-transition";
 import { sectionRoleFor } from "../lib/section-roles";
 import type { PaletteItem } from "./command-palette";
 import type { MobileTab } from "./mobile-shell";
 
 const DESKTOP_NAV = "(min-width: 901px)";
+const BACKGROUND_DETACH_DELAY_MS = 120_000;
+
+// Implements: REQ-PERF-08
+function useDelayedBackgroundHide(
+  isVisible: boolean,
+  delayMs = BACKGROUND_DETACH_DELAY_MS
+): boolean {
+  const [detached, setDetached] = useState(!isVisible);
+
+  useEffect(() => {
+    if (isVisible || detached) return;
+    const timer = window.setTimeout(() => {
+      setDetached(true);
+    }, delayMs);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [isVisible, detached, delayMs]);
+
+  if (isVisible && detached) {
+    setDetached(false);
+  }
+
+  return isVisible || !detached;
+}
 function subscribeDesktopNav(onChange: () => void) {
   const query = window.matchMedia(DESKTOP_NAV);
   query.addEventListener("change", onChange);
@@ -223,7 +249,6 @@ export function usePortalCore(initialSession?: SessionState) {
     if (session.sections) {
       dispatchSession({ type: "SET_ACADEMIC_SECTIONS", sections: session.sections });
     }
-    await loadMyCourses();
   }, []);
 
   useEffect(() => {
@@ -303,16 +328,18 @@ export function usePortalCore(initialSession?: SessionState) {
     };
   }, [user, memberships.length]);
 
+  const userId = user?.id ?? null;
+  const userRole = user?.role ?? null;
   const isAppVisible = useAppVisibility();
-  const needsGradebooks =
-    isAppVisible && (screen === "calendar" || screen === "courses" || course !== null);
+  const subscriptionsActive = useDelayedBackgroundHide(isAppVisible);
+  const needsGradebooks = subscriptionsActive && (screen === "calendar" || screen === "courses");
 
   // Implements: REQ-PERF-08
   useEffect(() => {
-    if (!user || sectionIds.length === 0 || !isAppVisible) return;
+    if (!userId || sectionIds.length === 0 || !subscriptionsActive) return;
     let alive = true;
     let unsub: (() => void) | undefined;
-    import("../lib/firebase-classroom-client").then(({ watchCourseActivity }) => {
+    import("../lib/firebase/posts").then(({ watchCourseActivity }) => {
       if (!alive) return;
       unsub = watchCourseActivity(
         sectionIds,
@@ -321,7 +348,7 @@ export function usePortalCore(initialSession?: SessionState) {
           dispatchSession({ type: "SET_ACTIVITY", activity: act });
           setActivitySync((current) => ({
             ...current,
-            key: `${user.id}:${sectionKey}`,
+            key: `${userId}:${sectionKey}`,
             ready: ready === true,
           }));
         },
@@ -329,7 +356,7 @@ export function usePortalCore(initialSession?: SessionState) {
           if (alive)
             setActivitySync((current) => ({
               ...current,
-              key: `${user.id}:${sectionKey}`,
+              key: `${userId}:${sectionKey}`,
               ready: error ? false : current.ready,
               error,
             }));
@@ -340,18 +367,18 @@ export function usePortalCore(initialSession?: SessionState) {
       alive = false;
       unsub?.();
     };
-  }, [user, sectionIds, sectionKey, isAppVisible, communicationRetry]);
+  }, [userId, sectionIds, sectionKey, subscriptionsActive, communicationRetry]);
 
   // Implements: REQ-PERF-08
   useEffect(() => {
-    if (!user || memberships.length === 0 || !isAppVisible) return;
+    if (!userId || !userRole || memberships.length === 0 || !subscriptionsActive) return;
     let alive = true;
     let unsub: (() => void) | undefined;
-    import("../lib/firebase-classroom-client").then(({ watchCommunications }) => {
+    import("../lib/firebase/communications").then(({ watchCommunications }) => {
       if (!alive) return;
       unsub = watchCommunications(
         memberships,
-        user.role,
+        userRole,
         (state) => {
           if (!alive) return;
           dispatchSession({
@@ -369,14 +396,14 @@ export function usePortalCore(initialSession?: SessionState) {
       alive = false;
       unsub?.();
     };
-  }, [user, memberships, isAppVisible, communicationRetry]);
+  }, [userId, userRole, memberships, subscriptionsActive, communicationRetry]);
 
   // Implements: REQ-PERF-08
   useEffect(() => {
-    if (!user || sectionIds.length === 0 || !needsGradebooks) return;
+    if (!userId || sectionIds.length === 0 || !needsGradebooks) return;
     let alive = true;
     let unsub: (() => void) | undefined;
-    import("../lib/firebase-classroom-client").then(({ watchGradebooks }) => {
+    import("../lib/firebase/grades").then(({ watchGradebooks }) => {
       if (!alive) return;
       unsub = watchGradebooks(
         sectionIds,
@@ -390,14 +417,14 @@ export function usePortalCore(initialSession?: SessionState) {
       alive = false;
       unsub?.();
     };
-  }, [user, sectionIds, needsGradebooks]);
+  }, [userId, sectionIds, needsGradebooks]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId || !isNativeShell()) return;
     import("../lib/push-notifications").then(({ registerPushNotifications }) => {
       registerPushNotifications().catch(() => {});
     });
-  }, [user]);
+  }, [userId]);
 
   useLayoutEffect(() => {
     if (!user) {
@@ -471,9 +498,56 @@ export function usePortalCore(initialSession?: SessionState) {
     [enterCourse, mobile, setPreview]
   );
 
+  const urlHydrated = useRef(false);
+  const coursesReady = academicSections !== null;
+
+  // Implements: REQ-NAV-URL-01
+  useEffect(() => {
+    if (!user || !urlHydrated.current) return;
+    const { pathname, search, hash, href } = window.location;
+
+    if (pathname !== "/campus" && pathname !== "/") return;
+    const next = buildCampusUrl(href, {
+      screen,
+      courseId: screen === "course" ? (course?.id ?? null) : null,
+    });
+
+    if (next !== `${pathname}${search}${hash}`) window.history.pushState(null, "", next);
+  }, [course?.id, screen, user]);
+
+  // Implements: REQ-NAV-URL-01
+  useEffect(() => {
+    if (!user) {
+      urlHydrated.current = false;
+      return;
+    }
+
+    if (!coursesReady) return;
+    const syncFromUrl = () => {
+      urlHydrated.current = true;
+      const target = parseCampusUrl(window.location.search);
+      const match =
+        target.screen === "course"
+          ? [...courses, ...archivedCourses].find((item) => item.id === target.courseId)
+          : undefined;
+
+      if (match) {
+        dispatchNav({ type: "ENTER_COURSE", course: match });
+        return;
+      }
+
+      const allowed = target.screen !== "course" && screenAllowed(target.screen, user.role);
+      dispatchNav({ type: "SET_SCREEN", screen: allowed ? target.screen : "courses" });
+    };
+
+    if (!urlHydrated.current) syncFromUrl();
+    window.addEventListener("popstate", syncFromUrl);
+    return () => window.removeEventListener("popstate", syncFromUrl);
+  }, [archivedCourses, courses, coursesReady, user]);
+
   const persistRead = useCallback((keys: readonly string[]) => {
     if (keys.length === 0) return;
-    void import("../lib/firebase-classroom-client").then(({ markCommunicationRead }) =>
+    void import("../lib/firebase/communications").then(({ markCommunicationRead }) =>
       markCommunicationRead(keys).catch(() => {
         dispatchSession({
           type: "SET_COMMUNICATION_ERROR",
@@ -519,6 +593,9 @@ export function usePortalCore(initialSession?: SessionState) {
         throw new Error("No se pudo cerrar la sesión.");
       }
 
+      await import("../lib/firebase/profile.ts")
+        .then(({ resetSyncedProfile }) => resetSyncedProfile())
+        .catch(() => undefined);
       forgetPhoto();
       forgetPreferences();
       dispatchSession({ type: "LOGOUT" });
@@ -635,7 +712,10 @@ export function usePortalCore(initialSession?: SessionState) {
     [screen, setCoursesSheet, setScreen]
   );
 
-  const entries = useMemo(() => calendarEntries(courses, gradebooks), [courses, gradebooks]);
+  const entries = useMemo(
+    () => calendarEntries(courses, gradebooks, activity),
+    [courses, gradebooks, activity]
+  );
 
   // Implements: REQ-PERF-06
   return useMemo(

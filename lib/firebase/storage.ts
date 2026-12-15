@@ -296,6 +296,10 @@ function toStudentSubmission(id: string, value: Record<string, unknown>): Studen
   };
 }
 
+/** Techo de entregas propias leídas por sección; ninguna asignatura supera 100 evaluaciones. */
+// Implements: REQ-EVAL-01, REQ-PERF-08
+export const MAX_OWN_SUBMISSIONS = 100;
+
 /** Comprobantes de entrega del propio estudiante en una sección. */
 // Implements: REQ-EVAL-01
 // Implements: REQ-EVAL-01, REQ-SEC-08, REQ-QMD-02
@@ -325,7 +329,8 @@ export function watchOwnSubmissions(
       stop = sdk.onSnapshot(
         sdk.query(
           sdk.collection(db, "courses", courseId, "submissions"),
-          sdk.where("uid", "==", user.uid)
+          sdk.where("uid", "==", user.uid),
+          sdk.limit(MAX_OWN_SUBMISSIONS)
         ),
         (snapshot) => {
           if (

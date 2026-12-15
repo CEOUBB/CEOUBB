@@ -33,9 +33,11 @@ export async function GET(
   if ("error" in directoryRequest) return json({ error: directoryRequest.error }, 400);
 
   try {
-    const membership = await activeSectionRoleForUser(actor.id, sectionId);
-    if (actor.role !== "owner" && !membership)
-      return json({ error: "No perteneces a esta sección." }, 403);
+    if (actor.role !== "owner") {
+      const membership = await activeSectionRoleForUser(actor.id, sectionId);
+
+      if (!membership) return json({ error: "No perteneces a esta sección." }, 403);
+    }
 
     const [page, counts] = await Promise.all([
       listSectionRoster(sectionId, {

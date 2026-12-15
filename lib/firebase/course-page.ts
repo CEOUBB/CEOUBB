@@ -26,7 +26,7 @@ import {
   type PageSection,
   type TrashEntry,
 } from "../course-page.ts";
-import { normalizeRichTextBody } from "../rich-text.ts";
+import { normalizeRichTextBody } from "../rich-text-validate.ts";
 
 type Collection = ItemLocation | typeof PAGE_COLLECTIONS.trash;
 type ItemRef = Pick<CoursePost, "id" | "location">;
@@ -547,10 +547,15 @@ export async function purgeTrashEntries(courseId: string, entries: readonly Tras
       )
   );
   for (const member of sections.flatMap((snapshot) => snapshot.docs)) ids.add(member.id);
-  const records = await Promise.all([...ids].map((id) => sdk.getDoc(sdk.doc(trash, id))));
-  const paths = records.flatMap((record) =>
-    record.exists() ? attachmentPathsOf(record.data()) : []
-  );
+  const paths: string[] = [];
+
+  for (const group of chunkOperations([...ids], 25)) {
+    const records = await Promise.all(group.map((id) => sdk.getDoc(sdk.doc(trash, id))));
+
+    for (const record of records) {
+      if (record.exists()) paths.push(...attachmentPathsOf(record.data()));
+    }
+  }
   for (const group of chunkOperations([...ids], 400)) {
     const batch = sdk.writeBatch(db);
     for (const id of group) batch.delete(sdk.doc(trash, id));

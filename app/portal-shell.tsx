@@ -1,6 +1,15 @@
 "use client";
 
-import { lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  Suspense,
+  lazy,
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -11,14 +20,13 @@ import {
   Gear,
   Lifebuoy,
   MagnifyingGlass,
+  SidebarSimple,
   SignOut,
 } from "@phosphor-icons/react";
 import type { Course } from "../lib/courses";
 import { calendarEntries, firstName, roleLabel, type User } from "../lib/portal-utils";
-import { Menu } from "./animated-menu";
 import { navItems, type Screen } from "./portal-types";
-import { m } from "motion/react";
-import { Drawer } from "vaul";
+import * as m from "motion/react-m";
 import type { CourseActivity, CourseGradebook } from "../lib/firebase-classroom-client";
 import type { CommunicationReadCursor, MessageThreadSummary } from "../lib/communications.ts";
 import type { ManagedCourse } from "../lib/course-management";
@@ -28,6 +36,12 @@ import type { NotificationItem } from "../lib/communications.ts";
 import { SiteFooter } from "./site-footer";
 import { CoursesDashboard } from "./views/CoursesDashboard";
 import type { SectionMembership, SectionRole } from "../lib/section-roles";
+
+const MobileNotificationsDrawer = lazy(() =>
+  import("./portal-notifications-drawer").then((module) => ({
+    default: module.MobileNotificationsDrawer,
+  }))
+);
 
 import {
   AdminSkeleton,
@@ -138,7 +152,7 @@ function useDismissablePopovers(
   }, [first, second]);
 }
 
-export function PortalHeader({
+export const PortalHeader = memo(function PortalHeader({
   sidebarOpen,
   user,
   context,
@@ -188,6 +202,18 @@ export function PortalHeader({
 
   useDismissablePopovers(account, notificationsMenu);
 
+  const menuOpen = notificationsOpen || accountOpen;
+
+  useEffect(() => {
+    const main = document.getElementById("contenido-principal");
+
+    if (!main) return;
+    main.inert = menuOpen;
+    return () => {
+      main.inert = false;
+    };
+  }, [menuOpen]);
+
   const closeNotifications = useCallback(() => {
     const menu = notificationsMenu.current;
     if (menu) menu.open = false;
@@ -198,7 +224,7 @@ export function PortalHeader({
     if (menu) menu.open = false;
   }, []);
 
-  const notificationContent = (
+  const notificationContent = notificationsOpen ? (
     <NotificationList
       items={notifications}
       loading={notificationsLoading}
@@ -212,13 +238,10 @@ export function PortalHeader({
         onCommunications();
       }}
     />
-  );
+  ) : null;
 
   return (
-    <header
-      className="app-header"
-      data-menu-open={notificationsOpen || accountOpen ? "true" : undefined}
-    >
+    <header className="app-header" data-menu-open={menuOpen ? "true" : undefined}>
       <button
         aria-controls="portal-sidebar"
         aria-expanded={sidebarOpen}
@@ -227,7 +250,7 @@ export function PortalHeader({
         onClick={toggleSidebar}
         type="button"
       >
-        <Menu animate={sidebarOpen} aria-hidden="true" />
+        <SidebarSimple size={21} weight={sidebarOpen ? "fill" : "regular"} aria-hidden="true" />
       </button>
       <button
         aria-label="Centro de Estudio UBB · ir al área personal"
@@ -235,16 +258,25 @@ export function PortalHeader({
         onClick={onHome}
         type="button"
       >
-        <Image src="/brand/ubb-shield.webp" alt="" aria-hidden="true" width={388} height={594} />
+        <Image
+          src="/brand/access/ubb-shield-header.webp"
+          alt=""
+          aria-hidden="true"
+          width={84}
+          height={129}
+          unoptimized
+        />
         <strong>Centro de Estudio UBB</strong>
       </button>
       {/* El contexto vive en su propia miga: pegarlo dentro de la marca deja el rótulo sin separación. */}
-      <p className="header-context">
-        <span aria-hidden="true" className="header-context-sep">
-          /
-        </span>
-        <span className="header-context-label">{context}</span>
-      </p>
+      {context && (
+        <p className="header-context">
+          <span aria-hidden="true" className="header-context-sep">
+            /
+          </span>
+          <span className="header-context-label">{context}</span>
+        </p>
+      )}
       {/* El rótulo se oculta en pantallas angostas: el nombre accesible tiene que sobrevivir a eso. */}
       <button
         aria-keyshortcuts="Control+K Meta+K"
@@ -305,26 +337,12 @@ export function PortalHeader({
             </m.div>
           )}
         </details>
-        {mobile && (
-          <Drawer.Root
-            onOpenChange={(open) => {
-              if (!open) closeNotifications();
-            }}
-            open={notificationsOpen}
-          >
-            <Drawer.Portal>
-              <Drawer.Overlay className="sheet-overlay" />
-              <Drawer.Content
-                aria-describedby={undefined}
-                className="sheet-content notification-popover"
-              >
-                <Drawer.Handle className="sheet-handle" />
-                <Drawer.Title className="sr-only">Notificaciones</Drawer.Title>
-                <button data-hardware-back hidden onClick={closeNotifications} type="button" />
-                {notificationContent}
-              </Drawer.Content>
-            </Drawer.Portal>
-          </Drawer.Root>
+        {mobile && notificationsOpen && (
+          <Suspense fallback={null}>
+            <MobileNotificationsDrawer onClose={closeNotifications} open={notificationsOpen}>
+              {notificationContent}
+            </MobileNotificationsDrawer>
+          </Suspense>
         )}
         <details
           className="account-menu"
@@ -335,12 +353,13 @@ export function PortalHeader({
             <Avatar email={user.email} name={user.name} photoUrl={user.photoUrl} />
             <span className="account-copy">
               <strong>{firstName(user.name)}</strong>
-              <small>{roleLabel(user.role)}</small>
             </span>
             <CaretDown className="account-caret" size={13} weight="bold" aria-hidden="true" />
           </summary>
           <div className="account-popover">
-            <strong>{user.name}</strong>
+            <strong>
+              {user.name} · {roleLabel(user.role)}
+            </strong>
             <span>{user.email}</span>
             {onManageCourses && (
               <button
@@ -384,9 +403,9 @@ export function PortalHeader({
       </div>
     </header>
   );
-}
+});
 
-export function PortalSidebar({
+export const PortalSidebar = memo(function PortalSidebar({
   open,
   screen,
   courses,
@@ -403,6 +422,7 @@ export function PortalSidebar({
   setScreen: (screen: Screen) => void;
   openCourse: (course: Course) => void;
 }) {
+  const coursesByName = Map.groupBy(courses, (course) => course.name);
   const views = navItems.filter(
     (item) =>
       (item.key !== "admin" || user.role === "owner") &&
@@ -423,7 +443,7 @@ export function PortalSidebar({
               type="button"
             >
               <span aria-hidden="true" className="side-icon">
-                <Icon size={18} />
+                <Icon size={20} weight={active ? "fill" : "regular"} />
               </span>
               <span className="side-label">{label}</span>
             </button>
@@ -446,6 +466,7 @@ export function PortalSidebar({
               aria-current={active ? "page" : undefined}
               className={active ? "side-item active" : "side-item"}
               key={course.id}
+              title={`${course.name} · ${course.code} · Sección ${course.section}`}
               onClick={() => openCourse(course)}
               style={{ "--course-tone": course.tone } as React.CSSProperties}
               type="button"
@@ -455,7 +476,11 @@ export function PortalSidebar({
               </span>
               <span className="side-label">
                 <span className="side-name">{course.name}</span>
-                <small>{course.code}</small>
+                {(coursesByName.get(course.name)?.length ?? 0) > 1 && (
+                  <small>
+                    {course.code} · Sección {course.section}
+                  </small>
+                )}
               </span>
             </button>
           );
@@ -477,7 +502,7 @@ export function PortalSidebar({
       </div>
     </aside>
   );
-}
+});
 
 export function PortalMainView({
   screen,

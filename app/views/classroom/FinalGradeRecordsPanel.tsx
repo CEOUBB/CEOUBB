@@ -1,8 +1,9 @@
 "use client";
 
 import { ArrowClockwise, FilePdf, FileXls, SealCheck, WarningCircle } from "@phosphor-icons/react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Course } from "../../../lib/courses";
+import { formatChileanInteger } from "../../../lib/format-numbers";
 import {
   buildFinalGradeRecords,
   finalGradeOutcomeLabel,
@@ -204,6 +205,8 @@ export function FinalGradeRecordsPanel({
   readOnly: boolean;
   note: (text: string, tone?: Note["tone"]) => void;
 }) {
+  const panelRef = useRef<HTMLElement>(null);
+  const [activated, setActivated] = useState(() => typeof IntersectionObserver === "undefined");
   const [retry, setRetry] = useState(0);
   const [roster, setRoster] = useState<{
     key: string;
@@ -216,6 +219,26 @@ export function FinalGradeRecordsPanel({
   const rosterReady = roster.key === rosterKey;
 
   useEffect(() => {
+    if (activated) return;
+    const node = panelRef.current;
+
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setActivated(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "120px 0px" }
+    );
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, [activated]);
+
+  useEffect(() => {
+    if (!activated) return;
     const controller = new AbortController();
     loadCompleteStudentDirectory(course.id, controller.signal)
       .then((students) => setRoster({ key: rosterKey, students, error: "" }))
@@ -231,7 +254,7 @@ export function FinalGradeRecordsPanel({
         });
       });
     return () => controller.abort();
-  }, [course.id, rosterKey]);
+  }, [activated, course.id, rosterKey]);
 
   const records = useMemo(
     () => buildFinalGradeRecords(roster.students, gradebook, classScores),
@@ -270,7 +293,7 @@ export function FinalGradeRecordsPanel({
         downloadBytes(createFinalGradePdf(input), `${baseName}.pdf`, "application/pdf");
       }
       note(
-        `${statistics.pending > 0 ? "Pre-acta" : "Acta"} ${format === "xlsx" ? "Excel" : "PDF"} generada con ${records.length.toLocaleString("es-CL")} estudiantes.`,
+        `${statistics.pending > 0 ? "Pre-acta" : "Acta"} ${format === "xlsx" ? "Excel" : "PDF"} generada con ${formatChileanInteger(records.length)} estudiantes.`,
         "ok"
       );
     } catch (cause) {
@@ -313,7 +336,12 @@ export function FinalGradeRecordsPanel({
   };
 
   return (
-    <section aria-labelledby="final-grade-records-title" className="final-grade-records">
+    <section
+      aria-labelledby="final-grade-records-title"
+      className="final-grade-records"
+      onFocusCapture={() => setActivated(true)}
+      ref={panelRef}
+    >
       <header className="final-grade-records-head">
         <div>
           <span className="final-grade-records-icon" aria-hidden="true">

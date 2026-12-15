@@ -123,4 +123,41 @@ All plans are fully self-contained, specify exact file locations, explain the co
 | **082** | [Plan 082](082-test-cobertura-archivo-periodos.md) | Academic Core (`academic-period-archive.ts`) | **P1** | Cierre de semestre, paginación con cursores y sincronización forzada hacia Firestore | 0.0% líneas | >85% líneas | **COMPLETED** |
 | **083** | [Plan 083](083-test-cobertura-magic-bytes-perfil.md) | Security & Profile (`user-profile.ts`) | **P1** | Detección binaria de magic bytes PNG/JPEG/WebP y degradación en lectura/escritura de preferencias | 43.8% líneas | >80% líneas | **COMPLETED** |
 
+---
+
+## 9. Full-Architecture Remediation Roadmap (Waves 1–4, Plans 084–100)
+
+> **BASE COMMIT AUDITED:** `ecbf787` (2026-12-15)
+> **EXECUTION ORDER:** Wave 1 -> Wave 2 -> Wave 3 -> Wave 4
+
+### Execution Order & Status
+
+| Plan | Wave | Title | Priority | Effort | Depends on | Status |
+|---|---|---|---|---|---|---|
+| [084](084-wave1-firestore-storage-functions-rules-security.md) | Wave 1 | Harden Firestore/Storage rules & Cloud Functions section auth and trash purge | P1 | M | — | DONE |
+| [085](085-wave1-teacher-course-section-projection.md) | Wave 1 | Project `academicSections/{sectionId}` on teacher course creation | P1 | S | — | DONE |
+| [086](086-wave1-environment-isolation-and-fail-closed-guards.md) | Wave 1 | Isolate staging/preview environments, block `X-Forwarded-Host`, fail closed on missing credentials, gate `/sentry-example-page` | P1 | M | — | DONE |
+| [087](087-wave1-sentry-instrumentation-and-observability.md) | Wave 1 | Wire Next.js 16 Sentry instrumentation & enable Cloudflare Worker observability | P1 | S | 086 | DONE |
+| [088](088-wave2-unified-api-http-boundary.md) | Wave 2 | Standardize HTTP API boundary guards (`lib/api-http.ts`) across `app/api/` & `proxy.ts` | P1 | M | 086 | DONE |
+| [089](089-wave2-cloud-functions-schedule-and-scaling.md) | Wave 2 | Harden `course-page-schedule.js` (<=500 writes, period check, isolation) & scale Cloud Functions | P1 | M | 084 | DONE |
+| [090](090-wave2-enrollment-moodle-integrity.md) | Wave 2 | Preserve non-student roles, decouple Moodle Turso/Firestore locks, parallelize login claims | P1 | M | — | DONE |
+| [091](091-wave2-turso-indexes-retention-and-account-cleanup.md) | Wave 2 | Journaled Turso scale indexes (`0015`), batched daily retention cron, complete account deletion | P1 | M | — | DONE |
+| [092](092-wave2-functions-lint-behavioral-tests-ci.md) | Wave 2 | Lint `firebase/functions/*.js`, expand `check:functions`, fix `agent-qa.yml` API shard, behavioral schedule tests | P2 | M | 089, 091 | DONE |
+| [093](093-wave3-firestore-listeners-and-250-cap.md) | Wave 3 | Debounce Firestore listener detach, deduplicate `syncProfile`, throttle presence, bound `watchOwnSubmissions` | P1 | M | — | DONE |
+| [094](094-wave3-worker-interop-and-revocation-bounds.md) | Wave 3 | Bound concurrency in `interop-storage.ts` & collapse `contentGrant()` DB hops | P1 | M | 086 | DONE |
+| [095](095-wave3-code-splitting-and-barrel-decoupling.md) | Wave 3 | Split `lib/rich-text-core.ts`, narrow Firebase leaf imports, lazy-load teacher tabs, `domAnimation` + collapsed deferral | P1 | M | 093 | DONE (`domMax` kept async: layout and Reorder in use) |
+| [096](096-wave3-dependencies-and-dead-code-cleanup.md) | Wave 3 | Move `sonner` to `dependencies`, raise TS target to `ES2022`, retire orphaned `vercel.json` | P2 | S | — | PARTIAL (`sonner` stays dev only: sealed `support-pages` test) |
+| [097](097-wave3-mobile-bridge-and-capacitor-sync.md) | Wave 3 | Fix mobile bridge `staging.ceoubb.com` matching & repair Capacitor 8 iOS `Podfile` / `Info.plist` | P2 | S | — | DONE |
+| [098](098-wave4-portal-state-server-boundaries-and-god-modules.md) | Wave 4 | Break `Portal <-> command-palette` cycle, extract portal subscriptions, split `TeacherGradesSection` & `MultimodalEditor`, remove `as unknown as` | P2 | L | 095 | PARTIAL (subscription extraction and `TeacherGrades` split blocked by sealed source tests) |
+| [099](099-wave4-css-layering-and-campus-routing.md) | Wave 4 | Wrap `globals.css` base resets in `@layer base`, remove nested `<main>`, add URL-synchronized campus navigation | P2 | M | 098 | DONE |
+| [100](100-wave4-adr-docs-and-governance-sync.md) | Wave 4 | Sync ADRs, institutional dossier, `staging.md`, `PRODUCT.md`, `AGENTS.md`, `README.md`, archive `PLAN.md` | P2 | S | 084–099 | DONE |
+
+### Sealed-Test Constraints Noted During Planning
+
+- `firebase-tools@13.31.0` in `.github/workflows/firebase-release.yml` is locked by `tests/ci-workflows.test.ts:446`; left unchanged until explicit test-hash amendment.
+- `docs/adr/0001..0003.md` are required in Spanish by `tests/ci-workflows.test.ts:391-427`; both `docs/adr/` and `docs/architecture/adr/` are kept synchronized instead of deleting `docs/adr/`.
+- `@google/genai`, `lib/services/{gemini,github,linear,index}.ts`, `lib/academic-content.ts`, `AcademicProse.tsx`, and `lib/native-files.ts` (`Browser.open({ url: uri })`) are directly asserted by SHA-256 locked tests (`tests/services.test.ts`, `tests/academic-content*.test.ts`, `tests/native-services.test.ts`); their retirement/plugin replacement is deferred pending explicit test-hash amendment authorization.
+- `PATCH /api/admin/users` setting `student` -> `teacher` is asserted by sealed `tests/rendered-html.test.mjs:318`; preserved intact.
+
+
 

@@ -9,7 +9,7 @@ import {
   CaretDown,
   House,
   Lifebuoy,
-  List,
+  SidebarSimple,
   MagnifyingGlass,
   Stack,
 } from "@phosphor-icons/react";
@@ -39,30 +39,24 @@ function CourseCardSkeleton({ index }: { index: number }) {
         <span className="course-code">
           <Line w="4.6em" />
         </span>
+        <span className="course-section">
+          <Line quiet w="4em" />
+        </span>
       </div>
       <div className="course-body">
         <h3>
           <Line w={index === 0 ? "74%" : "62%"} />
         </h3>
-        <p>
-          <Line quiet w="44%" />
-        </p>
-        <p className="course-section">
-          <Line quiet w="58%" />
-        </p>
         <div className="course-meta">
           <span>
             <Line quiet w="9em" />
           </span>
-          <span>
-            <Line quiet w="12em" />
-          </span>
         </div>
-        <button className="course-action" tabIndex={-1} type="button">
-          <Line w="6.5em" />
-          <ArrowRight aria-hidden="true" size={15} />
-        </button>
       </div>
+      <button className="course-action" tabIndex={-1} type="button">
+        <Line w="6.5em" />
+        <ArrowRight aria-hidden="true" size={15} />
+      </button>
     </article>
   );
 }
@@ -81,7 +75,7 @@ export function LoadingScreen() {
           tabIndex={-1}
           type="button"
         >
-          <List aria-hidden="true" size={20} />
+          <SidebarSimple aria-hidden="true" size={21} weight="fill" />
         </button>
         <button className="app-brand" tabIndex={-1} type="button">
           <Image
@@ -94,14 +88,7 @@ export function LoadingScreen() {
           />
           <strong>Centro de Estudio UBB</strong>
         </button>
-        <p className="header-context">
-          <span aria-hidden="true" className="header-context-sep">
-            /
-          </span>
-          <span className="header-context-label">
-            <Line quiet w="6.5em" />
-          </span>
-        </p>
+
         <button className="header-search" tabIndex={-1} type="button">
           <MagnifyingGlass size={17} aria-hidden="true" />
           <span aria-hidden="true">Buscar ramos y vistas</span>
@@ -120,9 +107,6 @@ export function LoadingScreen() {
                 <strong>
                   <Line w="4.5em" />
                 </strong>
-                <small>
-                  <Line quiet w="5.5em" />
-                </small>
               </span>
               <CaretDown className="account-caret" size={13} weight="bold" aria-hidden="true" />
             </summary>
@@ -140,28 +124,20 @@ export function LoadingScreen() {
               type="button"
             >
               <span aria-hidden="true" className="side-icon">
-                <Icon size={18} />
+                <Icon size={20} weight={key === "courses" ? "fill" : "regular"} />
               </span>
               <span className="side-label">{label}</span>
             </button>
           ))}
         </nav>
+
         <div className="side-group">
           <span className="side-group-title">Mis ramos</span>
-          {[0, 1, 2].map((row) => (
-            <button className="side-item" key={row} tabIndex={-1} type="button">
-              <span aria-hidden="true" className="side-icon">
-                <Bone h={12} r="4px 4px 2px 2px" w={16} />
-              </span>
-              <span className="side-label">
-                <span className="side-name">
-                  <Line w={`${8 + ((row * 3) % 5)}em`} />
-                </span>
-                <small>
-                  <Line quiet w="5em" />
-                </small>
-              </span>
-            </button>
+          {["9em", "7em", "8em"].map((width) => (
+            <span className="side-item" key={width}>
+              <Bone w={16} h={13} />
+              <Line w={width} />
+            </span>
           ))}
         </div>
         <div className="side-foot-group">
@@ -191,9 +167,6 @@ export function LoadingScreen() {
             <section className="dashboard-section dashboard-courses">
               <div className="section-title">
                 <h2>Mis cursos</h2>
-                <span className="section-count">
-                  <Line quiet w="5em" />
-                </span>
               </div>
               <div className="course-grid">
                 {[0, 1].map((card) => (
@@ -206,36 +179,18 @@ export function LoadingScreen() {
                 <h2>En tu agenda</h2>
                 <span className="agenda-calendar-link">
                   <CalendarBlank size={16} aria-hidden="true" />
-                  Calendario
                 </span>
               </div>
               <div className="agenda-sheet">
-                <article className="agenda-next" style={NEUTRAL_TONE}>
-                  <span className="agenda-leaf">
-                    <span>
-                      <Line quiet w="2.2em" />
-                    </span>
-                    <b>
-                      <Line w="1.2em" />
-                    </b>
-                    <span>
-                      <Line quiet w="2.4em" />
-                    </span>
-                  </span>
-                  <div className="agenda-next-copy">
-                    <h3>
+                <div className="agenda-next">
+                  <div className="agenda-summary">
+                    <Bone w={44} h={50} />
+                    <span className="agenda-copy">
                       <Line w="88%" />
-                    </h3>
-                    <span className="agenda-meta">
-                      <Line quiet w="72%" />
+                      <Line quiet w="60%" />
                     </span>
                   </div>
-                  <div className="agenda-next-foot">
-                    <span className="agenda-count">
-                      <Line quiet w="4.5em" />
-                    </span>
-                  </div>
-                </article>
+                </div>
               </div>
             </section>
           </div>

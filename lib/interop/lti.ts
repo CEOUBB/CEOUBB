@@ -19,38 +19,63 @@ const jwkSchema = z.object({
   key_ops: z.array(z.string()).optional(),
   ext: z.boolean().optional(),
 });
+const previousJwksSchema = z.strictObject({
+  keys: z
+    .array(
+      z.strictObject({
+        kty: z.literal("RSA"),
+        n: z.string().min(342).max(1400),
+        e: z.literal("AQAB"),
+        kid: z.string().min(1).max(100),
+        alg: z.literal("RS256").optional(),
+        use: z.literal("sig").optional(),
+      })
+    )
+    .max(3),
+});
+
+let cachedPrivateKey: { raw: string; key: z.infer<typeof jwkSchema> } | null = null;
+let cachedSigningKey: { raw: string; promise: Promise<CryptoKey> } | null = null;
+
 export function privateLtiKey() {
+  const raw = process.env.LTI_PRIVATE_JWK ?? "";
+
+  if (cachedPrivateKey && cachedPrivateKey.raw === raw) return cachedPrivateKey.key;
+
   try {
-    const key = jwkSchema.parse(JSON.parse(process.env.LTI_PRIVATE_JWK ?? ""));
+    const key = jwkSchema.parse(JSON.parse(raw));
     const modulus = Buffer.from(key.n, "base64url");
+
     if (modulus.length < 256 || (modulus[0] & 0x80) === 0) throw new Error();
+    cachedPrivateKey = { raw, key };
     return key;
   } catch {
     return fail("La clave RSA de LTI no está configurada correctamente.", 503);
   }
 }
+
+function getSigningKey(raw: string, key: z.infer<typeof jwkSchema>): Promise<CryptoKey> {
+  if (cachedSigningKey && cachedSigningKey.raw === raw) return cachedSigningKey.promise;
+  const promise = crypto.subtle.importKey(
+    "jwk",
+    key,
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  cachedSigningKey = { raw, promise };
+  return promise;
+}
+
 export function publicLtiKeys() {
   const key = privateLtiKey();
   const keys = [{ kty: "RSA", n: key.n, e: key.e, kid: key.kid, alg: "RS256", use: "sig" }];
+
   if (process.env.LTI_PREVIOUS_PUBLIC_JWKS) {
     try {
       // Implements: REQ-INT-05
-      const previous = z
-        .strictObject({
-          keys: z
-            .array(
-              z.strictObject({
-                kty: z.literal("RSA"),
-                n: z.string().min(342).max(1400),
-                e: z.literal("AQAB"),
-                kid: z.string().min(1).max(100),
-                alg: z.literal("RS256").optional(),
-                use: z.literal("sig").optional(),
-              })
-            )
-            .max(3),
-        })
-        .parse(JSON.parse(process.env.LTI_PREVIOUS_PUBLIC_JWKS));
+      const previous = previousJwksSchema.parse(JSON.parse(process.env.LTI_PREVIOUS_PUBLIC_JWKS));
+
       for (const item of previous.keys) {
         if (keys.some((k) => k.kid === item.kid)) throw new Error();
         keys.push({ ...item, alg: "RS256", use: "sig" });
@@ -59,6 +84,7 @@ export function publicLtiKeys() {
       return fail("Las claves públicas anteriores de LTI no son válidas.", 503);
     }
   }
+
   return { keys };
 }
 // Implements: REQ-INT-05
@@ -126,13 +152,7 @@ export async function signLtiLaunch(input: {
     "base64url"
   );
   const body = header + "." + Buffer.from(JSON.stringify(claims)).toString("base64url");
-  const imported = await crypto.subtle.importKey(
-    "jwk",
-    key,
-    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
-    false,
-    ["sign"]
-  );
+  const imported = await getSigningKey(process.env.LTI_PRIVATE_JWK ?? "", key);
   const signature = await crypto.subtle.sign(
     "RSASSA-PKCS1-v1_5",
     imported,

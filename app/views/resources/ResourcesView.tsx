@@ -1,10 +1,12 @@
 "use client";
 
 import { useHydratedReducedMotion as useReducedMotion } from "../../../lib/hooks/use-hydrated-reduced-motion";
+import { useDeferredValue, useState } from "react";
+import { normalizeSearchText } from "../classroom/classroom-utils";
 import Image from "next/image";
 import { RESOURCE_GROUPS } from "./resources-data";
 import type { Brand, ResourceItem } from "./resources-data";
-import { MobileStrip, ResourceGroupSection } from "./resource-parts";
+import { MobileStrip, ResourceGroupSection, ResourceSearch } from "./resource-parts";
 
 const BRAND_LOGOS: Record<Brand, string> = {
   chatgpt: "/brand/chatgpt.svg",
@@ -61,9 +63,10 @@ function ResourceMark({ item }: { item: ResourceItem }) {
       alt=""
       aria-hidden="true"
       className="brand-mark"
-      height={594}
-      src="/brand/ubb-shield.webp"
-      width={388}
+      height={129}
+      src="/brand/access/ubb-shield-header.webp"
+      unoptimized
+      width={84}
     />
   );
 }
@@ -71,6 +74,20 @@ function ResourceMark({ item }: { item: ResourceItem }) {
 // Implements: REQ-A11Y-05, REQ-MOTION-07
 export function ResourcesView() {
   const shouldReduceMotion = useReducedMotion();
+
+  const [query, setQuery] = useState("");
+  const term = normalizeSearchText(useDeferredValue(query).trim());
+  const groups = term
+    ? RESOURCE_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter((item) =>
+          [item.name, item.host, item.note, item.tag, group.title].some(
+            (field) => field && normalizeSearchText(field).includes(term)
+          )
+        ),
+      })).filter((group) => group.items.length)
+    : RESOURCE_GROUPS;
+  const count = groups.reduce((total, group) => total + group.items.length, 0);
 
   const jumpTo = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
     const target = document.getElementById(id);
@@ -87,34 +104,40 @@ export function ResourcesView() {
     <section className="resources-hub">
       <div className="page-head lead">
         <h1>Recursos de estudio</h1>
-        <p>
-          <span>
-            Herramientas, material académico y convenios para acompañar tu estudio durante el
-            semestre.
-          </span>
-        </p>
+        <ResourceSearch query={query} onChange={setQuery} />
       </div>
 
-      <MobileStrip />
-
-      <nav className="resource-index" aria-label="Categorías de recursos">
-        {RESOURCE_GROUPS.map((group) => (
-          <a
-            href={`#recursos-${group.id}`}
-            key={group.id}
-            onClick={(event) => jumpTo(event, `recursos-${group.id}`)}
-          >
-            {group.title}
-          </a>
-        ))}
-      </nav>
-      {RESOURCE_GROUPS.map((group) => (
-        <ResourceGroupSection
-          group={group}
-          key={group.id}
-          renderMark={(item) => <ResourceMark item={item} />}
-        />
-      ))}
+      <div className="resource-directory">
+        <nav className="resource-index" aria-label="Categorías de recursos">
+          {groups.map((group) => (
+            <a
+              href={`#recursos-${group.id}`}
+              key={group.id}
+              onClick={(event) => jumpTo(event, `recursos-${group.id}`)}
+            >
+              {group.title}
+            </a>
+          ))}
+        </nav>
+        <div className="resource-results">
+          <p role="status" className="num">
+            {term &&
+              (count
+                ? count === 1
+                  ? "1 recurso encontrado"
+                  : count + " recursos encontrados"
+                : "No hay coincidencias. Prueba con otro nombre o sitio.")}
+          </p>
+          {groups.map((group) => (
+            <ResourceGroupSection
+              group={group}
+              key={group.id}
+              renderMark={(item) => <ResourceMark item={item} />}
+            />
+          ))}
+          {!term && <MobileStrip />}
+        </div>
+      </div>
     </section>
   );
 }

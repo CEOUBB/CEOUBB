@@ -99,18 +99,15 @@ export function StudentQuizzes({
   }
   return (
     <section className="quiz-student-view">
-      <div className="quiz-student-hero">
-        <div>
-          <h2>Cuestionarios de la sección</h2>
+      <header className="quiz-intro">
+        <h2>Cuestionarios de la sección</h2>
+        {!readOnly && quizzes.length > 0 && (
           <p>
-            Tu avance se guarda pregunta por pregunta. Al entregar verás la corrección y tu nota
-            oficial.
+            El tiempo corre desde que abres el cuestionario. Tus respuestas se guardan
+            automáticamente.
           </p>
-        </div>
-        <div className="quiz-hero-mark" aria-hidden="true">
-          <Exam size={34} weight="duotone" />
-        </div>
-      </div>
+        )}
+      </header>
       {loading ? (
         <QuizLoading />
       ) : quizzes.length === 0 ? (
@@ -123,20 +120,21 @@ export function StudentQuizzes({
             <article className="quiz-student-card" key={quiz.id}>
               <span className="quiz-sequence">{index + 1}</span>
               <div>
-                <span className="quiz-card-state">Disponible</span>
                 <h3>{quiz.title}</h3>
-                <p>{quiz.description || "Control breve con corrección inmediata."}</p>
+                {quiz.description && <p>{quiz.description}</p>}
                 <div className="quiz-card-facts">
                   <span>
-                    <Exam size={16} aria-hidden="true" /> {quiz.questions.length} preguntas
+                    <Exam size={16} aria-hidden="true" /> {quiz.questions.length}{" "}
+                    {quiz.questions.length === 1 ? "pregunta" : "preguntas"}
                   </span>
                   <span>
-                    <ClockCountdown size={16} aria-hidden="true" /> {quiz.durationMinutes} minutos
+                    <ClockCountdown size={16} aria-hidden="true" /> {quiz.durationMinutes}{" "}
+                    {quiz.durationMinutes === 1 ? "minuto" : "minutos"}
                   </span>
                 </div>
               </div>
               <button
-                className="secondary-button"
+                className="primary-button"
                 disabled={opening !== null}
                 onClick={() => open(quiz)}
                 type="button"
@@ -150,6 +148,8 @@ export function StudentQuizzes({
     </section>
   );
 }
+
+const AUTO_SUBMIT_MAX_JITTER_MS = 3000;
 
 function QuizRunner({
   courseId,
@@ -178,7 +178,16 @@ function QuizRunner({
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const pendingValues = useRef(new Map<string, QuizAnswer>());
   const chains = useRef(new Map<string, Promise<void>>());
+  const expiryTimer = useRef<number | null>(null);
+  const submittingRef = useRef(false);
   const expiredSubmission = useRef(false);
+
+  const clearExpiryTimer = useCallback(() => {
+    if (expiryTimer.current !== null) {
+      window.clearTimeout(expiryTimer.current);
+      expiryTimer.current = null;
+    }
+  }, []);
 
   const persist = useCallback(
     (questionId: string, value: QuizAnswer) => {
@@ -230,7 +239,10 @@ function QuizRunner({
   }, [persist]);
 
   const submit = useCallback(async () => {
-    if (submitting) return;
+    clearExpiryTimer();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    expiredSubmission.current = true;
     setSubmitting(true);
     setSubmitError("");
     await flush();
@@ -240,9 +252,15 @@ function QuizRunner({
       setSubmitError(
         cause instanceof Error ? cause.message : "No se pudo entregar el cuestionario."
       );
+      submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [courseId, flush, onResult, quiz.id, submitting]);
+  }, [clearExpiryTimer, courseId, flush, onResult, quiz.id]);
+
+  const submitRef = useRef(submit);
+  useEffect(() => {
+    submitRef.current = submit;
+  }, [submit]);
 
   useEffect(() => {
     const interval = window.setInterval(
@@ -252,17 +270,27 @@ function QuizRunner({
     return () => window.clearInterval(interval);
   }, [attempt.expiresAt]);
 
+  const expired = remaining <= 0;
   useEffect(() => {
-    if (remaining > 0 || expiredSubmission.current) return;
-    expiredSubmission.current = true;
-    void submit();
-  }, [remaining, submit]);
+    if (!expired || expiredSubmission.current) return;
+    const delayMs = Math.floor(Math.random() * (AUTO_SUBMIT_MAX_JITTER_MS + 1));
+    expiryTimer.current = window.setTimeout(() => {
+      expiryTimer.current = null;
+      if (expiredSubmission.current) return;
+      expiredSubmission.current = true;
+      void submitRef.current();
+    }, delayMs);
+    return () => {
+      clearExpiryTimer();
+    };
+  }, [clearExpiryTimer, expired]);
 
   useEffect(
     () => () => {
+      clearExpiryTimer();
       for (const timer of timers.current.values()) clearTimeout(timer);
     },
-    []
+    [clearExpiryTimer]
   );
 
   let answered = 0;
@@ -287,7 +315,7 @@ function QuizRunner({
         <div
           className={remaining <= 60 ? "quiz-timer urgent" : "quiz-timer"}
           role="timer"
-          aria-live="polite"
+          aria-label="Tiempo restante"
         >
           <ClockCountdown size={20} weight="fill" aria-hidden="true" />
           <span>{formatTimer(remaining)}</span>

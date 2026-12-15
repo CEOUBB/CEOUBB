@@ -1,4 +1,4 @@
-# ADR 0002: Remote-First Mobile Architecture with Capacitor 7 Runtime
+# ADR 0002: Remote-First Mobile Architecture with Capacitor 8 Runtime
 
 - **Status:** Accepted
 - **Date:** 2026-08-15
@@ -18,11 +18,11 @@ The legacy mobile client utilized a hand-rolled Android WebView bridge (`Classro
 
 ## Decision
 
-Migrate to **Capacitor 7** with a **remote-first runtime**:
+Migrate to **Capacitor 8** (currently `8.5.3`) with a **remote-first runtime**:
 
 1. The native WebView directly loads the production web app at `https://ceoubb.com`.
 2. `capacitor/www/` contains exclusively a lightweight offline fallback shell.
-3. The single source of truth for library assets is `public/biblioteca/` backed by a Service Worker (`public/sw.js`).
+3. The unified Service Worker (`public/sw.js`) precaches only the anonymous access screen with omitted credentials and never persists private HTML or RSC.
 4. Native device capabilities (Haptics, Status Bar, Hardware Back Button, FCM Push Notifications) are abstracted through `lib/mobile-bridge.ts`, which gracefully degrades to a silent `no-op` in desktop web environments.
 
 ---

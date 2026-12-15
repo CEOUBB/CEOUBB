@@ -23,7 +23,7 @@ Attempting to model everything inside Cloud Firestore led to data duplication, e
 Implement a **specialized dual-store architecture**:
 
 1. **Turso / libSQL as the System of Record (SoR):** Stores relational academic data (`facultades`, `carreras`, `secciones`, `inscripciones`, `usuarios`) managed through Drizzle ORM.
-2. **Cloud Firestore as the Real-Time Operational Projection:** Stores interactive feeds, comments, and a one-way lightweight membership projection (`courses/{courseId}/members/{userId}`) enabling $O(1)$ security checks in `firestore.rules`.
+2. **Cloud Firestore as the Real-Time Operational Projection:** Stores interactive feeds, comments, and a one-way lightweight membership projection (`enrollments/{uid}/sections/{seccionId}`, written server-side by `lib/services/enrollment-projection.ts` and read-only for every client) enabling $O(1)$ security checks in `firestore.rules`.
 
 ---
 

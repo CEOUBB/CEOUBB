@@ -79,7 +79,7 @@ Preview CI updates only the existing `ceoubb-preview` Worker using its individua
 
 ### 2.3 Mobile Seam & Remote Architecture
 
-- **Capacitor 7 Runtime (`cl.ubb.centroestudio`):** Remote-first. The WebView loads `https://ceoubb.com`; `capacitor/www/` hosts only the offline fallback document.
+- **Capacitor 8 Runtime (`cl.ubb.centroestudio`):** Remote-first. The WebView loads `https://ceoubb.com`; `capacitor/www/` hosts only the offline fallback document.
 - **Native Asset Isolation:** All academic features are served remotely from the authoritative web portal. Do not regenerate duplicated asset trees under `android/`.
 
 ### 2.4 Architectural Landmarks & Source Locations
@@ -90,12 +90,16 @@ To navigate non-obvious structural seams efficiently without burning context on 
 - **Public Access and Private Bootstrap:** `app/access-screen.tsx`, `app/campus/page.tsx`, `proxy.ts`, and `lib/session-cookie.ts`; public styles live in `app/globals.css`, campus rules in `app/campus-base.css`, `app/mobile-shell.css`, and `app/campus.css`.
 - **Design System Tokens:** `DESIGN.md` documents the "Separadores de archivador" system. Its tokens are scoped in `app/globals.css` under `:root:has(.app-shell, .policy-page, .public-page)`, shared by the campus, public help and policy pages, `app/not-found.tsx` and `app/global-error.tsx`; the access screen stays outside that scope with its own Merriweather and Manrope system.
 - **Shared Profile Contracts:** `lib/user-profile-contract.ts`; server profile operations remain in `lib/services/user-profile.ts` and must not enter client import graphs.
-- **Relational SoR (Turso / Drizzle):** `db/schema/` (academic hierarchy, users, enrollments, sections).
+- **Relational SoR (Turso / Drizzle):** `db/schema.ts` (academic hierarchy, users, enrollments, sections) and `db/interop-schema.ts` (LTI, SCORM, xAPI and QTI resources).
 - **Operational Projection & Realtime (Firestore):** `firebase/` and `lib/services/enrollment-projection.ts`.
 - **Pure Grade Arithmetic:** `lib/grades.ts` (Chilean 1.0–7.0 scale, rounding, weighting).
 - **Course Page:** pure model in `lib/course-page.ts`, Firestore operations in `lib/firebase/course-page.ts`, views in `app/views/classroom/CoursePage.tsx` (reader), `CoursePageEditor.tsx` (edit mode, loaded on demand, with state and undoable operations in `use-page-editing.ts`), `AnnouncementsPanel.tsx` and `CourseTrashDialog.tsx`; `PublishView.tsx` composes avisos only.
 - **Domain Views vs Shared UI:** Primary dashboards and feature screens reside in `app/views/` (e.g. `CoursesDashboard.tsx`, `calendar/CalendarView.tsx`), while reusable UI primitives reside in `components/`.
-- **Server API & Route Handlers:** Secure endpoints live in `app/api/` (Zod validation, session auth, transactional mutations).
+- **Server API & Route Handlers:** Secure endpoints live in `app/api/` (Zod validation, session auth, transactional mutations); private responses go through `privateJson` / `withPrivateHeaders` in `lib/api-http.ts`.
+- **Observability:** Sentry is wired through `instrumentation.ts` (server) and `instrumentation-client.ts` (browser); Cloudflare Worker observability is enabled in `wrangler.jsonc`.
+- **Campus Navigation:** `app/portal-url.ts` maps the portal screen and open course to `/campus?vista=<screen>&curso=<sectionId>`; `app/usePortalCore.tsx` pushes history entries and restores state on `popstate`. Teacher and admin views stay behind `screenAllowed`.
+- **Client Portals and Editor Modals:** `app/client-portal.tsx` owns `ClientPortal` (no import cycle with `Portal.tsx`); the multimodal editor dialogs live in `app/views/classroom/multimodal-editor/EditorModals.tsx`.
+- **Rich Text Layers:** `lib/rich-text-validate.ts` holds dependency free normalization used by Firebase writers; `lib/rich-text-parser.ts` and `lib/rich-text-highlight.ts` load parsing and syntax highlighting on demand.
 - **Mobile Bridge:** Native Android host in `android/`, Capacitor runtime integration in `lib/mobile-bridge.ts` & `lib/native-files.ts`.
 - **Motion & Loading:** `lib/view-transition.ts` routes pointer navigation through React View Transitions and applies keyboard or reduced motion changes immediately; `app/portal-ui.tsx` (`Screen`, `Deferred`) owns screen and reveal boundaries. Skeletons live in `app/views/ViewSkeletons.tsx` with primitives in `app/views/skeleton-bones.tsx` and the shared shimmer in `lib/skeleton-wave.ts`; they render known data and draw bones only for pending data. Transition rules live in `app/globals.css`, skeleton material in `app/campus-base.css`.
 

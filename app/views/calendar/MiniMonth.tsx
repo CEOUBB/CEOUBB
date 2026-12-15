@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { monthDates, shiftDate, shiftMonth } from "../../../lib/planner";
 import { dayOf } from "../../../lib/portal-utils";
@@ -15,7 +15,7 @@ const KEY_STEPS: Record<string, number> = {
 };
 
 // Implements: REQ-CEO72-08 — mini mes con navegación propia, marcas académicas y flechas del teclado.
-export function MiniMonth({
+export const MiniMonth = memo(function MiniMonth({
   selected,
   today,
   range,
@@ -47,8 +47,8 @@ export function MiniMonth({
   }, [shown]);
 
   const first = `${shown}-01`;
-  const days = monthDates(first);
-  const inRange = new Set(range);
+  const days = useMemo(() => monthDates(first), [first]);
+  const inRange = useMemo(() => new Set(range), [range]);
   const tabStop = selected.startsWith(shown) ? selected : first;
 
   const move = (from: string, step: number) => {
@@ -131,4 +131,4 @@ export function MiniMonth({
       </div>
     </div>
   );
-}
+});

@@ -1,4 +1,4 @@
-# ADR 0002: Adopción del Runtime Capacitor 7 Remote-First para Aplicaciones Móviles
+# ADR 0002: Adopción del Runtime Capacitor 8 Remote-First para Aplicaciones Móviles
 
 - **Estado:** Aceptado
 - **Fecha:** 2026-08-15
@@ -19,7 +19,7 @@ La implementación móvil inicial de CEOUBB utilizaba un contenedor Android nati
 
 ## Decisión de Arquitectura
 
-Se decide **reemplazar la WebView artesanal por el runtime oficial de Capacitor 7.x**, adoptando una estrategia **Remote-First**:
+Se decide **reemplazar la WebView artesanal por el runtime oficial de Capacitor 8.x** (hoy `8.5.3`), adoptando una estrategia **Remote-First**:
 
 1. **Carga Remota del Portal de Producción:**
    - La aplicación móvil carga directamente `https://ceoubb.com` mediante la directiva `server.url` en `capacitor.config.ts`.
@@ -36,7 +36,7 @@ Se decide **reemplazar la WebView artesanal por el runtime oficial de Capacitor 
 
 3. **Estrategia Offline Canónica con Service Worker (`public/sw.js`):**
    - Se elimina la carpeta duplicada `android/app/src/main/assets/www/`.
-   - La biblioteca académica (`/biblioteca/`) se almacena en caché de forma _cache-first_ mediante el Service Worker unificado del portal web (`public/sw.js`), garantizando disponibilidad sin conexión tanto en la PWA web como en la app instalada.
+   - El Service Worker unificado del portal web (`public/sw.js`) precarga la pantalla de acceso anónima sin credenciales y nunca persiste HTML ni RSC privados, de modo que la PWA web y la app instalada comparten la misma política sin conexión.
    - `capacitor/www/` actúa exclusivamente como pantalla de rescate (_fallback_) ante desconexión total previa a la inicialización de red.
 
 ---

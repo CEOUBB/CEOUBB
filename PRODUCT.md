@@ -18,7 +18,7 @@ Centro de Estudio UBB (CEOUBB) es un LMS independiente para la UBB. Su objetivo 
 
 ## Positioning
 
-CEOUBB reúne aula, biblioteca de estudio y operación académica en un producto pensado para la realidad UBB. Los docentes esperan una experiencia de uso más cercana a Canvas que a las alternativas actuales.
+CEOUBB reúne aula y operación académica en un producto pensado para la realidad UBB. Los docentes esperan una experiencia de uso más cercana a Canvas que a las alternativas actuales.
 
 ## Operating Context
 
@@ -27,7 +27,7 @@ El producto se usa durante la actividad académica para consultar recursos, publ
 ## Capabilities and Constraints
 
 - Web App Router con Next.js, React y TypeScript; Turso/libSQL guarda la estructura académica y Firestore opera la actividad de aula.
-- Incluye portal, aula, calendario, recursos, biblioteca de estudio, administración y privacidad.
+- Incluye portal, aula, calendario, recursos, administración y privacidad.
 - Debe escalar a miles de estudiantes y secciones; las consultas deben ser acotadas y paginadas cuando corresponda.
 - La plataforma no es un servicio oficial ni cuenta aún con un acuerdo institucional. Ese descargo debe preservarse hasta que exista uno.
 - Los datos académicos y las calificaciones requieren protección acorde a la normativa chilena aplicable.

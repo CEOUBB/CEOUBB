@@ -5,6 +5,7 @@ import { interopFailure, readJson } from "../../../../../../lib/interop/http.ts"
 import { packageContentType } from "../../../../../../lib/interop/packages.ts";
 import { contentHeaders, playerDocument } from "../../../../../../lib/interop/player.ts";
 import { safePackagePath } from "../../../../../../lib/interop/zip.ts";
+import { resolveQaRuntime } from "../../../../../../lib/qa-runtime.ts";
 import {
   contentGrant,
   getXapiStatement,
@@ -30,13 +31,20 @@ function xapiVersion(request: Request, grant: string) {
   const auth = request.headers.get("authorization");
   if (auth !== "Bearer " + grant) fail("La autorización xAPI no corresponde a esta sesión.", 401);
 }
+// Implements: REQ-QMD-05, REQ-QA-02
 function requestOrigin(request: Request): string {
-  const host = request.headers.get("x-forwarded-host") || request.headers.get("host");
-  const proto =
-    request.headers.get("x-forwarded-proto") ||
-    (request.url.startsWith("https:") ? "https" : "http");
-  if (host) return `${proto}://${host}`;
-  return new URL(request.url).origin;
+  const url = new URL(request.url);
+  if (resolveQaRuntime()) {
+    const host = request.headers.get("host")?.trim() ?? "";
+    if (/^(?:127\.0\.0\.1|localhost)(?::[1-9]\d{0,4})?$/.test(host)) {
+      try {
+        return new URL(`${url.protocol}//${host}`).origin;
+      } catch {
+        return url.origin;
+      }
+    }
+  }
+  return url.origin;
 }
 export async function GET(request: Request, context: Context) {
   try {

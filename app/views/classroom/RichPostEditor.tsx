@@ -2,7 +2,7 @@
 
 import { MultimodalEditor } from "./MultimodalEditor";
 import type { EditorMode } from "../../../lib/publication-workflow";
-import { RICH_TEXT_MAX_LENGTH } from "../../../lib/rich-text";
+import { RICH_TEXT_MAX_LENGTH } from "../../../lib/rich-text-validate";
 
 export function RichPostEditor({
   editorMode = "visual",

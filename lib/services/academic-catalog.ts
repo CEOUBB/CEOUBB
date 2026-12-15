@@ -220,20 +220,23 @@ export async function countSectionRosterByRole(
   seccionId: string,
   query?: string
 ): Promise<ParticipantRoleCounts> {
-  const rows = await getDb()
-    .select({ role: matriculas.rolSeccion, count: sql<number>`count(*)` })
-    .from(matriculas)
-    .innerJoin(users, eq(matriculas.usuarioId, users.id))
-    .where(
-      and(
-        eq(matriculas.seccionId, seccionId),
-        eq(matriculas.estado, "activa"),
-        rosterSearchCondition(query)
-      )
-    )
-    .groupBy(matriculas.rolSeccion)
-    .limit(SECTION_ROLES.length);
+  const search = rosterSearchCondition(query);
+  const rows = search
+    ? await getDb()
+        .select({ role: matriculas.rolSeccion, count: sql<number>`count(*)` })
+        .from(matriculas)
+        .innerJoin(users, eq(matriculas.usuarioId, users.id))
+        .where(and(eq(matriculas.seccionId, seccionId), eq(matriculas.estado, "activa"), search))
+        .groupBy(matriculas.rolSeccion)
+        .limit(SECTION_ROLES.length)
+    : await getDb()
+        .select({ role: matriculas.rolSeccion, count: sql<number>`count(*)` })
+        .from(matriculas)
+        .where(and(eq(matriculas.seccionId, seccionId), eq(matriculas.estado, "activa")))
+        .groupBy(matriculas.rolSeccion)
+        .limit(SECTION_ROLES.length);
   const counts = emptyParticipantCounts();
+
   for (const row of rows) counts[row.role] = Number(row.count);
   return counts;
 }

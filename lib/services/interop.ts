@@ -23,7 +23,7 @@ import {
 } from "../interop/config.ts";
 import { fail } from "../interop/errors.ts";
 import { oidcSchema, privateLtiKey, signLtiLaunch } from "../interop/lti.ts";
-import { packageManifestSchema, type PackageManifest } from "../interop/packages.ts";
+import { packageManifestSchema, type PackageManifest } from "../interop/package-manifest.ts";
 import { validateScormData } from "../interop/scorm.ts";
 import { canonicalJson, validateStatement } from "../interop/xapi.ts";
 
@@ -39,6 +39,42 @@ export const hashToken = async (token: string) =>
   Buffer.from(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))).toString(
     "hex"
   );
+
+const progressRecordSchema = z.record(z.string(), z.string());
+const stringArraySchema = z.array(z.string());
+const uuidSchema = z.string().uuid();
+const unknownRecordSchema = z.record(z.string(), z.unknown());
+const saveProgressPayloadSchema = z.strictObject({
+  version: z.number().int().min(0),
+  data: z.record(z.string().max(100), z.string().max(64000)),
+});
+
+const INTEROP_AUTH_BRAND = Symbol("interopSectionAuthorized");
+
+export type InteropSectionAuthorization = {
+  role: SectionRole | "owner";
+  state: "abierto" | "cerrado" | "archivado";
+  readonly [INTEROP_AUTH_BRAND]: {
+    actorId: string;
+    sectionId: string;
+    write: boolean;
+  };
+};
+
+export function hasInteropSectionAuthorization(
+  authorization: InteropSectionAuthorization | undefined,
+  actor: PublicUser,
+  sectionId: string,
+  write = false
+): boolean {
+  const verified = authorization?.[INTEROP_AUTH_BRAND];
+  return Boolean(
+    verified &&
+    verified.actorId === actor.id &&
+    verified.sectionId === sectionId &&
+    (!write || verified.write)
+  );
+}
 
 const manifestCache = new Map<string, { raw: string; parsed: PackageManifest }>();
 
@@ -56,7 +92,11 @@ function getCachedManifest(resourceId: string, manifestJson: string): PackageMan
   return parsed;
 }
 
-export async function authorizeInteropSection(actor: PublicUser, sectionId: string, write = false) {
+export async function authorizeInteropSection(
+  actor: PublicUser,
+  sectionId: string,
+  write = false
+): Promise<InteropSectionAuthorization> {
   if (!isSectionId(sectionId)) fail("La sección no existe.", 404);
   const [[section], [enrollment]] = await Promise.all([
     getDb()
@@ -79,11 +119,13 @@ export async function authorizeInteropSection(actor: PublicUser, sectionId: stri
           )
           .limit(1),
   ]);
+
   if (!section) fail("La sección no existe.", 404);
   const role: SectionRole | "owner" =
     actor.role === "owner"
       ? "owner"
       : (enrollment?.role ?? fail("No tienes matrícula activa en esta sección.", 403));
+
   if (
     write &&
     (section.state !== "abierto" ||
@@ -93,7 +135,11 @@ export async function authorizeInteropSection(actor: PublicUser, sectionId: stri
       ))
   )
     fail("Esta sección no admite cambios de tu cuenta.", 403);
-  return { role, state: section.state };
+  return {
+    role,
+    state: section.state,
+    [INTEROP_AUTH_BRAND]: { actorId: actor.id, sectionId, write },
+  };
 }
 
 export async function registerTool(actor: PublicUser, input: unknown) {
@@ -134,14 +180,15 @@ function toolView(row: typeof interopTools.$inferSelect) {
     clientId: row.clientId,
     deploymentId: row.deploymentId,
     loginUrl: row.loginUrl,
-    redirectUris: z.array(z.string()).parse(JSON.parse(row.redirectUrisJson)),
-    targetUris: z.array(z.string()).parse(JSON.parse(row.targetUrisJson)),
+    redirectUris: stringArraySchema.parse(JSON.parse(row.redirectUrisJson)),
+    targetUris: stringArraySchema.parse(JSON.parse(row.targetUrisJson)),
     enabled: row.enabled,
   };
 }
 export async function listInteropTools(actor: PublicUser, cursor?: string) {
   if (actor.role !== "owner") fail("Sólo administración puede consultar herramientas.", 403);
-  if (cursor && !z.string().uuid().safeParse(cursor).success) {
+
+  if (cursor && !uuidSchema.safeParse(cursor).success) {
     fail("El cursor de paginación es inválido.");
   }
   const rows = await getDb()
@@ -185,8 +232,16 @@ export async function insertInteropResource(row: typeof interopResources.$inferI
     return row.id;
   });
 }
-export async function linkLtiResource(actor: PublicUser, sectionId: string, input: unknown) {
-  await authorizeInteropSection(actor, sectionId, true);
+export async function linkLtiResource(
+  actor: PublicUser,
+  sectionId: string,
+  input: unknown,
+  authorization?: InteropSectionAuthorization
+) {
+  if (!hasInteropSectionAuthorization(authorization, actor, sectionId, true)) {
+    await authorizeInteropSection(actor, sectionId, true);
+  }
+
   const parsed = resourceInputSchema.parse(input);
   const tool = await activeTool(parsed.toolId);
   if (!tool.targetUris.includes(parsed.targetUrl))
@@ -254,19 +309,24 @@ async function createGrant(
   const token = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString("hex");
   const now = new Date().toISOString();
   const db = getDb();
-  const expired = await db
-    .select({ hash: interopGrants.tokenHash })
-    .from(interopGrants)
-    .where(lt(interopGrants.expiresAt, now))
-    .orderBy(asc(interopGrants.expiresAt))
-    .limit(100);
-  if (expired.length)
-    await db.delete(interopGrants).where(
-      inArray(
-        interopGrants.tokenHash,
-        expired.map((g) => g.hash)
-      )
-    );
+
+  if (Math.random() < 0.1) {
+    const expired = await db
+      .select({ hash: interopGrants.tokenHash })
+      .from(interopGrants)
+      .where(lt(interopGrants.expiresAt, now))
+      .orderBy(asc(interopGrants.expiresAt))
+      .limit(100);
+
+    if (expired.length) {
+      await db.delete(interopGrants).where(
+        inArray(
+          interopGrants.tokenHash,
+          expired.map((g) => g.hash)
+        )
+      );
+    }
+  }
   const grant = {
     tokenHash: await hashToken(token),
     registration: crypto.randomUUID(),
@@ -348,9 +408,12 @@ export async function authorizeLti(actor: PublicUser, sessionHash: string, input
     .where(eq(interopResources.id, grant.resourceId))
     .limit(1);
   if (!resource || resource.kind !== "lti") fail("El recurso LTI no existe.", 404);
-  const access = await authorizeInteropSection(actor, resource.sectionId);
+  const [access, tool] = await Promise.all([
+    authorizeInteropSection(actor, resource.sectionId),
+    activeTool(resource.toolId ?? ""),
+  ]);
+
   if (access.state !== "abierto") fail("La sección está cerrada.", 403);
-  const tool = await activeTool(resource.toolId ?? "");
   if (
     tool.clientId !== parsed.client_id ||
     !tool.redirectUris.includes(parsed.redirect_uri) ||
@@ -387,40 +450,40 @@ export async function authorizeLti(actor: PublicUser, sessionHash: string, input
 export async function contentGrant(token: string, requestOrigin: string) {
   if (requestOrigin !== contentOrigin())
     fail("El contenido sólo se sirve desde su origen aislado.", 403);
+
   if (!/^[a-f0-9]{64}$/.test(token)) fail("La sesión de aprendizaje no es válida.", 401);
-  const [grant] = await getDb()
-    .select()
-    .from(interopGrants)
-    .where(
-      and(
-        eq(interopGrants.tokenHash, await hashToken(token)),
-        eq(interopGrants.kind, "content"),
-        gt(interopGrants.expiresAt, new Date().toISOString())
-      )
-    )
-    .limit(1);
-  if (!grant) fail("La sesión de aprendizaje venció. Vuelve a abrir el recurso.", 401);
-  const [session] = await getDb()
-    .select({ id: sessions.tokenHash })
-    .from(sessions)
-    .where(
-      and(
-        eq(sessions.tokenHash, grant.sessionHash),
-        eq(sessions.userId, grant.userId),
-        gt(sessions.expiresAt, new Date().toISOString())
-      )
-    )
-    .limit(1);
-  if (!session) fail("La sesión del portal terminó. Vuelve a iniciar sesión.", 401);
+  const now = new Date().toISOString();
+  const tokenHash = await hashToken(token);
   // Implements: REQ-QMD-06
-  const [[actor], [resource]] = await Promise.all([
-    getDb().select().from(users).where(eq(users.id, grant.userId)).limit(1),
-    getDb()
-      .select()
-      .from(interopResources)
-      .where(eq(interopResources.id, grant.resourceId))
-      .limit(1),
-  ]);
+  const [row] = await getDb()
+    .select({
+      grant: interopGrants,
+      sessionId: sessions.tokenHash,
+      actor: users,
+      resource: interopResources,
+    })
+    .from(interopGrants)
+    .leftJoin(
+      sessions,
+      and(
+        eq(sessions.tokenHash, interopGrants.sessionHash),
+        eq(sessions.userId, interopGrants.userId),
+        gt(sessions.expiresAt, now)
+      )
+    )
+    .leftJoin(users, eq(users.id, interopGrants.userId))
+    .leftJoin(interopResources, eq(interopResources.id, interopGrants.resourceId))
+    .where(
+      and(
+        eq(interopGrants.tokenHash, tokenHash),
+        eq(interopGrants.kind, "content"),
+        gt(interopGrants.expiresAt, now)
+      )
+    )
+    .limit(1);
+  if (!row) fail("La sesión de aprendizaje venció. Vuelve a abrir el recurso.", 401);
+  if (!row.sessionId) fail("La sesión del portal terminó. Vuelve a iniciar sesión.", 401);
+  const { grant, actor, resource } = row;
   if (!actor || !resource || resource.kind === "lti") fail("El recurso no está disponible.", 404);
   const access = await authorizeInteropSection(actor, resource.sectionId);
   if (access.state !== "abierto") fail("La sección está cerrada.", 403);
@@ -439,7 +502,7 @@ export async function loadInteropProgress(resourceId: string, userId: string) {
     .limit(1);
   return {
     version: row?.version ?? 0,
-    data: row ? z.record(z.string(), z.string()).parse(JSON.parse(row.dataJson)) : {},
+    data: row ? progressRecordSchema.parse(JSON.parse(row.dataJson)) : {},
   };
 }
 export async function saveInteropProgress(
@@ -449,12 +512,7 @@ export async function saveInteropProgress(
   if (context.resource.kind !== "scorm12" && context.resource.kind !== "scorm2004")
     fail("El recurso no utiliza SCORM.");
   // Implements: REQ-INT-05
-  const parsed = z
-    .strictObject({
-      version: z.number().int().min(0),
-      data: z.record(z.string().max(100), z.string().max(64000)),
-    })
-    .parse(input);
+  const parsed = saveProgressPayloadSchema.parse(input);
   if (Object.keys(parsed.data).length > 50) fail("El avance contiene demasiados campos.");
   let data: Record<string, string>;
   try {
@@ -514,7 +572,8 @@ export async function saveXapiStatements(
   const actorId = await hashToken(context.actor.id);
   const parsed = batch.map((value) => {
     if (statementId) {
-      const record = z.record(z.string(), z.unknown()).parse(value);
+      const record = unknownRecordSchema.parse(value);
+
       if (record.id && record.id !== statementId)
         fail("El UUID de la URL y del Statement no coinciden.");
       value = { ...record, id: statementId };

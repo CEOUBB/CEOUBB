@@ -2,7 +2,9 @@ const { FieldValue, Timestamp } = require("firebase-admin/firestore");
 
 const RETENTION_DAYS = 30;
 const DUE_LIMIT = 200;
-const SECTION_ITEMS_LIMIT = 300;
+const TX_ITEM_BATCH_LIMIT = 200;
+const MAX_SECTION_BATCHES = 50;
+const CONCURRENCY = 10;
 const CONTENT_COLLECTIONS = ["posts", "hiddenItems", "trash"];
 
 function attachmentPaths(data) {
@@ -17,8 +19,25 @@ function attachmentPaths(data) {
   return [...paths];
 }
 
+// Implements: REQ-PAGE-06
+function isCourseMaterialPath(courseId, storagePath) {
+  if (typeof courseId !== "string" || !courseId || typeof storagePath !== "string") return false;
+  if (!storagePath.startsWith(`courses/${courseId}/`)) return false;
+  if (storagePath.startsWith(`courses/${courseId}/submissions/`)) return false;
+  const segments = storagePath.split("/");
+  if (segments.length !== 4) return false;
+  if (segments[0] !== "courses" || segments[1] !== courseId) return false;
+  if (segments[2] === "submissions") return false;
+  return segments.every(
+    (segment) => Boolean(segment) && segment !== "." && segment !== ".." && !segment.includes("\\")
+  );
+}
+
 function isDue(value, now) {
-  return value instanceof Timestamp && value.toMillis() <= now.toMillis();
+  const isTimestamp =
+    value instanceof Timestamp ||
+    (value !== null && typeof value === "object" && typeof value.toMillis === "function");
+  return isTimestamp && value.toMillis() <= now.toMillis();
 }
 
 function published() {
@@ -30,6 +49,30 @@ function published() {
   };
 }
 
+async function runBounded(items, limit, worker) {
+  let cursor = 0;
+  async function next() {
+    while (cursor < items.length) {
+      const index = cursor;
+      cursor += 1;
+      await worker(items[index], index);
+    }
+  }
+  const slots = Math.min(limit, items.length);
+  await Promise.all(Array.from({ length: slots }, () => next()));
+}
+
+async function sectionIsOpen(db, courseId, transaction) {
+  const sectionRef = db.collection("academicSections").doc(courseId);
+  const section = await (transaction ? transaction.get(sectionRef) : sectionRef.get());
+  if (!section.exists) return false;
+  const periodId = section.get("periodoId");
+  if (typeof periodId !== "string" || !periodId) return false;
+  const periodRef = db.collection("academicPeriods").doc(periodId);
+  const period = await (transaction ? transaction.get(periodRef) : periodRef.get());
+  return period.exists && period.get("status") === "abierto";
+}
+
 // Implements: REQ-PAGE-05
 async function publishDueSections(db, now) {
   const due = await db
@@ -37,30 +80,64 @@ async function publishDueSections(db, now) {
     .where("publishAt", "<=", now)
     .limit(DUE_LIMIT)
     .get();
-  for (const section of due.docs) {
+  let publishedCount = 0;
+  await runBounded(due.docs, CONCURRENCY, async (section) => {
     const course = section.ref.parent.parent;
-    const members = await course
-      .collection("hiddenItems")
-      .where("sectionId", "==", section.id)
-      .limit(SECTION_ITEMS_LIMIT)
-      .get();
-    await db.runTransaction(async (transaction) => {
-      const fresh = await transaction.get(section.ref);
-      const items = await Promise.all(members.docs.map((member) => transaction.get(member.ref)));
-      if (!fresh.exists || !isDue(fresh.get("publishAt"), now)) return;
-      for (const item of items) {
-        if (!item.exists || item.get("hidden") === true) continue;
-        transaction.set(course.collection("posts").doc(item.id), {
-          ...item.data(),
-          ...published(),
-          notifyStudents: false,
+    if (!course) return;
+    try {
+      let cursor = null;
+      let sectionPublished = false;
+      for (let batch = 0; batch < MAX_SECTION_BATCHES; batch += 1) {
+        let query = course
+          .collection("hiddenItems")
+          .where("sectionId", "==", section.id)
+          .limit(TX_ITEM_BATCH_LIMIT);
+        if (cursor && typeof query.startAfter === "function") {
+          query = query.startAfter(cursor);
+        }
+        const members = await query.get();
+        const count = typeof members.size === "number" ? members.size : members.docs.length;
+        const isFinal = count < TX_ITEM_BATCH_LIMIT;
+        const outcome = await db.runTransaction(async (transaction) => {
+          if (!(await sectionIsOpen(db, course.id, transaction))) return "stop";
+          const fresh = await transaction.get(section.ref);
+          if (!fresh.exists || !isDue(fresh.get("publishAt"), now)) return "stop";
+          const items =
+            members.docs.length > 0
+              ? await transaction.getAll(...members.docs.map((member) => member.ref))
+              : [];
+          for (const item of items) {
+            if (!item.exists || item.get("hidden") === true) continue;
+            transaction.set(course.collection("posts").doc(item.id), {
+              ...item.data(),
+              ...published(),
+              notifyStudents: false,
+            });
+            transaction.delete(item.ref);
+          }
+          if (isFinal) {
+            transaction.update(section.ref, published());
+            return "done";
+          }
+          return "continue";
         });
-        transaction.delete(item.ref);
+        if (outcome === "done") {
+          sectionPublished = true;
+          break;
+        }
+        if (outcome === "stop") break;
+        cursor = members.docs[members.docs.length - 1] ?? null;
+        if (!cursor) break;
       }
-      transaction.update(section.ref, published());
-    });
-  }
-  return due.size;
+      if (sectionPublished) publishedCount += 1;
+    } catch (cause) {
+      console.error(
+        `[course-page-schedule] Error publicando sección ${section.id} en ${course.id}:`,
+        cause
+      );
+    }
+  });
+  return publishedCount;
 }
 
 // Implements: REQ-PAGE-05
@@ -70,28 +147,40 @@ async function publishDueItems(db, now) {
     .where("publishAt", "<=", now)
     .limit(DUE_LIMIT)
     .get();
-  for (const candidate of due.docs) {
+  let publishedCount = 0;
+  await runBounded(due.docs, CONCURRENCY, async (candidate) => {
     const course = candidate.ref.parent.parent;
-    await db.runTransaction(async (transaction) => {
-      const item = await transaction.get(candidate.ref);
-      if (!item.exists || !isDue(item.get("publishAt"), now)) return;
-      const sectionId = typeof item.get("sectionId") === "string" ? item.get("sectionId") : "";
-      const section = sectionId
-        ? await transaction.get(course.collection("pageSections").doc(sectionId))
-        : null;
-      if (section?.exists && section.get("hidden") === true) {
-        transaction.update(item.ref, published());
-        return;
-      }
-      transaction.set(course.collection("posts").doc(item.id), {
-        ...item.data(),
-        ...published(),
-        notifyStudents: false,
+    if (!course) return;
+    try {
+      const didPublish = await db.runTransaction(async (transaction) => {
+        if (!(await sectionIsOpen(db, course.id, transaction))) return false;
+        const item = await transaction.get(candidate.ref);
+        if (!item.exists || !isDue(item.get("publishAt"), now)) return false;
+        const sectionId = typeof item.get("sectionId") === "string" ? item.get("sectionId") : "";
+        const section = sectionId
+          ? await transaction.get(course.collection("pageSections").doc(sectionId))
+          : null;
+        if (section?.exists && section.get("hidden") === true) {
+          transaction.update(item.ref, published());
+          return true;
+        }
+        transaction.set(course.collection("posts").doc(item.id), {
+          ...item.data(),
+          ...published(),
+          notifyStudents: false,
+        });
+        transaction.delete(item.ref);
+        return true;
       });
-      transaction.delete(item.ref);
-    });
-  }
-  return due.size;
+      if (didPublish) publishedCount += 1;
+    } catch (cause) {
+      console.error(
+        `[course-page-schedule] Error publicando elemento ${candidate.id} en ${course.id}:`,
+        cause
+      );
+    }
+  });
+  return publishedCount;
 }
 
 async function referenced(course, path) {
@@ -115,20 +204,30 @@ async function purgeExpiredTrash(db, bucket, now) {
   const writer = db.bulkWriter();
   for (const entry of expired.docs) {
     const course = entry.ref.parent.parent;
+    if (!course) continue;
     const files = filesByCourse.get(course.path) ?? { course, paths: new Set() };
     for (const path of attachmentPaths(entry.data())) {
-      if (path.startsWith(`courses/${course.id}/`)) files.paths.add(path);
+      if (path.startsWith(`courses/${course.id}/`) && isCourseMaterialPath(course.id, path)) {
+        files.paths.add(path);
+      }
     }
     filesByCourse.set(course.path, files);
     writer.delete(entry.ref);
   }
   await writer.close();
-  for (const { course, paths } of filesByCourse.values()) {
+  await runBounded([...filesByCourse.values()], CONCURRENCY, async ({ course, paths }) => {
     for (const path of paths) {
-      if (await referenced(course, path)) continue;
-      await bucket.file(path).delete({ ignoreNotFound: true });
+      try {
+        if (await referenced(course, path)) continue;
+        await bucket.file(path).delete({ ignoreNotFound: true });
+      } catch (cause) {
+        console.error(
+          `[course-page-schedule] Error eliminando archivo expirado ${path} en ${course.id}:`,
+          cause
+        );
+      }
     }
-  }
+  });
   return expired.size;
 }
 
@@ -140,4 +239,11 @@ async function runCoursePageSchedule(db, bucket, now = Timestamp.now()) {
   return { sections, items, purged };
 }
 
-module.exports = { attachmentPaths, runCoursePageSchedule, RETENTION_DAYS };
+module.exports = {
+  attachmentPaths,
+  isCourseMaterialPath,
+  runCoursePageSchedule,
+  sectionIsOpen,
+  RETENTION_DAYS,
+  TX_ITEM_BATCH_LIMIT,
+};

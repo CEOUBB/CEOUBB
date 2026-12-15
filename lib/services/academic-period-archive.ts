@@ -3,12 +3,15 @@ import { getDb } from "../../db/index.ts";
 import { periodos, secciones } from "../../db/schema.ts";
 import { boundedLimit, MAX_PAGE_SIZE, type Page } from "./academic-catalog.ts";
 import {
+  chunkWrites,
   isValidPathSegment,
   projectAcademicPeriodToFirestore,
   projectAcademicSectionsToFirestore,
   type AcademicSectionProjection,
   type PeriodStatus,
 } from "./enrollment-projection.ts";
+
+const PROJECTION_CONCURRENCY = 5;
 
 export type AcademicPeriodSummary = {
   id: string;
@@ -104,6 +107,24 @@ async function loadPeriodAccess(periodId: string) {
   return { period, sections };
 }
 
+async function runWithBoundedConcurrency<T>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T) => Promise<unknown>
+) {
+  let cursor = 0;
+
+  const runWorker = async () => {
+    while (cursor < items.length) {
+      const index = cursor;
+      cursor += 1;
+      await worker(items[index]);
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, () => runWorker()));
+}
+
 async function projectPeriodAccess(
   periodId: string,
   sections: AcademicSectionProjection[],
@@ -111,7 +132,14 @@ async function projectPeriodAccess(
   failureMessage: string
 ) {
   try {
-    await projectAcademicSectionsToFirestore(sections);
+    const sectionBatches = chunkWrites(sections);
+
+    if (sectionBatches.length > 0) {
+      await runWithBoundedConcurrency(sectionBatches, PROJECTION_CONCURRENCY, (batch) =>
+        projectAcademicSectionsToFirestore(batch)
+      );
+    }
+
     await projectAcademicPeriodToFirestore({ periodoId: periodId, status });
   } catch {
     throw new PeriodArchiveError(failureMessage, "projection_failed");

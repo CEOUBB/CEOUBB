@@ -2,6 +2,186 @@
 
 Moved out of `PLAN.md` on 2026-08-12 so the live plan stays small. Nothing here is active work. Verbatim as written; read only when you need the history of a decision.
 
+## Handoff: Security remediation, 2026-10-03
+
+- Scope and per-finding evidence: [security remediation report](docs/security/remediation-2026-10-03.md).
+- Close portal and Firebase identities on logout; retire native push registration before identity teardown. Restrict personal namespaces, direct submission modality and shared downloads to the institutional, enrollment and exact receipt policies.
+- Deny archived communication and teacher management writes. Read academic period state inside callable write transactions and reuse the guarded ADECCA commit. Bound ZIP decompression output and preserve the existing OpenNext patch while updating affected dependencies.
+- Local verification passed: 627 unit tests, 25 HTML/HTTP integration tests, 35 invariants, 72 protected file hashes, 31 specification validations, 50 QA harness/regression checks and 18 emulator rule tests. Lint retains 2 existing warnings in unchanged files.
+- Production QA passed the complete 172-case desktop catalog and 23-case API matrix. Final production authentication/API verification passed 45 checks across the Chromium viewport projects, critical Firefox/WebKit authentication and API contracts. This does not establish the full product catalog in every browser.
+- Release review follow-up configured GitHub environment restrictions and required production approval. The duplicate repository-level Firebase service account secret was removed after confirming successful production deployment with the existing `Production` secret. The animation PR was merged and its staging, Firebase production and Cloudflare deployment succeeded. This security PR is still open, and its changed rules and Functions have not been deployed.
+- The dedicated preview token is stored in `Preview` and restricted to the existing preview Worker. The first real deployment uploaded code but failed on an account subdomain lookup. Preview configuration now publishes through the existing staging custom domain without account subdomain or zone route management; revision `0dc2a2f278659f755253e85b55163a297d0bbe7d` passed CI and deployed successfully to `staging.ceoubb.com`. Its four browser QA shards and production API matrix passed with no missing coverage. Live anonymous and invalid-session HTTP checks confirmed private response cache rejection; authenticated identity isolation remains unverified. The user saved a new Cloudflare deployment token in `Production`; its dashboard policy grants account Workers Editor and ceoubb.com Zone Read/Workers Routes Write. The original Android keystore was found outside the checkout; its passwords were not recovered locally. A temporary trusted workflow validated the existing release certificate and private key, sealed the original signing values to GitHub Production's public key, and transferred them through the environment secret API. Protected-environment verification then validated the stored private key against the published APK and authenticated Cloudflare production service/subdomain reads without publishing changes. The temporary workflow has been removed.
+- External completion: remove superseded repository credentials immediately after the protected release workflow is integrated, and verify this PR's deployed rules/Functions plus real providers and native behavior. The root registry retains the locally mitigated `braces` advisory; Functions audit reports none.
+
+## Handoff: Loading performance implementation, 2026-09-29
+
+- Scope and measured evidence: [loading performance report](docs/performance/loading-performance-2026-09-29.md), OpenSpec `improve-loading-performance`.
+- Public access is static; validated private bootstrap runs under `/campus`. Personalized HTML, RSC and authentication responses must remain outside shared and offline caches.
+- Shared profile contracts, selective import tools, campus styles and local Sharp branding variants reduce public startup work. The compact Firestore activity reader remains disabled outside disposable QA until rules, trigger, bounded backfill and fresh parity verification are deployed and verified.
+- React Compiler and SQL placement changes remain conditional on measured interaction/provider evidence. No production deployment or migration was performed.
+- Verification: production build, protected unit contracts, invariants and affected E2E passed. The frozen complete production QA report records 778/783 passing; its conversation fixture was strengthened and all 29 followup browser/API cases passed. Initial Linux development QA passed 170/172 cases plus 23 production API cases; the live-class initial-state fixture was strengthened and all 37 followup browser/API cases passed. The explicitly authorized saved-text contrast correction passed all 77 production quiz-area browser/API cases with no missing checkpoints (`20260930T142234018Z-616278d8`), resolving the four historical contrast failures. Shared live-editor fixture readiness now covers all branches; its production followup passed 37/37 browser/API cases (`20260930T145153945Z-d99b5928`).
+- Matched local Lighthouse: public home LCP 6962.465 to 3428.465 ms at simulated slow 4G; 33332.457 to 14232.634 ms at simulated slow 3G. These are laboratory results; private provider latency, field INP and Chilean carrier/device behavior remain unverified.
+- Delivery: [PR #263](https://github.com/CEOUBB/CEOUBB/pull/263) is published and attached. Linux OpenNext packaging and actual preview anonymous/empty-cookie HTML/RSC cache checks passed; measured preview home LCP is 3594.410 ms for simulated slow 4G and 13681.166 ms for slow 3G. The saved-text scope blocker is resolved locally; repeat Linux CI on the corrected commit before merging. Dedicated institutional staging identities, authenticated Worker separation and real provider delivery remain external prerequisites.
+
+## Handoff: TypeScript 7.0.2 and Bun 1.4.2 Hybrid Runtime Migration, 2026-09-30
+
+- **Capability:** `toolchain/ts7-bun-hybrid` establishing a high-performance local runtime using Bun 1.4.2 and native TypeScript 7.0.2 compiler while isolating typescript-eslint AST dependencies and preserving Node.js 22 for universal CI runners, Cloudflare Workers builds, Firebase emulators, and test runners.
+- **Architectural Implementation:**
+  1. _Native Compiler Performance:_ Upgraded root devDependency `typescript` to `7.0.2`. Whole-project typechecking via native Go `tsc` drops to under 300ms, powering `pnpm run typecheck`, `pnpm run verify:fast`, and Next.js builds.
+  2. _Package Extensions AST Isolation:_ Configured `pnpm.packageExtensions` to inject `typescript@6.0.3` exclusively into `@typescript-eslint/typescript-estree`, `@typescript-eslint/parser`, `@typescript-eslint/eslint-plugin`, and associated utilities. This resolves the AST parser incompatibility with the Go native TypeScript 7 binary, allowing `pnpm run lint` to execute cleanly with zero errors.
+  3. _Universal CI/Build Portability & Bun Local Acceleration:_ Configured universal scripts in `package.json` utilizing Node.js 22 for standard CI environments (GitHub Actions, Cloudflare Workers OpenNext builds, and Android CI) while providing high-speed Bun alternatives (`dev:bun`, `build:bun`, `verify:invariants:bun`, `qa:check:bun`) and direct Bun script execution for local developer workflows.
+  4. _Preserved Node.js 22 Boundary:_ Retained `node` (>= 22.13.0) for universal CI pipelines, Cloudflare Workers packaging via `@opennextjs/cloudflare`, Firebase Functions syntax validation (`check:functions`), and Firebase emulator test execution (`check:rules`).
+  5. _Governance and Documentation:_ Synchronized `AGENTS.md` (Rule 5 and Section 8.1), `README.md`, `CONTRIBUTING.md`, and `package.json` scripts.
+- **Verification:**
+  - `verify:fast`: Native `tsc` + unit tests + SHA-256 test lock validation passed with exit code 0.
+  - `verify:invariants`: Security access policy, Chilean grade arithmetic, and academic data models executed in under 500ms.
+  - `qa:check`: Reconciled to run cleanly with exit code 0 under standard Node strip-types or Bun.
+  - `lint`: Full ESLint pass completed cleanly with zero warnings and zero errors.
+  - Strict preservation of all test assertions and SHA-256 test hashes with zero weakening.
+
+## Handoff: On-demand Agent QA pipeline (OpenSpec agent-qa-pipeline), 2026-09-22
+
+- **Capability:** `operations/agent-qa` providing reproducible web verification, synthetic institutional accounts, isolated Firebase emulators, and report generation via `pnpm qa`.
+- **Implementation:**
+  1. _Runtime & Emulators:_ Guarded loopback emulator connectivity in `lib/firebase-client.ts`, `lib/firebase-config.ts`, `lib/firebase/sdk.ts`, `lib/firebase-endpoints.ts`, and `lib/qa-runtime.ts` ensuring zero mutation of production or staging.
+  2. _CLI & Launcher:_ `pnpm qa` supporting `--area`, `--scenario`, `--explore`, `--all`, `--screenshots`, and `--staging` (`scripts/qa.mjs`, `scripts/qa/`).
+  3. _Scenarios & Visual Matrix:_ Complete semantic state inventory, Chromium (320/390/768/1440px), Firefox, WebKit, and accessibility assertions (`qa/` catalog, fixtures, browser scenarios, contracts).
+  4. _CI & Governance:_ PR and nightly workflow `.github/workflows/agent-qa.yml`, documentation `docs/testing/agent-qa.md`, and AGENTS.md §8.3 protocol update.
+- **Verification:** `typecheck`, `verify:invariants` (35/35), `qa:check` (16/16), `test:unit` (627/627), `lint` (0 errors), `format:check` (clean Prettier), and `openspec validate agent-qa-pipeline --strict`.
+
+## Handoff: refinamiento visual y comentarios de PR #183, 2026-09-10
+
+- Corrección posterior del selector Semana/Mes: columnas iguales dimensionadas por la etiqueta más larga, con 8 px de espacio interior. La comprobación de ancho reproduce el defecto anterior (61,48 px disponibles frente a 73,41 px necesarios) y verifica que ambas etiquetas caben completas.
+- Cabecera con altura uniforme de 44 px, texto de 13 px y radios de 8 px. Selector táctil condicionado a `any-pointer: coarse`, incluidos equipos híbridos.
+- Bloques con borde uniforme de 1 px y superficie tonal, sin franja lateral, sombras ni pulso. La línea de hora actual queda bajo los bloques para no cruzar su texto.
+- Mes móvil con contador explícito de actividades y agenda completa a todo el ancho debajo de la semana seleccionada. Cambia de posición al elegir otra fecha; títulos y ramos se ajustan en varias líneas, también a 320 px.
+- PR Review Agent: `date: input.date` ya se persiste; confirmado además con una aserción de cambio de columna tras editar fecha. React Doctor: se reutiliza el Map de referencias; permanece sólo el aviso de tamaño de CalendarView, sin supresiones.
+- Cobertura ampliada a ocho recorridos de calendario con medidas reales de controles, ratón/tacto, estados de bloques compactos y posición de la agenda móvil. Se corrige el SDK sintético para admitir la sobrecarga de `doc` con ruta completa usada al completar eventos. Tests sellados originales intactos.
+
+## Handoff: CEO-72, calendario mensual y planificación semanal, 2026-09-10
+
+- **Entrega:** selector Mes/Semana, cuadrícula mensual completa con evaluaciones y entregas, agenda del día y navegación por teclado. Clases y estudio con repetición semanal hasta una fecha (máximo 26 semanas), guardadas en un batch; cada sesión se edita de forma independiente.
+- **Interacción:** selección de intervalos de 15 minutos y movimiento con Pointer Events, ratón, lápiz o tacto. Modo táctil explícito para preservar el scroll; Escape cancela; formulario alternativo para cambiar fecha/hora con teclado.
+- **Datos:** esquema privado existente `users/{uid}/calendar_events`, sin migración ni cambio de reglas. Listeners con páginas de 200 documentos y cursor fecha/id, limpieza de suscripciones al navegar y mensajes de carga/error.
+- **Verificación:** build de producción, 610 pruebas unitarias, 25 pruebas de HTML y seis recorridos Playwright con componentes y adaptador reales (SDK sintético). Doce pruebas de reglas aprobadas mediante Firebase CLI instalada; el wrapper `check:rules` falló al preparar `pnpm dlx` por scripts de instalación bloqueados. React Doctor: 89/100, un aviso de tamaño de CalendarView; sin supresiones. Integridad de tests anteriores preservada; se añade únicamente el sello de la nueva suite.
+- **Diseño:** impeccable y deliberate, revisión independiente **ship**; decisiones y límites en `docs/design/ceo-72-calendario.md`. No se escribieron datos remotos ni se desplegaron reglas; la prueba de transporte no acredita dispositivos físicos sincronizados.
+
+## Handoff: erradicación total de integraciones, bots, scripts y crons de Discord, 2026-09-09
+
+- **Motivación y contexto institucional:** Preparación del código fuente para presentación oficial ante funcionarios y técnicos de la Universidad del Bío-Bío. Las integraciones y bots de Discord se concibieron exclusivamente para acelerar el desarrollo iterativo temprano entre mantenedores y no forman parte del producto ni de los canales institucionales.
+- **Alcance entregado:**
+  1. _Endpoints y Crons:_ Eliminación de `app/api/discord/` (`interactions/route.ts`), `app/api/cron/standup/` (`route.ts`), y webhooks entrantes de reenvío `app/api/webhooks/` (`github/route.ts`, `linear/route.ts`). Preservación íntegra del cron de purga legal `app/api/cron/audit-retention/route.ts` (Ley 21.719) y sus disparos programados en Cloudflare y Vercel (`vercel.json`).
+  2. _Librerías y Servicios:_ Eliminación completa de `lib/discord/` (6 módulos), `lib/github-signature.ts` y `lib/linear-signature.ts`. Desacople de variables `STANDUP_GEMINI_API_KEY` en `lib/services/gemini.ts` y `.env.example`.
+  3. _Scripts y Reglas:_ Eliminación de 7 scripts de bots y puentes locales en `scripts/` (`daily-standup-bot.js`, `discord-*-bridge.js`, `register-discord-commands.js`, etc.) y de la regla `.agents/rules/discord_notifications.md`.
+  4. _Dependencias y Paquetes:_ Retiro de `discord.js` en `package.json` y `pnpm-lock.yaml`; eliminación de los scripts `bot:*`.
+  5. _Pipelines CI/CD:_ Retiro de pasos de alerta a Discord en `.github/workflows/` (`android-ci.yml`, `ci.yml`, `deploy.yml`, `release-android.yml`) y enlaces en issue templates.
+  6. _Suites de Pruebas y Sellado:_ Retiro de pruebas unitarias obsoletas (`discord-interactions.test.ts`, `github-webhook.test.ts`, `linear-webhook.test.ts`), desacople de aserciones de Discord en `ci-workflows.test.ts`, `backend-remediation.test.ts`, `deep-security-remediation.test.ts`, `security-audit-081.test.ts` y `services.test.ts`. Regeneración del sellado criptográfico SHA-256 en `.agents/.test-hashes.json` (65 suites validadas).
+  7. _Especificaciones Formales:_ Actualización de `openspec/specs/integrations/spec.md` y `openspec/specs/operations/capacity-cost/spec.md`.
+- **Verificación:** `verify:fast` (583/583 pruebas unitarias, 65 sellos SHA-256, 31 especificaciones OpenSpec), `verify:invariants` (35/35), `format:check`, `typecheck`, `lint` y build limpios con código 0.
+
+## Handoff: corrección del calendario personal en Firestore y eliminación de advertencias web, 2026-09-09
+
+- **Alcance entregado:**
+  1. _Reglas de Firestore (`firebase/firestore.rules`):_ Desacople de la regla combinada `allow read, write:` en `match /users/{userId}/calendar_events/{eventId}` hacia cláusulas explícitas para `read`, `create`, `update` y `delete`. Sincronización del vocabulario de tipos (`kind`) en `validCalendarEventShape()` admitiendo los identificadores de cliente (`'study'`, `'personal'`, `'task'`) junto con los históricos en español (`'clase'`, `'estudio'`, etc.).
+  2. _Despliegue a Producción:_ Reglas publicadas exitosamente a Cloud Firestore (`centro-de-estudio-ubb`) resolviendo de inmediato el error `"Tu calendario personal todavía no está habilitado en el servidor"` para lectura y escritura.
+  3. _Pruebas de Reglas (`tests/firebase-rules.test.ts`):_ Incorporación de 4 suites de prueba (`CAL-01` a `CAL-04`) ejecutadas en el emulador con 100% de éxito (12/12 pruebas pasando), verificando lecturas, inserciones de tipos válidos, denegación ante tipos o campos no autorizados y aislamiento estricto entre usuarios.
+  4. _Cabecera Permissions-Policy (`next.config.ts`):_ Eliminación de la directiva obsoleta `interest-cohort=()` (FLoC retirado) que provocaba advertencias en navegadores Chromium.
+  5. _Precarga de Recursos de Marca (`app/portal-shell.tsx`):_ Eliminación de la prop `priority` en el logotipo del shell autenticado para evitar advertencias de precarga innecesaria en consolas DevTools. Preservación del renderizado estático síncrono en `app/page.tsx`.
+- **Verificación:** `verify:invariants` (35/35 pruebas), `format:check` (Prettier 100% limpio), `typecheck` (`tsc --noEmit` código de salida 0), `lint` (`eslint .` código de salida 0) y `check:rules` (12/12 en emulador Firebase).
+- **Límites:** Cero regresiones funcionales, cero debilitamiento de tests, estricta preservación de invariantes de aislamiento y compatibilidad con Next.js 16 (Turbopack).
+
+## Handoff: refinamiento visual de PR 178, 2026-09-09
+
+- Revisión posterior solicitada: se corrigió el rechazo real de notas enteras 1–7 en el parser compartido; cambio de expectativa del test y sello autorizado expresamente. Los avisos de React Doctor y la sugerencia del callback ref no justifican cambios funcionales; análisis en `docs/design/pr178-refinement.md`.
+- Validación posterior: build, 617 pruebas unitarias y 25 de integración aprobados. El chequeo rápido se ejecuta después del build, porque el test de bundle lee los manifiestos de `.next`.
+
+- Alcance: únicamente los estados y confirmaciones añadidos por la PR 178. Se conserva la estructura del aula, calendario, navegación y entrada chilena de notas.
+- Cambios: comprobante sin chip truncado ni verificación duplicada; objetivo de simulación sin promesa celebratoria; guardado con texto accesible y sin halos; confirmaciones con consecuencias y acciones separadas, sin dos botones Cancelar ni Guardar durante la eliminación del bloque.
+- Evidencia: `docs/design/pr178-refinement.md`; prueba de componentes reales con datos sintéticos en `e2e/pr178-refinement.spec.ts` a 1440 y 390 px. Transporte de prueba aislado; sin verificación de persistencia remota.
+- Verificado: typecheck y lint; verify:fast (616 pruebas, 69 sellos y 31 specs); 35 invariantes. React Doctor: 84/100 al comparar la rama completa con main, con advertencias preexistentes; ninguna configuración de análisis modificada.
+- Cierre: `pnpm test` aprobado con entorno estándar (build, 616 unitarias y 25 integraciones); dos recorridos Playwright aprobados; formato verificado. Cambios locales en `codex/pulir-ux-academica`, basada en la cabecera de PR 178.
+
+## Handoff: Endurecimiento de Seguridad de la API (CEOUBB), 2026-09-09
+
+- **Alcance entregado:** Auditoría exhaustiva de seguridad sobre todas las rutas de `app/api` e implementación de defensas en profundidad (excluyendo Discord por eliminación paralela).
+  1. _Autenticación & Timing Attacks:_ Comparación en tiempo constante con `crypto.timingSafeEqual` y hash SHA-256 en `lib/auth-dev.ts` (`isDevOrPreviewAuthAllowed`).
+  2. _Validación de Origen (CSRF):_ Comprobación estricta de `origin` contra `new URL(request.url).origin` en `/api/auth/dev-login` y en subida/borrado de avatar en `/api/profile/photo`.
+  3. _Prevención de DoS por Payload:_ Restricción de `Content-Length` y límite en lectura de texto crudo previo a deserialización JSON en `/api/auth/firebase` (16 KB), `/api/admin/users` (16 KB), `/api/teacher/courses` (64 KB) y `/api/profile/photo` (2 MB + sobrecarga multipart).
+  4. _Privacidad y Control de Caché:_ Cabeceras `Cache-Control: private, no-store, max-age=0` y `Vary: Cookie` en respuestas de datos de usuarios (`/api/admin/users`), períodos (`/api/admin/periods`), cursos del estudiante (`/api/courses/me`) y cursos docentes (`/api/teacher/courses`).
+  5. _Saneamiento de IPs de Proxy:_ Validación sintáctica y filtrado de caracteres maliciosos mediante regex en `direccionDeSolicitud()` de `lib/services/support-requests.ts`.
+- **Límites:** Componentes de Discord omitidos según requerimiento explícito del usuario. Preservadas todas las aserciones de tests existentes sin debilitamiento ni modificación de sellos SHA-256.
+- **Verificación:**
+  - `pnpm run format` y `pnpm run format:check` (100% Prettier compliant).
+  - `pnpm run verify:fast` (código 0, 609 tests unitarios, 68 sellos SHA-256, 31 especificaciones OpenSpec).
+  - `pnpm run verify:invariants` (código 0, 35 tests de acceso y modelo académico).
+  - `pnpm run lint` (código 0, cero advertencias, cero errores ESLint).
+
+- React Doctor: los dos avisos de tamaño son recomendaciones de mantenibilidad; no se desactiva la regla ni se fragmentan componentes para mejorar la puntuación.
+- PR Review Agent: el padre de messagesEnd sí es message-history, fuera de la lista. Su diagnóstico del DOM es falso. La prueba de historial largo reveló un desfase distinto de 44px al aparecer el estado de envío en móvil; el efecto de scroll ahora depende también del feedback, con regresión en los cuatro anchos.
+
+## Handoff: Avisos y mensajes, "Lo pendiente primero", 2026-10-13
+
+- **Delivered:** full redesign of the communications screen and the header bell on desktop and phones. Unread band with one stacked sheet per section (divider tab, tone head, fan-out, mark as read), day-grouped history that lists only read items, Mensajes directory with search and "Por responder" for teachers, docked conversation column (full-screen layer on phones) with grouped turns, day separators, unread marker, optimistic sending, per-conversation drafts and Enter to send. Bell: desktop popover and draggable `vaul` sheet with "Sin leer" first.
+- **Scope:** UI only. No Firestore rule, function or data model change. Read receipts deliberately left out (they need thread-level markers and expose teachers' reading activity). `deriveNotifications` gained an optional limit plus `kind` and `dueDate`; new pure helpers `stampLabel`, `dayLabel`, `groupMessages`, `firstUnreadMessageId` and `awaitsTeamReply`, and the shared `lib/hooks/use-clock.ts`.
+- **Verification:** `pnpm test` (production build), `verify:fast` (657 tests, 75 sealed files including the new `tests/communications-thread.test.ts`, 32 specs), `verify:invariants`, lint, TypeScript and Prettier. Agent QA: communications area at 320/390/768/1440 in Chromium, `communications.reply` and `communications.messages` in Firefox and WebKit, `shell.notifications` at 320/768/1440 and its loading state.
+- **Known and separate:** `shell.palette`, `shell.palette-empty` and `shell.motion` fail at 320px on `main` too (palette overlay leaves the bottom navigation 0.4px exposed). `api.performance.isolation` needs `--production`. Evidence and captures: `docs/design/communications-review.md`; visual system recorded in `DESIGN.md` ("Avisos y mensajes").
+
+## Handoff: rediseño de Avisos y mensajes, 2026-09-09
+
+- **Entrega:** bandeja institucional con riel, búsqueda de conversaciones, avisos en filas, fechas, estados vacíos y redactor móvil visible. Pestañas con teclado y orientación ARIA responsive; scroll limitado al historial.
+- **Integración:** incorporado `main` #169; preservadas sus mejoras de carga y adaptado únicamente el skeleton de comunicaciones al nuevo contenedor.
+- **Verificación:** `pnpm test` (build y 624 pruebas), lint y seis recorridos Playwright aprobados. Invariantes 35/35; verify:fast 606 pruebas, 67 sellos y 31 specs, con repetición final por hook de push.
+- **Evidencia y límites:** `docs/design/communications-review.md`. Conversaciones de prueba con transporte sintético; sin cambios de backend ni datos reales. Revisión visual independiente con un ajuste ARIA corregido y probado; su veredicto final no pudo ejecutarse por cuota del subagente.
+
+## Handoff: modernización de componentes UI con registros oficiales (beUI, ReUI, coss.com, beautifului, transitions.dev), 2026-09-08
+
+- **Alcance entregado:** Integración directa de 8 componentes desde fuentes y registros oficiales (`beui.dev`, `reui.io`, Cal.com/`coss.com/ui`, `transitions.dev` y `beautifului.dev`), adaptados a la gobernanza de diseño OKLCH de `DESIGN.md` e iconografía exclusiva `@phosphor-icons/react`.
+  1. _Pestañas del Aula:_ `MorphingTabs` de beUI con indicador deslizante y resortes amortiguados en `ClassroomView.tsx`.
+  2. _Paleta de Comandos (Ctrl+K):_ `CommandPalette` de beUI con cursor reactivo determinista, filtro difuso y navegación de teclado en `app/command-palette.tsx`.
+  3. _Acciones Masivas Flotantes:_ `ExpandableActionBar` de beUI para selección múltiple de participantes en `PeopleSection.tsx`.
+  4. _Zona de Entrega de Tareas:_ `FileUpload` de beUI con drag-and-drop, validación de 25 MB y progreso animado a Firebase Storage en `SubmissionSlot.tsx`.
+  5. _Pila de Notificaciones:_ `NotificationStack` de beUI/ReUI con agrupación cronológica (Hoy, Esta semana, Anteriores) y física de resorte en `app/notification-panel.tsx`.
+  6. _Visor de Auditoría y Rectificaciones:_ `DiffTable` de beautifului.dev en `GradeHistoryDialog.tsx` con deltas numéricos y estilo semántico.
+  7. _Cuadrícula de Horario:_ Scheduler Columns de Cal.com (`coss.com/ui`) con módulos académicos UBB (`ACADEMIC_SLOTS`) y badge de clase en vivo `LivePulse` en `PlannerGrid.tsx` y `PlannerBlock.tsx`.
+  8. _Micro-swaps de Botones:_ Transiciones instantáneas CSS $\le 120\text{ms}$ de transitions.dev en botones de copiado y guardado (`CourseRail.tsx` y `GradesSection.tsx`).
+- **Límites:** Cero regresión funcional en lógica académica, cero debilitamiento de tests, accesibilidad WCAG 2.2 y cumplimiento estricto con `DESIGN.md`.
+- **Verificación:** `verify:fast` (606 pruebas unitarias, 67 sellos SHA-256, 31 especificaciones OpenSpec), `verify:invariants` (35 pruebas), `format:check` y `typecheck` aprobados con código de salida 0.
+
+## Handoff: eliminación de biblioteca de estudio y desacople de KaTeX, 2026-09-08
+
+- **Alcance entregado:** Eliminación integral de la biblioteca estática (`public/biblioteca/` y `https://ceoubb.com/biblioteca/index.html`), desvinculación de accesos en UI (`portal-shell.tsx`, `portal-sheets.tsx`, `ResourcesView.tsx`, `PostsSection.tsx`), redirección 307 en `next.config.ts` (`/biblioteca/:path*` -> `/`), actualización del Service Worker (`public/sw.js` a `v9` eliminando precaché y rutas obsoletas), desacoplamiento de dependencias de KaTeX a `public/vendor/katex/` para fórmulas en aula virtual, actualización de categorías de FAQ (`recursos`), ajuste de documentos de gobernanza (`AGENTS.md`, `DESIGN.md`, `openspec/specs/mobile/spec.md`) y actualización de sellos de prueba SHA-256.
+- **Límites:** Cero regresión en renderizado LaTeX de publicaciones del aula. Cero debilitamiento de aserciones de pruebas.
+- **Verificación:** `verify:fast`, `verify:invariants`, `format:check`, `typecheck`, `lint` y suite de tests ejecutados con éxito.
+
+## Handoff: auditoría de seguridad 081, 2026-09-08
+
+- **Seguimiento PR #163:** corregidos tres avisos CodeQL en mocks de URL; cerrada fuga de blobs al abrir pautas, con limpieza propia para el visor persistente; revocación paralela acotada y cubierta por regresión. React Doctor local 100/100, con una excepción puntual explicada para el cleanup asíncrono; sin reglas globales desactivadas. PR Agent no propuso cambios. Tras la revisión pasan lint, TypeScript, build, 578 pruebas completas y 569 de `verify:fast`.
+- **Worktree y rama:** `C:/Users/Pipe/.codex/worktrees/1265/CEOUBB`, `codex/correcciones-auditoria-seguridad-081`, base `f9fc4e4`.
+- **Implementación:** revocación Firebase/Turso y Callables, cierre global informado, contrato e inmutabilidad de entregas, matrícula en lectura/borrado, importación Moodle restringida por período con control concurrente, descarga autenticada e invalidación de enlaces históricos, QTI acotado y cuota atómica de soporte. Endurecidos login, Turnstile, Discord y promoción CI; actualizados los lockfiles vulnerables.
+- **Evidencia y promoción:** [ejecución y límites de la auditoría](docs/security/auditoria-081-ejecucion.md). Las pruebas usan cuentas, archivos y proveedores sintéticos. No hubo despliegue ni modificaciones de producción. CORS/IAM efectivos, navegador nativo, permisos Discord y CSP con nonces siguen requiriendo validación específica.
+- **Contrato de tests:** se conservan assertions existentes; fixtures completos de entrega y timestamps actuales de firmas positivas. Nuevas regresiones en `tests/security-audit-081.test.ts`, matriz Firebase ampliada y prueba de login en navegador.
+- **Verificación:** build y suite completa 578/578; `verify:fast` con 568/568 pruebas, 65 sellos y 29 especificaciones; invariantes 35/35; emuladores 8/8; navegador 4/4; lint y sintaxis Functions aprobados. Auditorías de ambos lockfiles sin avisos. React Doctor 86/100, cinco advertencias de rendimiento revisadas y ningún bug diagnosticado pendiente.
+
+## Handoff: pulido del campus, 2026-09-04
+
+- **Ajuste solicitado:** restaurado únicamente el icono gris de calendario junto a «En tu agenda»; se mantiene un solo acceso contextual.
+
+- **Correcciones:** navegación lateral blanca con selección azul tenue; retiradas las franjas decorativas de cuestionarios; entrada al aula alineada y subrayada al pasar el cursor, sin movimiento de tarjeta; columnas del calendario con la misma reserva de scrollbar.
+- **Simplificación:** eliminada la promoción de biblioteca del dashboard y el botón superior de calendario. La agenda conserva un único acceso contextual, sin iconos repetidos. Login, Merriweather y `public/biblioteca/` preservados.
+- **Regresión reproducible:** `e2e/campus-polish.spec.ts` comprueba dashboard, hover, calendario y cuestionarios a 1918, 1440, 900 y 390 px contra la base local de demostración.
+- **Verificación del pulido:** cuatro recorridos de navegador aprobados; `verify:fast` completado con typecheck, 559 pruebas, 64 sellos y 29 especificaciones; lint sin errores. La revisión visual independiente pidió retirar el texto redundante «Controles en línea», ya eliminado y recapturado.
+
+## Handoff: rediseño del campus, 2026-09-04
+
+- **Alcance entregado:** portal autenticado y soporte, con navegación azul profundo, Merriweather conservada, cursos compactos, agenda contextual, estados vacíos honestos, accesos docentes móviles, categorías de recursos y entrada directa al formulario de contacto. Auditoría: `docs/design/campus-review.md`. Sistema construido: `DESIGN.md`.
+- **Límites:** login y `public/biblioteca/` preservados; sin dependencias nuevas, cambios de seguridad, cambios de datos de producción ni despliegue. CSS de rediseño aislado en `app/campus.css`, importado después de las capas existentes.
+- **Corrección funcional:** `nextEntry` no devuelve evaluaciones pasadas. Nueva prueba `tests/dashboard-agenda.test.ts`; se añadió exclusivamente su sello SHA-256, sin cambiar pruebas ni sellos anteriores.
+- **Verificación:** `verify:fast` pasó con 559 pruebas y 29 especificaciones; `verify:invariants` pasó con 35 pruebas. Compilación de producción completada. La suite completa pasó con 577 pruebas en ejecución secuencial. La ejecución paralela tuvo un fallo de salida del proceso de interop, aunque sus subpruebas pasaron; su ejecución aislada pasó con 10 pruebas. No se modificaron aserciones para resolverlo. React Doctor: 90/100, tres advertencias en los módulos de interoperabilidad no modificados.
+- **UX local:** recorridos en 1440 × 1000 y 390 × 844, búsqueda administrativa y acceso a gestión docente móvil. Se comprobaron controles cargados, teclado en mensajes, saltos de soporte y desbordamiento del documento. Capturas de desarrollo en `.impeccable/review/`. Revisión independiente de Impeccable: `ship` para las correcciones puntuadas de gestión docente y aula.
+- **Accesibilidad:** axe sin infracciones detectadas en siete pantallas y dos tamaños, con reglas WCAG A/AA hasta 2.2. Se añadió foco y nombre accesible a la región desplazable del calendario, con comprobación de teclado. El resultado corresponde a los estados probados, no a una certificación completa.
+- **Desarrollo:** servidor en `http://localhost:3000`, con `TURSO_DATABASE_URL=file:local.db` y `CEOUBB_ENVIRONMENT=preview`; ejecutar `pnpm dev --port 3000` con esas variables si se reinicia. Las cuentas de demostración pertenecen a la base local. Para pruebas de producción, quitar `CEOUBB_ENVIRONMENT=preview` del proceso de pruebas.
+- **Limitaciones:** las funciones de Firebase requieren sus servicios y credenciales; no se fabricaron conversaciones o resultados de producción. La automatización de Brave fue detenida por Computadora al no poder determinar con suficiente certeza la URL de la ventana. No se afirma una entrega visual verificada dentro de Brave.
+
 ## 2026-08-31: CEO-71 — arnés y evidencia de carga institucional P0.7
 
 ```text

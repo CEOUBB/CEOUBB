@@ -70,7 +70,7 @@ service firebase.storage {
     }
 
     function teachesSection(seccionId) {
-      return isOwner() || isTeacher() && isEnrolled(seccionId);
+      return isOwner() || isTeacher() && isEnrolled(seccionId) && (sectionRole(seccionId) == 'teacher' || sectionRole(seccionId) == 'coordinator');
     }
 
     // Implements: REQ-ASST-03, REQ-ASST-04, REQ-ASST-05

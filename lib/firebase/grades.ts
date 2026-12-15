@@ -81,6 +81,17 @@ export function watchGradebooks(
   const stops: (() => void)[] = [];
   const sections = watchableSections(enrolledSectionIds);
   const bySection = new Map<string, CourseGradebook>();
+  let emitQueued = false;
+  const emit = () => {
+    if (!active || emitQueued) return;
+    emitQueued = true;
+    queueMicrotask(() => {
+      emitQueued = false;
+
+      if (!active) return;
+      onChange([...bySection.values()]);
+    });
+  };
 
   if (sections.length === 0) {
     onChange([]);
@@ -101,11 +112,11 @@ export function watchGradebooks(
                 items: state.gradebook,
                 exemption: state.exemption,
               });
-              onChange([...bySection.values()]);
+              emit();
             },
             () => {
               if (isDevOrLocalEnvironment()) {
-                onChange([...bySection.values()]);
+                emit();
                 return;
               }
               onError("No se pudieron cargar las evaluaciones de los cursos.");

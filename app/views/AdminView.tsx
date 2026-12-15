@@ -250,11 +250,17 @@ export function AdminView() {
     [setPage]
   );
 
+  const previousSearchRef = useRef(searchQuery);
+
   useEffect(() => {
     let active = true;
+    const controller = new AbortController();
+    const searchChanged = previousSearchRef.current !== searchQuery;
+    previousSearchRef.current = searchQuery;
+    const delay = searchChanged ? 200 : 0;
     const timer = setTimeout(() => {
       setLoading(true);
-      loadAdminUsers(page, 50, searchQuery)
+      loadAdminUsers(page, 50, searchQuery, controller.signal)
         .then((result) => {
           if (active) {
             setAccounts(result.users);
@@ -263,7 +269,9 @@ export function AdminView() {
             setTotalPages(result.totalPages);
           }
         })
-        .catch(() => {
+        .catch((cause: unknown) => {
+          if (cause instanceof DOMException && cause.name === "AbortError") return;
+
           if (active) {
             setAccounts([]);
             setTotal(0);
@@ -274,11 +282,12 @@ export function AdminView() {
         .finally(() => {
           if (active) setLoading(false);
         });
-    }, 200);
+    }, delay);
 
     return () => {
       active = false;
       clearTimeout(timer);
+      controller.abort();
     };
   }, [page, searchQuery, setPage]);
 

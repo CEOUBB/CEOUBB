@@ -2,11 +2,16 @@
 name: Bundle Size Analysis
 
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "app/**"
+      - "components/**"
+      - "lib/**"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - "next.config.ts"
 
 permissions:
   contents: read

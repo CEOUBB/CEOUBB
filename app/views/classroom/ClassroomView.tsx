@@ -15,17 +15,29 @@ import { transitionView } from "../../../lib/view-transition";
 import { CoursePage, type ComposeSeed } from "./CoursePage";
 import { AnnouncementsPanel, AnnouncementsReader } from "./AnnouncementsPanel";
 import { CourseIndex, CourseMobileBar } from "./CourseNavigation";
-import { GradesSection } from "./GradesSection";
-import { PeopleSection } from "./PeopleSection";
 import { LiveClassBanner } from "./LiveClassSection";
 import { CourseRail } from "./CourseRail";
-import { QuizzesSection } from "./QuizzesSection";
 import { RichTextAssets } from "./RichText";
 import { useClassroomHandlers } from "./use-classroom-handlers";
 import type { SectionRole } from "../../../lib/section-roles";
 import { canReadGradeHistory } from "../../../lib/section-roles";
 import { ClassroomErrorBoundary } from "../../components/ClassroomErrorBoundary";
-import { InteropWorkspaceSkeleton } from "../ViewSkeletons";
+import { GradesSkeleton, InteropWorkspaceSkeleton, QuizListSkeleton } from "../ViewSkeletons";
+
+const GradesSection = dynamic(
+  () => import("./GradesSection").then((module) => module.GradesSection),
+  { ssr: false, loading: () => <GradesSkeleton /> }
+);
+
+const PeopleSection = dynamic(
+  () => import("./PeopleSection").then((module) => module.PeopleSection),
+  { ssr: false }
+);
+
+const QuizzesSection = dynamic(
+  () => import("./QuizzesSection").then((module) => module.QuizzesSection),
+  { ssr: false, loading: () => <QuizListSkeleton /> }
+);
 
 const MoodleImportDialog = dynamic(
   () => import("./MoodleImportDialog").then((module) => module.MoodleImportDialog),
@@ -262,7 +274,7 @@ export function ClassroomView({
       style={{ "--course-tone": course.tone } as React.CSSProperties}
     >
       <RichTextAssets />
-      <main className="classroom-main">
+      <div className="classroom-main">
         {course.readOnly && (
           <div className="classroom-archive-notice" role="status">
             <LockKey aria-hidden="true" size={19} weight="fill" />
@@ -302,15 +314,15 @@ export function ClassroomView({
             <ClassroomErrorBoundary fallbackTitle="No se pudo cargar la vista del curso" key={tab}>
               {tab === "home" && (
                 <>
-                  <LiveClassBanner liveClass={classroom.liveClass} />
-                  {!editingPage && (
-                    <CourseMobileBar
-                      announcements={page.announcements}
-                      onOpenAnnouncements={(focusId) => setReader({ focusId: focusId ?? "" })}
-                      sections={page.sections}
-                    />
-                  )}
                   <div className="classroom-columns" data-editing={editingPage}>
+                    <LiveClassBanner liveClass={classroom.liveClass} />
+                    {!editingPage && (
+                      <CourseMobileBar
+                        announcements={page.announcements}
+                        onOpenAnnouncements={(focusId) => setReader({ focusId: focusId ?? "" })}
+                        sections={page.sections}
+                      />
+                    )}
                     <CoursePage
                       canEdit={canManageContent}
                       classroom={classroom}
@@ -406,7 +418,7 @@ export function ClassroomView({
             </ClassroomErrorBoundary>
           </div>
         </Screen>
-      </main>
+      </div>
     </div>
   );
 }

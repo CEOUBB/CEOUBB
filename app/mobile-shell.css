@@ -44,7 +44,7 @@
     align-items: stretch;
     height: calc(var(--mobile-nav-height) + var(--safe-bottom));
     padding-bottom: var(--safe-bottom);
-    border-top: 1px solid var(--border-hairline);
+    box-shadow: 0 -4px 18px oklch(0.25 0.04 257 / 0.08);
     /* Superficie opaca: sin blur en móvil (REQ-CAP-09) el velo translúcido
        dejaría el rótulo activo ilegible sobre el feed que pasa por debajo. */
     background: var(--white);
@@ -74,21 +74,19 @@
     background: color-mix(in srgb, var(--color-primary) 6%, transparent);
   }
 
-  /* Indicador activo: la píldora detrás del icono que usa cualquier barra de
-     pestañas nativa. Una barrita de 2px arriba lee como pestaña web. */
   .mobile-nav-icon {
-    position: relative;
     display: grid;
     place-items: center;
-    width: 56px;
-    height: 30px;
-    border-radius: var(--radius-full);
-    transition: background var(--transition-fast);
+    height: 28px;
+    transition: transform var(--transition-fast);
+  }
+  html[data-input="pointer"] .mobile-nav-item[data-active="true"] .mobile-nav-icon {
+    transform: translateY(-2px);
+  }
+  .mobile-nav-item:focus-visible {
+    outline-offset: -3px;
   }
 
-  .mobile-nav-item[data-active="true"] .mobile-nav-icon {
-    background: var(--color-primary-wash);
-  }
   .mobile-nav-label {
     font-size: 11px;
     font-weight: 500;
@@ -417,23 +415,6 @@
     border-top: 1px solid var(--border-hairline);
     border-radius: 0;
     font-size: 15px;
-  }
-
-  /* Las tarjetas de ramo se comportan como filas de lista: un ancho, un ritmo.
-     La portada de color se queda en banda de identificación —a 96px de alto se
-     comía un tercio de la tarjeta sin decir nada. */
-  .course-grid {
-    gap: var(--space-sm);
-  }
-  .course-thumb {
-    aspect-ratio: auto;
-    min-height: 0;
-    height: 8px;
-    border-bottom: 0;
-    background: var(--course-tone);
-  }
-  .course-card h3 {
-    font-size: 19px;
   }
 
   /* Objetivos táctiles: nada accionable por debajo de 44px de alto. */

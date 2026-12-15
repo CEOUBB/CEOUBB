@@ -32,7 +32,7 @@ import {
   type FileKind,
 } from "../../../lib/course-page";
 import { formatBytes } from "../../../lib/portal-utils";
-import { safeLinkDestination } from "../../../lib/rich-text";
+import { safeLinkDestination } from "../../../lib/rich-text-validate";
 import { RichText } from "./RichText";
 
 export type OpenAttachment = (file: { name: string; storagePath: string }) => void;

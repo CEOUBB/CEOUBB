@@ -6,9 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChalkboardTeacher, GraduationCap } from "@phosphor-icons/react";
-import { parseAcademicSections } from "../lib/courses";
-import { rememberPhoto, type SessionState, type User } from "../lib/portal-utils";
-import { parseSectionMemberships } from "../lib/section-roles";
+import type { SessionState, User } from "../lib/portal-utils";
 import { useExternalLinks, useStatusBar } from "../lib/mobile-bridge";
 
 // Implements: REQ-BROWSER-01
@@ -44,22 +42,24 @@ function DevQuickAuthActions({
       </div>
       <div className="dev-auth-actions">
         <button
-          className="dev-auth-button dev-auth-button-student"
+          className="dev-auth-button"
+          aria-label="Entrar como estudiante"
           disabled={working}
           onClick={() => onDevAccess("student")}
           type="button"
         >
           <GraduationCap aria-hidden="true" size={18} weight="bold" />
-          <span>Entrar como estudiante</span>
+          <span>Estudiante</span>
         </button>
         <button
-          className="dev-auth-button dev-auth-button-teacher"
+          className="dev-auth-button"
+          aria-label="Entrar como docente"
           disabled={working}
           onClick={() => onDevAccess("teacher")}
           type="button"
         >
           <ChalkboardTeacher aria-hidden="true" size={18} weight="bold" />
-          <span>Entrar como docente</span>
+          <span>Docente</span>
         </button>
       </div>
     </div>
@@ -102,19 +102,35 @@ export function AccessScreen({
         throw new Error(errorMessage);
       }
       const data = await response.json();
-      if (data.photoUrl) rememberPhoto(data.user.email, data.photoUrl);
-      if (data.sections && onSignedInWithSession) {
-        onSignedInWithSession({
-          user: data.user,
-          sectionIds: Array.isArray(data.sectionIds)
-            ? data.sectionIds.filter((value: unknown): value is string => typeof value === "string")
-            : [],
-          memberships: parseSectionMemberships(data.memberships),
-          sections: Array.isArray(data.sections) ? parseAcademicSections(data.sections) : null,
-          archivedNextCursor:
-            typeof data.archivedNextCursor === "string" ? data.archivedNextCursor : null,
-        });
-      } else if (onSignedIn) {
+
+      if (data.photoUrl || (data.sections && onSignedInWithSession)) {
+        const [{ rememberPhoto }, { parseAcademicSections }, { parseSectionMemberships }] =
+          await Promise.all([
+            import("../lib/portal-utils"),
+            import("../lib/courses"),
+            import("../lib/section-roles"),
+          ]);
+
+        if (data.photoUrl) rememberPhoto(data.user.email, data.photoUrl);
+
+        if (data.sections && onSignedInWithSession) {
+          onSignedInWithSession({
+            user: data.user,
+            sectionIds: Array.isArray(data.sectionIds)
+              ? data.sectionIds.filter(
+                  (value: unknown): value is string => typeof value === "string"
+                )
+              : [],
+            memberships: parseSectionMemberships(data.memberships),
+            sections: Array.isArray(data.sections) ? parseAcademicSections(data.sections) : null,
+            archivedNextCursor:
+              typeof data.archivedNextCursor === "string" ? data.archivedNextCursor : null,
+          });
+          return;
+        }
+      }
+
+      if (onSignedIn) {
         onSignedIn(data.user);
       } else {
         startRefresh(() => router.refresh());
@@ -158,19 +174,35 @@ export function AccessScreen({
         throw new Error(errorMessage);
       }
       const data = await response.json();
-      if (data.photoUrl) rememberPhoto(data.user.email, data.photoUrl);
-      if (data.sections && onSignedInWithSession) {
-        onSignedInWithSession({
-          user: data.user,
-          sectionIds: Array.isArray(data.sectionIds)
-            ? data.sectionIds.filter((value: unknown): value is string => typeof value === "string")
-            : [],
-          memberships: parseSectionMemberships(data.memberships),
-          sections: Array.isArray(data.sections) ? parseAcademicSections(data.sections) : null,
-          archivedNextCursor:
-            typeof data.archivedNextCursor === "string" ? data.archivedNextCursor : null,
-        });
-      } else if (onSignedIn) {
+
+      if (data.photoUrl || (data.sections && onSignedInWithSession)) {
+        const [{ rememberPhoto }, { parseAcademicSections }, { parseSectionMemberships }] =
+          await Promise.all([
+            import("../lib/portal-utils"),
+            import("../lib/courses"),
+            import("../lib/section-roles"),
+          ]);
+
+        if (data.photoUrl) rememberPhoto(data.user.email, data.photoUrl);
+
+        if (data.sections && onSignedInWithSession) {
+          onSignedInWithSession({
+            user: data.user,
+            sectionIds: Array.isArray(data.sectionIds)
+              ? data.sectionIds.filter(
+                  (value: unknown): value is string => typeof value === "string"
+                )
+              : [],
+            memberships: parseSectionMemberships(data.memberships),
+            sections: Array.isArray(data.sections) ? parseAcademicSections(data.sections) : null,
+            archivedNextCursor:
+              typeof data.archivedNextCursor === "string" ? data.archivedNextCursor : null,
+          });
+          return;
+        }
+      }
+
+      if (onSignedIn) {
         onSignedIn(data.user);
       } else {
         startRefresh(() => router.refresh());
@@ -189,20 +221,10 @@ export function AccessScreen({
         Saltar al contenido principal
       </a>
       <section className="access-brand">
-        <div className="access-brand-lockup">
-          <Image
-            src="/brand/ubb-shield.webp"
-            unoptimized
-            alt="Escudo de la Universidad del Bío-Bío"
-            width={388}
-            height={594}
-            sizes="(max-width: 640px) 140px, (max-width: 1024px) 240px, 388px"
-            priority
-          />
-          <h1>
-            Centro de <strong>Estudio UBB</strong>
-          </h1>
-        </div>
+        <Image src="/brand/access/biobio.webp" alt="" fill unoptimized priority />
+        <h1>
+          Centro de <strong>Estudio UBB</strong>
+        </h1>
       </section>
       <section
         aria-labelledby="access-title"
@@ -212,8 +234,12 @@ export function AccessScreen({
       >
         <div className="access-panel-inner">
           <div className="login-card" id="inicio">
-            <span className="login-rule" aria-hidden="true" />
-            <h2 id="access-title">Ingresa con tu correo institucional</h2>
+            <h2 id="access-title">Ingresa a tu aula</h2>
+            <p className="institution-note">
+              Usa tu correo institucional.
+              <br />
+              <strong>@alumnos.ubiobio.cl</strong> o <strong>@ubiobio.cl</strong>.
+            </p>
             <button
               className="google-button"
               disabled={working}
@@ -235,6 +261,14 @@ export function AccessScreen({
               )}
               {working ? "Verificando cuenta…" : "Continuar con Google"}
             </button>
+            {error && (
+              <p className="form-error" role="alert">
+                {error}
+              </p>
+            )}
+            <Link className="access-help" prefetch={false} href="/faq#no-puedo-entrar">
+              ¿Problemas para ingresar?
+            </Link>
             <Suspense fallback={null}>
               <DevQuickAuthActions
                 isQuickAuthAvailable={isQuickAuthAvailable}
@@ -242,67 +276,59 @@ export function AccessScreen({
                 onDevAccess={devAccess}
               />
             </Suspense>
-            {error && (
-              <p className="form-error" role="alert">
-                {error}
-              </p>
-            )}
-            <p className="institution-note">
-              <strong>Acceso exclusivo UBB.</strong> Usa tu cuenta @alumnos.ubiobio.cl o
-              @ubiobio.cl. Cualquier otra universidad o correo personal será rechazado.
-            </p>
           </div>
-          <div className="store-block">
-            <div
-              className="store-badges"
-              role="group"
-              aria-label="Aplicaciones móviles próximamente disponibles"
-            >
-              <div className="store-badge">
-                <Image
-                  src="/brand/access/app-store-badge-es.webp"
-                  unoptimized
-                  alt="App Store"
-                  width={405}
-                  height={135}
-                  sizes="135px"
-                />
-              </div>
-              <div className="store-badge">
-                <Image
-                  src="/brand/access/google-play-badge-es.webp"
-                  unoptimized
-                  alt="Google Play"
-                  width={405}
-                  height={123}
-                  sizes="135px"
-                />
+          <footer className="legal-note">
+            <div className="store-block">
+              <span>Próximamente en</span>
+              <div
+                className="store-badges"
+                role="group"
+                aria-label="Aplicaciones móviles próximamente disponibles"
+              >
+                <div className="store-badge">
+                  <Image
+                    src="/brand/access/app-store-badge-es.webp"
+                    unoptimized
+                    alt="App Store"
+                    width={270}
+                    height={90}
+                    sizes="135px"
+                  />
+                </div>
+                <div className="store-badge">
+                  <Image
+                    src="/brand/access/google-play-badge-es.webp"
+                    unoptimized
+                    alt="Google Play"
+                    width={270}
+                    height={82}
+                    sizes="135px"
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          <footer className="legal-note">
-            Plataforma estudiantil independiente. No reemplaza los sistemas oficiales de la
-            Universidad del Bío-Bío.{" "}
-            <Link prefetch={false} href="/faq">
-              Preguntas frecuentes
-            </Link>{" "}
-            ·{" "}
-            <Link prefetch={false} href="/contacto">
-              Contacto
-            </Link>{" "}
-            ·{" "}
-            <Link prefetch={false} href="/privacidad">
-              Privacidad
-            </Link>{" "}
-            ·{" "}
-            <Link prefetch={false} href="/terminos">
-              Términos
-            </Link>{" "}
-            ·{" "}
-            <Link prefetch={false} href="/accesibilidad">
-              Accesibilidad
-            </Link>
+            <p>
+              Plataforma estudiantil independiente. No reemplaza los sistemas oficiales de la
+              Universidad del Bío-Bío.
+            </p>
+            <nav aria-label="Ayuda y documentos">
+              <Link prefetch={false} href="/faq">
+                Preguntas frecuentes
+              </Link>
+              <Link prefetch={false} href="/contacto">
+                Contacto
+              </Link>
+              <Link prefetch={false} href="/privacidad">
+                Privacidad
+              </Link>
+              <Link prefetch={false} href="/terminos">
+                Términos
+              </Link>
+              <Link prefetch={false} href="/accesibilidad">
+                Accesibilidad
+              </Link>
+            </nav>
           </footer>
         </div>
       </section>

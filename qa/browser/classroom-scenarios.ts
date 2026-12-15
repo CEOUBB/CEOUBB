@@ -164,6 +164,10 @@ export async function classroomScenario(
       await expect(pageSection("Descripción del curso")).toBeVisible();
       await expect(pageSection("Unidad 1")).toContainText("Guía de estudio QA");
       await expect(page.getByText("Material de clase QA").first()).toBeVisible();
+      await page.getByRole("button", { name: "Contraer todo" }).click();
+      await expect(pageSection("Unidad 1").locator(".page-section-body")).toBeHidden();
+      await page.getByRole("button", { name: "Expandir todo" }).click();
+      await expect(pageSection("Unidad 1").locator(".page-section-body")).toBeVisible();
       await expect(page.getByText("Pautas reservadas QA")).toHaveCount(0);
       await expect(page.getByText("Pauta reservada QA")).toHaveCount(0);
       return true;
@@ -341,6 +345,7 @@ export async function classroomScenario(
         await expect(
           page.getByLabel("Nota simulada de Proyecto en equipo QA", { exact: true })
         ).toHaveValue("6,5");
+        await expect(page.locator(".grades-simulation")).toContainText("Promedio simulado");
       }
     } else {
       await expect(
@@ -774,6 +779,21 @@ export async function classroomScenario(
         await expect(
           page.getByText("qa.student@alumnos.ubiobio.cl", { exact: true }).first()
         ).toBeVisible();
+        if (id === "people.directory") {
+          const roles = page.getByRole("group", { name: "Filtrar participantes por rol" });
+          const all = roles.getByRole("button", { name: /^Todos/ });
+          const team = roles.getByRole("button", { name: /^Equipo docente/ });
+          await expect(all).toHaveAttribute("aria-pressed", "true");
+          await team.click();
+          await expect(team).toHaveAttribute("aria-pressed", "true");
+          await expect(all).toHaveAttribute("aria-pressed", "false");
+          await all.click();
+          await expect(all).toHaveAttribute("aria-pressed", "true");
+          await expect(page.locator(".participants-directory")).toHaveAttribute(
+            "aria-busy",
+            "false"
+          );
+        }
         if (id === "people.selection") {
           await page.getByRole("checkbox", { name: "Seleccionar a Estudiante QA" }).check();
           await expect(
@@ -875,7 +895,9 @@ export async function classroomScenario(
       await page.locator(".interop-admin > summary").click();
       await expect(page.getByLabel("Nombre de la herramienta", { exact: true })).toBeVisible();
     } else if (id === "interop.resources")
-      await expect(page.locator(".interop-resource-list li").first()).toBeVisible();
+      await expect(
+        page.locator(".interop-resource-list li").filter({ hasText: "QA SCORM" }).first()
+      ).toBeVisible();
     else {
       const title = {
         "interop.scorm": "QA SCORM",

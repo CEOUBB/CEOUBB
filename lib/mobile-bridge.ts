@@ -1,77 +1,83 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { Capacitor } from "@capacitor/core";
-import { App } from "@capacitor/app";
-import { Browser } from "@capacitor/browser";
-import { Haptics, ImpactStyle } from "@capacitor/haptics";
-import { StatusBar, Style } from "@capacitor/status-bar";
-
-/*
-  Frontera entre el portal web y el contenedor nativo. Todo lo de aquí tiene que
-  degradar en silencio: el mismo bundle se sirve en Chrome de escritorio, donde los
-  plugins de Capacitor lanzan "not implemented". Un háptico que rompe la navegación
-  sería peor que no tener háptico.
-*/
 
 const MOBILE_VIEWPORT = "(max-width: 767px)";
-const APP_HOSTS = new Set(["ceoubb.com", "www.ceoubb.com", "localhost", "127.0.0.1"]);
+const APP_HOSTS = new Set([
+  "ceoubb.com",
+  "www.ceoubb.com",
+  "staging.ceoubb.com",
+  "localhost",
+  "127.0.0.1",
+]);
 
-/** Silencia cualquier fallo del puente: en web todos los plugins nativos rechazan. */
+type NativeCapacitorWindow = Window & {
+  Capacitor?: { isNativePlatform?: () => boolean };
+  CapacitorCustomPlatform?: { name?: string };
+  androidBridge?: unknown;
+  webkit?: { messageHandlers?: { bridge?: unknown } };
+};
+
 function quiet(run: () => Promise<unknown>) {
   void run().catch(() => undefined);
 }
 
 // Implements: REQ-CAP-04
-export function isNativeShell() {
-  return Capacitor.isNativePlatform();
+export function isNativeShell(): boolean {
+  if (typeof window === "undefined") return false;
+  const win = window as NativeCapacitorWindow;
+
+  if (typeof win.Capacitor?.isNativePlatform === "function") {
+    return win.Capacitor.isNativePlatform();
+  }
+
+  if (win.CapacitorCustomPlatform?.name) {
+    return win.CapacitorCustomPlatform.name !== "web";
+  }
+
+  return Boolean(win.androidBridge || win.webkit?.messageHandlers?.bridge);
 }
 
-/*
-  El viewport es un sistema externo, no estado de React: se lee con
-  `useSyncExternalStore` para que el primer render del cliente ya conozca el ancho
-  real. Con `useState` + efecto habría un render de escritorio antes del móvil —
-  la barra inferior entraría de golpe después de pintar.
-*/
 function subscribeViewport(onChange: () => void) {
-  if (Capacitor.isNativePlatform()) return () => undefined;
+  if (isNativeShell()) return () => undefined;
   const query = window.matchMedia(MOBILE_VIEWPORT);
   query.addEventListener("change", onChange);
   return () => query.removeEventListener("change", onChange);
 }
 
-/** Verdadero en el contenedor nativo y en cualquier viewport móvil del navegador. */
 // Implements: REQ-CAP-04
 export function useIsMobileApp() {
   return useSyncExternalStore(
     subscribeViewport,
-    () => Capacitor.isNativePlatform() || window.matchMedia(MOBILE_VIEWPORT).matches,
-    // En el servidor no hay viewport: el CSS elige el cromo y esto sólo gobierna comportamiento.
+    () => isNativeShell() || window.matchMedia(MOBILE_VIEWPORT).matches,
     () => false
   );
 }
 
 // Implements: REQ-CAP-06
 export function hapticTap() {
-  quiet(() => Haptics.impact({ style: ImpactStyle.Light }));
+  if (!isNativeShell()) return;
+  quiet(async () => {
+    const { Haptics, ImpactStyle } = await import("@capacitor/haptics");
+    await Haptics.impact({ style: ImpactStyle.Light });
+  });
 }
 
-/**
- * Franja de estado: navy institucional sobre las bandas heroicas, papel sobre el
- * resto del portal. Los dos valores son los tokens de `DESIGN.md`.
- */
 let overlayConfigured = false;
 
 // Implements: REQ-CAP-07
 export function useStatusBar(tone: "hero" | "canvas") {
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!isNativeShell()) return;
     const hero = tone === "hero";
     quiet(async () => {
+      const { StatusBar, Style } = await import("@capacitor/status-bar");
+
       if (!overlayConfigured) {
         overlayConfigured = true;
         await StatusBar.setOverlaysWebView({ overlay: false });
       }
+
       await Promise.all([
         StatusBar.setBackgroundColor({ color: hero ? "#002b5c" : "#f4f6f9" }),
         StatusBar.setStyle({ style: hero ? Style.Dark : Style.Light }),
@@ -80,38 +86,38 @@ export function useStatusBar(tone: "hero" | "canvas") {
   }, [tone]);
 }
 
-/** Un enlace es externo cuando su host no pertenece al portal. */
 // Implements: REQ-CAP-15
 export function isExternalUrl(href: string, origin = "https://ceoubb.com") {
   let url: URL;
+
   try {
     url = new URL(href, origin);
   } catch {
     return false;
   }
+
   if (url.protocol !== "http:" && url.protocol !== "https:") return false;
   return !APP_HOSTS.has(url.hostname);
 }
 
-/** Abre fuera de la WebView; en navegador deja que el enlace siga su curso. */
 // Implements: REQ-CAP-15
 export function openExternal(href: string) {
-  if (!Capacitor.isNativePlatform()) return false;
-  quiet(() => Browser.open({ url: href }));
+  if (!isNativeShell()) return false;
+  quiet(async () => {
+    const { Browser } = await import("@capacitor/browser");
+    await Browser.open({ url: href });
+  });
   return true;
 }
 
-/**
- * Delegación única sobre el documento: cualquier `<a>` a otro dominio sale al
- * navegador del sistema en vez de secuestrar la WebView.
- */
 // Implements: REQ-CAP-15
 export function useExternalLinks() {
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!isNativeShell()) return;
     const intercept = (event: MouseEvent) => {
       const anchor = (event.target as Element | null)?.closest?.("a[href]");
       const href = anchor?.getAttribute("href");
+
       if (!href || !isExternalUrl(href, window.location.origin)) return;
       event.preventDefault();
       openExternal(new URL(href, window.location.origin).toString());
@@ -121,21 +127,27 @@ export function useExternalLinks() {
   }, []);
 }
 
-/**
- * Botón atrás de Android. `onBack` devuelve `true` cuando ya consumió el gesto;
- * desde una pestaña raíz nadie lo consume y la app se va al fondo — nunca se
- * deja la WebView en blanco navegando fuera del historial.
- *
- * El manejador vive en una ref y el listener se registra una sola vez. `onBack`
- * cambia en cada navegación, y `App.addListener` es asíncrono: volver a suscribir
- * en cada cambio deja una ventana —entre el `addListener` nuevo y el `remove()`
- * del anterior— con dos listeners vivos. Una pulsación ahí dentro retrocedería
- * dos niveles de una vez.
- */
 function subscribeHardwareBack(onPress: () => void): () => void {
-  const handle = App.addListener("backButton", onPress);
+  let cancelled = false;
+  let removeHandle: (() => Promise<void>) | null = null;
+
+  quiet(async () => {
+    const { App } = await import("@capacitor/app");
+
+    if (cancelled) return;
+    const handle = await App.addListener("backButton", onPress);
+
+    if (cancelled) {
+      await handle.remove();
+      return;
+    }
+
+    removeHandle = () => handle.remove();
+  });
+
   return () => {
-    void handle.then((h) => h.remove()).catch(() => undefined);
+    cancelled = true;
+    if (removeHandle) quiet(removeHandle);
   };
 }
 
@@ -148,10 +160,13 @@ export function useHardwareBack(onBack: () => boolean): void {
   }, [onBack]);
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
+    if (!isNativeShell()) return;
     const unsubscribe = subscribeHardwareBack(() => {
       if (handler.current()) return;
-      quiet(() => App.minimizeApp());
+      quiet(async () => {
+        const { App } = await import("@capacitor/app");
+        await App.minimizeApp();
+      });
     });
 
     return () => {
@@ -161,12 +176,29 @@ export function useHardwareBack(onBack: () => boolean): void {
 }
 
 function subscribeAppState(onStateChange: (isActive: boolean) => void): () => void {
-  if (!Capacitor.isNativePlatform()) return () => undefined;
-  const handlePromise = App.addListener("appStateChange", ({ isActive }) => {
-    onStateChange(isActive);
+  if (!isNativeShell()) return () => undefined;
+  let cancelled = false;
+  let removeHandle: (() => Promise<void>) | null = null;
+
+  quiet(async () => {
+    const { App } = await import("@capacitor/app");
+
+    if (cancelled) return;
+    const handle = await App.addListener("appStateChange", ({ isActive }) => {
+      onStateChange(isActive);
+    });
+
+    if (cancelled) {
+      await handle.remove();
+      return;
+    }
+
+    removeHandle = () => handle.remove();
   });
+
   return () => {
-    void handlePromise.then((handle) => handle.remove()).catch(() => undefined);
+    cancelled = true;
+    if (removeHandle) quiet(removeHandle);
   };
 }
 

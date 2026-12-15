@@ -10,7 +10,6 @@ import {
 import {
   ArrowCounterClockwise,
   Bell,
-  CheckCircle,
   Eye,
   IdentificationCard,
   Image as ImageIcon,
@@ -32,8 +31,9 @@ import {
   type NotificationChannel,
   type UserPreferences,
 } from "../../lib/user-preferences.ts";
+import { toast } from "../../lib/toast";
 import { Avatar } from "../portal-ui.tsx";
-import { AccountFacts } from "./settings-parts.tsx";
+import { AccountFacts, SettingsIndex } from "./settings-parts.tsx";
 import { SessionListSkeleton } from "./ViewSkeletons.tsx";
 
 type ActiveSession = {
@@ -55,6 +55,17 @@ const MIN_ZOOM = 1;
 const MAX_ZOOM = 3;
 const ACCEPTED_TYPES = ["image/png", "image/jpeg", "image/webp"];
 const MAX_BYTES = 2 * 1024 * 1024;
+const PREFERENCES_CACHE_KEY = "ceoubb:preferences";
+
+function hasCachedPreferences(): boolean {
+  if (typeof window === "undefined") return false;
+
+  try {
+    return Boolean(window.localStorage.getItem(PREFERENCES_CACHE_KEY));
+  } catch {
+    return false;
+  }
+}
 
 const CHANNEL_TARGETS: readonly { key: ChannelTarget; label: string }[] = [
   { key: "web", label: "Web" },
@@ -147,6 +158,7 @@ function blobExtension(type: string): string {
 function SettingsSwitch({
   busy,
   checked,
+  channel,
   description,
   id,
   label,
@@ -154,6 +166,7 @@ function SettingsSwitch({
 }: {
   busy: boolean;
   checked: boolean;
+  channel?: string;
   description?: string;
   id: string;
   label: string;
@@ -163,6 +176,7 @@ function SettingsSwitch({
     <label className="settings-switch">
       <input
         aria-describedby={description}
+        aria-label={channel ? label + ", " + channel : undefined}
         checked={checked}
         className="settings-switch-input"
         disabled={busy}
@@ -278,11 +292,9 @@ function CropEditor({
 function ProfilePhotoPanel({
   user,
   onPhotoChange,
-  onStatus,
 }: {
   user: User;
   onPhotoChange: (photoUrl: string | null) => void;
-  onStatus: (message: string) => void;
 }) {
   const [source, setSource] = useState<CropSource | null>(null);
   const [crop, setCrop] = useState<CropState>({ zoom: MIN_ZOOM, x: 0, y: 0 });
@@ -437,7 +449,7 @@ function ProfilePhotoPanel({
       const data = (await response.json()) as { photoUrl: string };
       onPhotoChange(data.photoUrl);
       closeCropper();
-      onStatus("Tu foto de perfil quedó actualizada.");
+      toast.success("Tu foto de perfil quedó actualizada.");
     } catch (cause) {
       setPhotoError(failureMessage(cause, "No se pudo guardar la foto de perfil."));
     } finally {
@@ -457,7 +469,7 @@ function ProfilePhotoPanel({
       }
       onPhotoChange(null);
       closeCropper();
-      onStatus("Tu avatar vuelve a la foto de tu cuenta institucional.");
+      toast.success("Tu avatar vuelve a la foto de tu cuenta institucional.");
     } catch (cause) {
       setPhotoError(failureMessage(cause, "No se pudo restablecer la foto de perfil."));
     } finally {
@@ -472,20 +484,22 @@ function ProfilePhotoPanel({
   return (
     <section aria-labelledby="settings-photo-title" className="settings-panel">
       <div className="settings-panel-head">
-        <h2 id="settings-photo-title">
+        <h2 tabIndex={-1} id="settings-photo-title">
           <ImageIcon aria-hidden="true" size={22} />
           Foto de perfil
         </h2>
         <p className="settings-note">
-          Se sube el recorte cuadrado que dejes encuadrado, no la imagen original. Admite PNG, JPG y
-          WEBP de hasta 2 MB.
+          Elige un archivo PNG, JPG o WEBP de hasta 2 MB. Solo se guarda el recorte.
         </p>
       </div>
 
       <div className="settings-photo">
         <div className="settings-photo-current">
           <Avatar email={user.email} large name={user.name} photoUrl={user.photoUrl} />
-          <span className="settings-photo-caption">Avatar actual</span>
+          <div className="settings-photo-caption">
+            <strong>{user.name}</strong>
+            <span>{user.email}</span>
+          </div>
         </div>
 
         {source ? (
@@ -570,15 +584,7 @@ function ProfilePhotoPanel({
   vez y sólo esta sección lo consume.
 */
 // Implements: REQ-CFG-06 REQ-CFG-07
-function AccountPanel({
-  user,
-  onLogout,
-  onStatus,
-}: {
-  user: User;
-  onLogout: () => void;
-  onStatus: (message: string) => void;
-}) {
+function AccountPanel({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [sessions, setSessions] = useState<ActiveSession[] | null>(null);
   const [sessionsError, setSessionsError] = useState("");
   const [revoking, setRevoking] = useState("");
@@ -624,7 +630,7 @@ function AccountPanel({
         return;
       }
       setSessions((current) => (current ?? []).filter((item) => item.id !== data.revoked));
-      onStatus("Se cerraron todas las sesiones. Vuelve a autenticarte con Google.");
+      toast.success("Se cerraron todas las sesiones. Vuelve a autenticarte con Google.");
     } catch (cause) {
       setSessionsError(failureMessage(cause, "No se pudo cerrar esa sesión."));
     } finally {
@@ -634,7 +640,7 @@ function AccountPanel({
   return (
     <section aria-labelledby="settings-account-title" className="settings-panel">
       <div className="settings-panel-head">
-        <h2 id="settings-account-title">
+        <h2 tabIndex={-1} id="settings-account-title">
           <IdentificationCard aria-hidden="true" size={22} />
           Cuenta y seguridad
         </h2>
@@ -681,7 +687,7 @@ function AccountPanel({
               ) : (
                 <button
                   aria-describedby={describedBy(sessionsError && "settings-sessions-error")}
-                  aria-label={`Cerrar sesión iniciada el ${formatSessionDate(session.createdAt)}`}
+                  aria-label={`Cerrar todas las sesiones, incluida la iniciada el ${formatSessionDate(session.createdAt)}`}
                   className="settings-revoke"
                   disabled={revoking === session.id}
                   onClick={() => void onSessionRevoke(session.id)}
@@ -706,13 +712,6 @@ function AccountPanel({
   );
 }
 
-/*
-  Una sola columna de lectura con cuatro módulos etiquetados. Cada control lleva
-  su etiqueta asociada y cada mensaje de validación apunta a su campo, porque a
-  320 CSS px el error suele quedar fuera de la vista del control que lo produjo.
-  La pantalla sólo conserva lo que dos módulos comparten: el aviso vivo y las
-  preferencias, que alimentan a la vez avisos y accesibilidad.
-*/
 // Implements: REQ-CFG-08
 export function SettingsView({
   user,
@@ -723,10 +722,10 @@ export function SettingsView({
   onLogout: () => void;
   onPhotoChange: (photoUrl: string | null) => void;
 }) {
-  const [status, setStatus] = useState("");
   const [preferences, setPreferences] = useState<UserPreferences>(cachedPreferences);
-  const [preferencesBusy, setPreferencesBusy] = useState(true);
+  const [preferencesBusy, setPreferencesBusy] = useState(() => !hasCachedPreferences());
   const [preferencesError, setPreferencesError] = useState("");
+  const loadControllerRef = useRef<AbortController | null>(null);
 
   /*
     Cargar no es guardar: la respuesta sólo alimenta el estado local. Una
@@ -735,12 +734,16 @@ export function SettingsView({
   */
   // Implements: REQ-CFG-04
   useEffect(() => {
+    const controller = new AbortController();
+    loadControllerRef.current = controller;
     let alive = true;
-    loadPreferences()
+    loadPreferences(controller.signal)
       .then((value) => {
-        if (alive) setPreferences(value);
+        if (alive && !controller.signal.aborted) setPreferences(value);
       })
-      .catch(() => {
+      .catch((cause: unknown) => {
+        if (cause instanceof DOMException && cause.name === "AbortError") return;
+
         if (alive) {
           setPreferencesError(
             "No se pudieron leer tus preferencias. Se muestran los valores por defecto."
@@ -748,10 +751,11 @@ export function SettingsView({
         }
       })
       .finally(() => {
-        if (alive) setPreferencesBusy(false);
+        if (alive && !controller.signal.aborted) setPreferencesBusy(false);
       });
     return () => {
       alive = false;
+      controller.abort();
     };
   }, []);
   /*
@@ -761,13 +765,15 @@ export function SettingsView({
   */
   // Implements: REQ-CFG-04 REQ-CFG-05
   async function commitPreferences(next: UserPreferences, message: string) {
+    loadControllerRef.current?.abort();
     const previous = preferences;
     setPreferences(next);
     setPreferencesError("");
     setPreferencesBusy(true);
+
     try {
       setPreferences(await savePreferences(next));
-      setStatus(message);
+      toast.success(message);
     } catch (cause) {
       setPreferences(previous);
       setPreferencesError(failureMessage(cause, "No se pudieron guardar las preferencias."));
@@ -781,7 +787,7 @@ export function SettingsView({
     const current = preferences.channels[channel];
     const updated: ChannelPreference =
       target === "web" ? { ...current, web: value } : { ...current, push: value };
-    const destination = target === "web" ? "en la web" : "en push móvil";
+    const destination = target === "web" ? "en la web" : "en el móvil";
     void commitPreferences(
       { ...preferences, channels: { ...preferences.channels, [channel]: updated } },
       `${CHANNEL_LABELS[channel]}: aviso ${destination} ${value ? "activado" : "desactivado"}.`
@@ -801,30 +807,22 @@ export function SettingsView({
     <section className="settings-view">
       <div className="page-head lead">
         <h1>Configuración</h1>
-        <p>Tu foto, los avisos que recibes y las sesiones abiertas en tu cuenta.</p>
+        <p>Administra tu perfil, tus avisos y el acceso a tu cuenta.</p>
       </div>
 
-      <p aria-live="polite" className="settings-status" role="status">
-        {status ? (
-          <>
-            <CheckCircle aria-hidden="true" size={18} weight="fill" />
-            {status}
-          </>
-        ) : null}
-      </p>
+      <SettingsIndex />
 
-      <ProfilePhotoPanel onPhotoChange={onPhotoChange} onStatus={setStatus} user={user} />
+      <ProfilePhotoPanel onPhotoChange={onPhotoChange} user={user} />
 
       {/* Implements: REQ-CFG-04 */}
       <section aria-labelledby="settings-notifications-title" className="settings-panel">
         <div className="settings-panel-head">
-          <h2 id="settings-notifications-title">
+          <h2 tabIndex={-1} id="settings-notifications-title">
             <Bell aria-hidden="true" size={22} />
             Avisos
           </h2>
           <p className="settings-note">
-            Cada canal se controla por separado para el portal web y para las notificaciones push de
-            la aplicación móvil. Los cambios se guardan en cuanto los haces.
+            Elige dónde recibir cada aviso. Los cambios se guardan automáticamente.
           </p>
         </div>
 
@@ -836,6 +834,11 @@ export function SettingsView({
         ) : null}
 
         <div className="settings-channels">
+          <div className="settings-channel-head" aria-hidden="true">
+            <span>Tipo de aviso</span>
+            <span>Web</span>
+            <span>Push móvil</span>
+          </div>
           {NOTIFICATION_CHANNELS.map((channel) => {
             const pending = CHANNELS_WITHOUT_SENDER.includes(channel);
             const noteId = pending ? `settings-channel-${channel}-note` : undefined;
@@ -845,8 +848,7 @@ export function SettingsView({
                   <strong>{CHANNEL_LABELS[channel]}</strong>
                   {pending ? (
                     <small id={noteId}>
-                      Tu preferencia queda guardada, pero este aviso todavía no tiene un emisor que
-                      lo envíe.
+                      Puedes guardar la preferencia. Este aviso aún no se envía.
                     </small>
                   ) : null}
                 </div>
@@ -861,6 +863,7 @@ export function SettingsView({
                       )}
                       id={`settings-channel-${channel}-${target.key}`}
                       key={target.key}
+                      channel={CHANNEL_LABELS[channel]}
                       label={target.label}
                       onChange={(value) => onChannelChange(channel, target.key, value)}
                     />
@@ -875,13 +878,13 @@ export function SettingsView({
       {/* Implements: REQ-CFG-05 */}
       <section aria-labelledby="settings-motion-title" className="settings-panel">
         <div className="settings-panel-head">
-          <h2 id="settings-motion-title">
+          <h2 tabIndex={-1} id="settings-motion-title">
             <Eye aria-hidden="true" size={22} />
             Accesibilidad
           </h2>
           <p className="settings-note" id="settings-motion-note">
-            Con el alternador apagado, la preferencia de movimiento de tu sistema operativo sigue
-            aplicándose por su cuenta.
+            Si desactivas esta opción, se respetará la configuración de movimiento de tu
+            dispositivo.
           </p>
         </div>
 
@@ -898,7 +901,7 @@ export function SettingsView({
         />
       </section>
 
-      <AccountPanel onLogout={onLogout} onStatus={setStatus} user={user} />
+      <AccountPanel onLogout={onLogout} user={user} />
     </section>
   );
 }

@@ -18,6 +18,7 @@ import {
   type ExpandableActionBarItem,
 } from "@/components/motion/expandable-action-bar";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Course } from "../../../lib/courses";
 import { ClassroomStudent } from "../../../lib/firebase-classroom-client";
 import {
@@ -36,7 +37,11 @@ import {
 import { initials, type User } from "../../../lib/portal-utils";
 import { sectionRoleLabel, type SectionRole } from "../../../lib/section-roles";
 import { Avatar } from "../../portal-ui";
-import { EnrollmentImport } from "./EnrollmentImport";
+
+const EnrollmentImport = dynamic(
+  () => import("./EnrollmentImport").then((module) => module.EnrollmentImport),
+  { ssr: false }
+);
 
 const GROUPS: { key: ParticipantGroup; label: string; action: string }[] = [
   { key: "teaching", label: "Equipo docente", action: "Ver equipo docente" },
@@ -444,13 +449,6 @@ export function PeopleSection({
       aria-labelledby="participants-title"
       className="participants-directory"
     >
-      {/* El encabezado del ramo ya dice «Participantes» y los filtros ya
-          llevan el total: un segundo título y un contador aparte repetían
-          lo mismo tres veces. */}
-      <h2 className="sr-only" id="participants-title">
-        Personas del ramo
-      </h2>
-
       {canTeach && (
         <EnrollmentImport
           sectionId={course.id}
@@ -459,6 +457,7 @@ export function PeopleSection({
       )}
 
       <div className="participants-toolbar">
+        <h2 id="participants-title">Directorio del ramo</h2>
         <div className="participant-search">
           <label className="sr-only" htmlFor="participant-search-input">
             Buscar participantes
@@ -488,7 +487,6 @@ export function PeopleSection({
           {roleFilters.map((filter) => (
             <button
               aria-pressed={roleFilter === filter.key}
-              className={roleFilter === filter.key ? "active" : ""}
               key={filter.key}
               onClick={() => setRoleFilter(filter.key)}
               type="button"
@@ -599,7 +597,9 @@ export function PeopleSection({
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 24, scale: 0.95 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? { opacity: 0 } : { opacity: 0, y: 20, scale: 0.95 }}
-            transition={{ type: "spring", stiffness: 340, damping: 28 }}
+            transition={
+              reduce ? { duration: 0 } : { type: "spring", stiffness: 340, damping: 28, mass: 0.8 }
+            }
             className="fixed inset-x-0 z-50 flex justify-center pointer-events-none px-4"
             style={{
               bottom: "calc(var(--mobile-nav-height, 0px) + var(--safe-bottom, 0px) + 24px)",

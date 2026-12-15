@@ -36,10 +36,10 @@ La URL no secreta de `ceoubb-staging` queda declarada en el workflow. Firebase n
 
 ## Flujo de publicación
 
-1. Cada push a `main` invoca `.github/workflows/firebase-release.yml` con promoción desactivada.
+1. Cada push a `main` invoca `.github/workflows/firebase-release.yml` con `promote_to_production: true` desde `.github/workflows/deploy.yml`.
 2. El workflow verifica el commit, publica reglas, índices y Functions al alias `staging`, y ejecuta el sembrado.
 3. Sólo después del éxito del mismo SHA continúa el despliegue web productivo en Cloudflare Workers.
-4. Una promoción Firebase productiva se inicia manualmente con `promote_to_production=true`; el workflow vuelve a ejecutar staging y su job productivo depende de ese resultado.
+4. La promoción Firebase productiva depende del éxito de staging para el mismo SHA y queda detenida en el Environment `Production` hasta la aprobación de su revisor designado.
 
 Cada despliegue en PR genera un preview en Cloudflare Workers (`wrangler deploy --env preview`). Los comentarios de PR conservan además la URL inmutable de la versión para trazabilidad, pero el acceso funcional y los redireccionamientos OAuth usan el dominio autorizado.
 

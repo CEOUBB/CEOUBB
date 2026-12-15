@@ -304,7 +304,7 @@ export async function stateScenario(
       } else {
         if (id === "settings.session-revoke-error")
           await page
-            .getByRole("button", { name: /^Cerrar sesión iniciada el/ })
+            .getByRole("button", { name: /^Cerrar todas las sesiones, incluida la iniciada el/ })
             .first()
             .click();
         await expect(page.locator("#settings-sessions-error")).toContainText("QA controlled");
@@ -522,7 +522,7 @@ export async function stateScenario(
   }
 
   if (id === "public.global-error") {
-    // Fail the exact browser capability read synchronously by the real root's
+    // Fail the browser capability read synchronously by the lazily mounted
     // CommandPalette/useTouchCapable render; the actual Next boundary must render.
     await page.addInitScript(() => {
       const original = window.matchMedia.bind(window);
@@ -532,6 +532,7 @@ export async function stateScenario(
       };
     });
     await page.reload();
+    await page.getByRole("button", { name: "Buscar ramos y vistas" }).click();
     await expect(
       page.getByRole("heading", { name: "No pudimos abrir Centro de Estudio UBB" })
     ).toBeVisible();

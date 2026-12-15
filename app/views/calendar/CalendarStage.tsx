@@ -21,8 +21,6 @@ export function CalendarStage({
   byDay,
   tones,
   loaded,
-  nowMinutes,
-  firstFreeHour,
   pending,
   onGoTo,
   onStep,
@@ -45,8 +43,6 @@ export function CalendarStage({
   byDay: Map<string, { ribbon: PlannerItem[]; blocks: PlacedBlock[] }>;
   tones: Map<string, string[]>;
   loaded: boolean;
-  nowMinutes: number;
-  firstFreeHour: number;
   pending: PendingRange | null;
   onGoTo: (date: string) => void;
   onStep: (direction: 1 | -1) => void;
@@ -100,10 +96,8 @@ export function CalendarStage({
           byDay={byDay}
           days={days}
           direction={direction}
-          firstFreeHour={firstFreeHour}
           focusDay={date}
           loaded={loaded}
-          nowMinutes={nowMinutes}
           onCreate={onCreate}
           onEdit={onEdit}
           onMove={onMove}

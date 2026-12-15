@@ -2,9 +2,11 @@
 
 import {
   Fragment,
+  memo,
   useEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
   type CSSProperties,
   type ReactNode,
@@ -14,13 +16,14 @@ import {
   CLASSROOM_COMPATIBILITY_REQUIREMENTS,
   calloutFromQuote,
   codeLanguageLabel,
-  highlightCode,
   inlineToPlainText,
   parseRichInline,
   parseRichText,
+  type CodeLanguage,
   type RichInline,
   type RichTableBlock,
-} from "../../../lib/rich-text";
+  type SyntaxToken,
+} from "../../../lib/rich-text-parser";
 
 type KatexRuntime = {
   render: (
@@ -185,14 +188,52 @@ function renderInline(nodes: RichInline[]): ReactNode[] {
   });
 }
 
-function CodeBlock({
-  language,
-  value,
-}: {
-  language: Parameters<typeof highlightCode>[1];
-  value: string;
-}) {
-  const tokens = useMemo(() => highlightCode(value, language), [language, value]);
+type HighlightCodeFn = (value: string, language: CodeLanguage) => SyntaxToken[];
+
+let cachedHighlighter: HighlightCodeFn | null = null;
+let highlighterPromise: Promise<HighlightCodeFn> | null = null;
+
+function loadHighlighter(): Promise<HighlightCodeFn> {
+  if (cachedHighlighter) return Promise.resolve(cachedHighlighter);
+
+  if (!highlighterPromise) {
+    highlighterPromise = import("../../../lib/rich-text-highlight")
+      .then((module) => {
+        cachedHighlighter = module.highlightCode;
+        return module.highlightCode;
+      })
+      .catch((cause) => {
+        highlighterPromise = null;
+        throw cause;
+      });
+  }
+
+  return highlighterPromise;
+}
+
+function CodeBlock({ language, value }: { language: CodeLanguage; value: string }) {
+  const [highlighter, setHighlighter] = useState<HighlightCodeFn | null>(() => cachedHighlighter);
+
+  useEffect(() => {
+    if (highlighter || language === "plain" || !value) return;
+    let active = true;
+    void loadHighlighter()
+      .then((fn) => {
+        if (active) setHighlighter(() => fn);
+      })
+      .catch(() => undefined);
+
+    return () => {
+      active = false;
+    };
+  }, [highlighter, language, value]);
+
+  const tokens = useMemo<SyntaxToken[]>(() => {
+    if (!value || language === "plain") return [{ kind: "plain", value }];
+    const activeHighlighter = highlighter ?? cachedHighlighter;
+    return activeHighlighter ? activeHighlighter(value, language) : [{ kind: "plain", value }];
+  }, [highlighter, language, value]);
+
   return (
     <figure className="rich-code">
       <figcaption>{codeLanguageLabel(language)}</figcaption>
@@ -251,7 +292,13 @@ function RichTable({ alignments, header, rows }: RichTableBlock) {
   );
 }
 
-export function RichText({ body, className = "" }: { body: string; className?: string }) {
+export const RichText = memo(function RichText({
+  body,
+  className = "",
+}: {
+  body: string;
+  className?: string;
+}) {
   const blocks = useMemo(() => parseRichText(body), [body]);
   return (
     <div
@@ -365,4 +412,4 @@ export function RichText({ body, className = "" }: { body: string; className?: s
       })}
     </div>
   );
-}
+});

@@ -73,5 +73,18 @@
   "tests/teacher-workspace-preview.test.ts": "e696dc10529789f739142ab9b44c77a4fe2bd4af3c9fcf9c76aea88ecb8a37cb",
   "tests/team-submissions.test.ts": "03c03aed0671bdf94d7c9f61a334a7d00ae70465a3052f0b893566ca8d18d61b",
   "tests/user-profile-magic-bytes.test.ts": "64306f23f09d61483b675d3469c196b7edcbfe41e61461727d4b2b4211b9abb8",
-  "tests/user-settings.test.ts": "1a9f12e0a2468d60dd4e6a6a0b014bac1ef6641555ce0fd661ea9277cf3c6066"
+  "tests/user-settings.test.ts": "1a9f12e0a2468d60dd4e6a6a0b014bac1ef6641555ce0fd661ea9277cf3c6066",
+  "tests/wave1-course-section-projection.test.ts": "2a0ff857b9f371a1b1e1961eaa35d3a1d26ae24cdbeab6d5998aab17cfffd0a7",
+  "tests/wave1-firebase-security.test.ts": "69b4fb4ba96f7e1f2473226b20939a67eadf4266cf86857a8ec655767fc9a3a7",
+  "tests/wave1-isolation-guards.test.ts": "366f567c71aed31142e1b77e764d53418ede7e07a32393f9ade26a2940c1ec10",
+  "tests/wave1-observability.test.ts": "e837d0b7325fab5eca6608f373613c9b5e0491e4a0c7f6b530d5e1d2c71b9509",
+  "tests/wave2-api-http-boundary.test.ts": "4d7490c22687948d5d706da51cd675e3e4f444ee88c1ba31ad33cf4c319c55cc",
+  "tests/wave2-enrollment-moodle.test.ts": "2310362a54795c0f6a2e56479eafe6b9a67ac56df9e47f97a80e33262e16dc59",
+  "tests/wave2-functions-schedule.test.ts": "880f9c5826bf12b03a2b9f48a9f1bbe4fd5af1cf77a678bd8060c23183182eaf",
+  "tests/wave2-retention-and-indexes.test.ts": "9ba2be207dc3e53c01cbe13afb3e3fa4b2f15fef1c8c57e9d6f07baa5096b185",
+  "tests/wave3-firestore-scale.test.ts": "78f5149d2d3d23c476559d3b3b407cd656c2e2aefaf5d6cb56a563d20e1927e7",
+  "tests/wave3-interop-worker-bounds.test.ts": "1fc3b187b4611d4b6165b1da7a1cff4bd836bf1fad939b6059d72e21a1d573d8",
+  "tests/wave3-mobile-bridge.test.ts": "1edd50784732965b38d5260baf34491344164c98f0e9abc079191b4b7015ab9f",
+  "tests/wave4-css-routing-a11y.test.ts": "32ad261d8576440ba9281b3fe8f4bb8a90a185e8b54aff7731d6aeb959265948",
+  "tests/wave4-modularity.test.ts": "0028bf6a21d2c6aa6cf9332a835542c0e816f1ad3c74c2b6716bfdbaf23cd1dd"
 }

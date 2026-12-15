@@ -1,8 +1,10 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "../../../../db/index.ts";
 import {
+  adeccaImports,
   assistantAssignments,
   gradeAuditLogs,
+  matriculasPendientes,
   moodleImports,
   secciones,
   sessions,
@@ -10,11 +12,17 @@ import {
   users,
 } from "../../../../db/schema.ts";
 import { interopResources, interopTools } from "../../../../db/interop-schema.ts";
-import { destroySession, getSessionUser } from "../../../../lib/auth.ts";
+import { expiredSessionCookie, getSessionUser } from "../../../../lib/auth.ts";
 import {
   deleteFirebaseAccountData,
   revokeFirebaseAccess,
 } from "../../../../lib/services/firebase-revocation.ts";
+import {
+  AVATAR_CONTENT_TYPES,
+  avatarStoragePath,
+  deleteAvatarObject,
+  firebaseUid,
+} from "../../../../lib/services/user-profile.ts";
 import {
   MAX_PAGE_SIZE,
   listUserSections,
@@ -99,6 +107,23 @@ export async function DELETE(request: Request) {
   try {
     await revokeFirebaseAccess(user.id, true);
     await deleteFirebaseAccountData(user.id);
+    if (user.photoUrl && !user.id.startsWith("dev:")) {
+      try {
+        const uid = firebaseUid(user.id);
+        const results = await Promise.allSettled(
+          AVATAR_CONTENT_TYPES.map((contentType) =>
+            deleteAvatarObject(avatarStoragePath(uid, contentType))
+          )
+        );
+        for (const result of results) {
+          if (result.status === "rejected") {
+            console.warn("[DELETE /api/auth/me] Best-effort avatar cleanup failed:", result.reason);
+          }
+        }
+      } catch (avatarError) {
+        console.warn("[DELETE /api/auth/me] Best-effort avatar cleanup failed:", avatarError);
+      }
+    }
     await db.batch([
       db
         .update(solicitudesSoporte)
@@ -109,6 +134,11 @@ export async function DELETE(request: Request) {
         .set({ createdBy: null })
         .where(eq(assistantAssignments.createdBy, user.id)),
       db.update(moodleImports).set({ actorId: null }).where(eq(moodleImports.actorId, user.id)),
+      db.update(adeccaImports).set({ actorId: null }).where(eq(adeccaImports.actorId, user.id)),
+      db
+        .update(matriculasPendientes)
+        .set({ importedBy: null })
+        .where(eq(matriculasPendientes.importedBy, user.id)),
       db.update(interopTools).set({ createdBy: null }).where(eq(interopTools.createdBy, user.id)),
       db
         .update(interopResources)
@@ -119,10 +149,7 @@ export async function DELETE(request: Request) {
       db.delete(users).where(eq(users.id, user.id)),
     ]);
 
-    return Response.json(
-      { deleted: true },
-      { headers: { "Set-Cookie": await destroySession(request) } }
-    );
+    return Response.json({ deleted: true }, { headers: { "Set-Cookie": expiredSessionCookie() } });
   } catch (error) {
     console.error("[DELETE /api/auth/me] Error deleting user:", error);
     return Response.json({ error: "No fue posible eliminar la cuenta." }, { status: 500 });

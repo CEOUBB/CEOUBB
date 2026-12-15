@@ -12,7 +12,7 @@ import {
   openMoodleArchive,
   type MoodleArchive,
 } from "../moodle/archive.ts";
-import { RICH_TEXT_MAX_LENGTH } from "../rich-text.ts";
+import { RICH_TEXT_MAX_LENGTH } from "../rich-text-validate.ts";
 import {
   adeccaContentTypeForName,
   adeccaFileIsSupported as storageFileIsSupported,
