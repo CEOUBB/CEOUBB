@@ -20,3 +20,14 @@ export function AccountFacts({ user }: { user: User }) {
     </dl>
   );
 }
+
+export function SettingsIndex() {
+  return (
+    <nav className="settings-index" aria-label="Secciones de configuración">
+      <a href="#settings-photo-title">Foto de perfil</a>
+      <a href="#settings-notifications-title">Avisos</a>
+      <a href="#settings-motion-title">Accesibilidad</a>
+      <a href="#settings-account-title">Cuenta y seguridad</a>
+    </nav>
+  );
+}

@@ -628,7 +628,7 @@ function SubmissionReceiptDetails({ receipt }: { receipt: StudentSubmission }) {
   const uploader = receipt.submittedByName?.trim() ?? "";
   if (!isTeam && !receipt.sha256) return null;
   return (
-    <small className="grades-receipt-trace text-xs text-[var(--text-muted)] mt-0.5">
+    <small className="grades-receipt-trace mt-0.5">
       {isTeam && (
         <span>
           Equipo de <span className="num">{receipt.memberIds.length}</span>
@@ -636,10 +636,7 @@ function SubmissionReceiptDetails({ receipt }: { receipt: StudentSubmission }) {
         </span>
       )}
       {receipt.sha256 && (
-        <code
-          className="num font-mono text-[11px] bg-[var(--canvas-soft)] px-1 py-0.5 rounded border border-[var(--border-hairline)]"
-          title={`SHA-256: ${receipt.sha256}`}
-        >
+        <code className="num" title={`SHA-256: ${receipt.sha256}`}>
           {receipt.sha256.slice(0, 12)}
         </code>
       )}

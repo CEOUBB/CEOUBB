@@ -257,6 +257,12 @@ export function partitionAcademicCourses(sections: readonly AcademicSectionSumma
   return { current, archived };
 }
 
+export function coursePattern(code: string) {
+  let hash = 0;
+  for (const character of code) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  return hash % 6;
+}
+
 function courseTone(code: string): string {
   const tones = ["#38bdf8", "#10b981", "#f59e0b", "#e31b23", "#8b5cf6", "#0d9488"];
   const index = [...code].reduce((total, character) => total + character.codePointAt(0)!, 0);

@@ -1,7 +1,7 @@
 import type { AccountRole as Role } from "./access-policy";
 import { parseAcademicSections, type AcademicSectionSummary, type Course } from "./courses.ts";
 import type { CourseActivity, CourseGradebook } from "./firebase-classroom-client";
-import { dueDateParts } from "./planner.ts";
+import { academicDates, dueDateParts } from "./planner.ts";
 import { parseSectionMemberships, type SectionMembership } from "./section-roles.ts";
 
 export type User = {
@@ -20,6 +20,7 @@ export type CalendarEntry = {
   detail: string;
   title?: string;
   weight?: number;
+  deadline?: string;
   date: string;
   tone: string;
 };
@@ -84,26 +85,46 @@ export function firstName(value: string): string {
   return value.trim().split(/\s+/)[0] || "estudiante";
 }
 
-export function calendarEntries(courses: Course[], gradebooks: CourseGradebook[]): CalendarEntry[] {
-  const gradebookMap = new Map(gradebooks.map((gb) => [gb.courseId, gb]));
-  const entries = courses.flatMap((course) => {
-    const dated = gradebookMap.get(course.id)?.items.filter((item) => item.date) ?? [];
-    const source: { id: string; name: string; date: string; weight?: number }[] =
-      dated.length > 0
-        ? dated
-        : course.evaluations.map(({ id, name, date }) => ({ id, name, date }));
-    return source.map((item) => ({
-      key: `${course.id}-${item.id}`,
-      courseId: course.id,
+export function calendarEntries(
+  courses: Course[],
+  gradebooks: CourseGradebook[],
+  activity: CourseActivity[] = []
+): CalendarEntry[] {
+  const byId = new Map(courses.map((course) => [course.id, course]));
+  const dates = academicDates(gradebooks, activity);
+  const graded = new Set(
+    dates.filter((item) => item.weight !== undefined).map((item) => item.courseId)
+  );
+  for (const course of courses) {
+    if (course.periodId || graded.has(course.id)) continue;
+    for (const { id, name, date } of course.evaluations) {
+      dates.push({ id, courseId: course.id, title: name, date });
+    }
+  }
+  const entries: CalendarEntry[] = [];
+  for (const { id, courseId, title, date, deadline, weight } of dates) {
+    const course = byId.get(courseId);
+    if (!course) continue;
+    entries.push({
+      key:
+        deadline !== undefined && weight === undefined
+          ? `post-${courseId}-${id}`
+          : `${courseId}-${id}`,
+      courseId,
       course: course.name,
-      detail: item.weight === undefined ? item.name : `${item.name} · ${item.weight}% de la nota`,
-      title: item.name,
-      weight: item.weight,
-      date: item.date,
       tone: course.tone,
-    }));
-  });
-  return entries.sort((first, second) => compareIsoDates(first.date, second.date));
+      date,
+      title,
+      detail: weight === undefined ? title : `${title} · ${weight}% de la nota`,
+      weight,
+      deadline,
+    });
+  }
+  return entries.sort(
+    (a, b) =>
+      compareIsoDates(a.date, b.date) ||
+      compareIsoDates(a.deadline || "24:00", b.deadline || "24:00")
+  );
 }
 
 // Implements: REQ-PERF-02

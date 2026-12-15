@@ -12,7 +12,7 @@ function tick() {
   }
 }
 
-function subscribe(listener: () => void) {
+export function subscribeClock(listener: () => void) {
   listeners.add(listener);
   timer ??= setInterval(tick, TICK_MS);
   return () => {
@@ -31,6 +31,6 @@ function snapshot() {
 }
 
 export function useClock(): Date {
-  const value = useSyncExternalStore(subscribe, snapshot, snapshot);
+  const value = useSyncExternalStore(subscribeClock, snapshot, snapshot);
   return useMemo(() => new Date(value), [value]);
 }

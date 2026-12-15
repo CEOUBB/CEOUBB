@@ -59,8 +59,8 @@ import { CalendarHeader, CalendarToolbar, DayStrip } from "./calendar/CalendarHe
 import { CourseFilters } from "./calendar/CalendarSide";
 import { MiniMonth } from "./calendar/MiniMonth";
 import { ClassroomHeader, ClassroomTabs } from "./classroom/ClassroomChrome";
-import { MobileStrip, ResourceGroupSection } from "./resources/resource-parts";
-import { AccountFacts } from "./settings-parts";
+import { MobileStrip, ResourceGroupSection, ResourceSearch } from "./resources/resource-parts";
+import { AccountFacts, SettingsIndex } from "./settings-parts";
 import { RESOURCE_GROUPS } from "./resources/resources-data";
 import { Bone, Line } from "./skeleton-bones";
 
@@ -357,12 +357,11 @@ export function ResourcesSkeleton() {
       ref={skeletonWave}
       role="status"
     >
-      <LeadHeader
-        description="Herramientas, material académico y convenios para acompañar tu estudio durante el semestre."
-        title="Recursos de estudio"
-      />
-      <div className="sk-contents" inert>
-        <MobileStrip />
+      <div className="page-head lead">
+        <h1>Recursos de estudio</h1>
+        <ResourceSearch />
+      </div>
+      <div className="resource-directory" inert>
         <nav className="resource-index">
           {RESOURCE_GROUPS.map((group) => (
             <a href={`#recursos-${group.id}`} key={group.id}>
@@ -370,13 +369,16 @@ export function ResourcesSkeleton() {
             </a>
           ))}
         </nav>
-        {RESOURCE_GROUPS.map((group) => (
-          <ResourceGroupSection
-            group={group}
-            key={group.id}
-            renderMark={() => <Bone w={24} h={24} r="var(--radius-sm)" />}
-          />
-        ))}
+        <div className="resource-results">
+          {RESOURCE_GROUPS.map((group) => (
+            <ResourceGroupSection
+              group={group}
+              key={group.id}
+              renderMark={() => <Bone w={24} h={24} r="var(--radius-sm)" />}
+            />
+          ))}
+          <MobileStrip />
+        </div>
       </div>
     </section>
   );
@@ -653,10 +655,7 @@ export function TeacherCoursesSkeleton() {
       role="status"
     >
       <header className="teacher-manager-hero">
-        <div>
-          <h1>Administrar ramos</h1>
-          <p>Crea tu sección y mantén su ficha, evaluaciones y ayudantes desde un solo lugar.</p>
-        </div>
+        <h1>Administrar ramos</h1>
         <button className="primary-button teacher-create-trigger" inert type="button">
           <Plus aria-hidden="true" size={16} weight="bold" />
           Crear ramo
@@ -705,9 +704,6 @@ export function TeacherCoursesBodySkeleton() {
 
       <div className="teacher-course-workspace" inert style={NEUTRAL_TONE}>
         <div className="teacher-course-heading">
-          <span aria-hidden="true" className="classroom-tab">
-            <Line w="4.5em" />
-          </span>
           <div>
             <h2>
               <Line w="11em" />
@@ -735,10 +731,7 @@ export function TeacherCoursesBodySkeleton() {
           ))}
         </div>
         <div className="teacher-config-panel">
-          <div className="teacher-panel-intro">
-            <h3>Datos del ramo</h3>
-            <p>Esta información aparece en la portada y en la navegación de tus estudiantes.</p>
-          </div>
+          <h3 className="sr-only">Datos del ramo</h3>
           <div className="teacher-form-grid">
             <label className="teacher-field-full">
               Nombre visible
@@ -1059,12 +1052,12 @@ export function SettingsSkeleton({ user }: { user: User }) {
       role="status"
     >
       <LeadHeader
-        description="Tu foto, los avisos que recibes y las sesiones abiertas en tu cuenta."
+        description="Administra tu perfil, tus avisos y el acceso a tu cuenta."
         title="Configuración"
       />
-      <p className="settings-status" />
 
       <div className="sk-contents" inert>
+        <SettingsIndex />
         <section className="settings-panel">
           <div className="settings-panel-head">
             <h2>
@@ -1072,14 +1065,16 @@ export function SettingsSkeleton({ user }: { user: User }) {
               Foto de perfil
             </h2>
             <p className="settings-note">
-              Se sube el recorte cuadrado que dejes encuadrado, no la imagen original. Admite PNG,
-              JPG y WEBP de hasta 2 MB.
+              Elige un archivo PNG, JPG o WEBP de hasta 2 MB. Solo se guarda el recorte.
             </p>
           </div>
           <div className="settings-photo">
             <div className="settings-photo-current">
               <Avatar email={user.email} large name={user.name} photoUrl={user.photoUrl} />
-              <span className="settings-photo-caption">Avatar actual</span>
+              <div className="settings-photo-caption">
+                <strong>{user.name}</strong>
+                <span>{user.email}</span>
+              </div>
             </div>
           </div>
           <div className="settings-actions">
@@ -1103,20 +1098,21 @@ export function SettingsSkeleton({ user }: { user: User }) {
               Avisos
             </h2>
             <p className="settings-note">
-              Cada canal se controla por separado para el portal web y para las notificaciones push
-              de la aplicación móvil. Los cambios se guardan en cuanto los haces.
+              Elige dónde recibir cada aviso. Los cambios se guardan automáticamente.
             </p>
           </div>
           <div className="settings-channels">
+            <div className="settings-channel-head" aria-hidden="true">
+              <span>Tipo de aviso</span>
+              <span>Web</span>
+              <span>Push móvil</span>
+            </div>
             {NOTIFICATION_CHANNELS.map((channel) => (
               <div className="settings-channel" key={channel}>
                 <div className="settings-channel-copy">
                   <strong>{CHANNEL_LABELS[channel]}</strong>
                   {CHANNELS_WITHOUT_SENDER.includes(channel) ? (
-                    <small>
-                      Tu preferencia queda guardada, pero este aviso todavía no tiene un emisor que
-                      lo envíe.
-                    </small>
+                    <small>Puedes guardar la preferencia. Este aviso aún no se envía.</small>
                   ) : null}
                 </div>
                 <div className="settings-channel-toggles">
@@ -1140,8 +1136,8 @@ export function SettingsSkeleton({ user }: { user: User }) {
               Accesibilidad
             </h2>
             <p className="settings-note">
-              Con el alternador apagado, la preferencia de movimiento de tu sistema operativo sigue
-              aplicándose por su cuenta.
+              Si desactivas esta opción, se respetará la configuración de movimiento de tu
+              dispositivo.
             </p>
           </div>
           <SettingsSwitchSkeleton
@@ -1190,7 +1186,7 @@ export function GradesSkeleton() {
       <div className="grades-table">
         <div className="grades-head">
           <span>Evaluación</span>
-          <span>Pondera</span>
+          <span>Peso</span>
           <span>Nota oficial</span>
           <span>Simulación</span>
           <span>Entrega</span>
@@ -1274,7 +1270,6 @@ export function QuizListSkeleton({ teacher = false }: { teacher?: boolean }) {
         <article className={teacher ? "quiz-card" : "quiz-student-card"} key={row}>
           <Bone w={teacher ? 44 : 34} h={teacher ? 44 : 26} r="var(--radius-md)" />
           <div style={{ display: "grid", gap: "6px", minWidth: 0 }}>
-            <Bone w={92} h={22} r="var(--radius-sm)" quiet />
             <Line w={`${46 + row * 9}%`} />
             <Line w={`${78 - row * 6}%`} quiet />
             {teacher ? (

@@ -4,6 +4,7 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useSt
 import dynamic from "next/dynamic";
 import { GradesSkeleton } from "../ViewSkeletons";
 import {
+  CaretRight,
   ChatCenteredText,
   Check,
   ClockCounterClockwise,
@@ -224,14 +225,19 @@ function StudentGrades({
     setTyped(update(draft));
 
   const scores: GradeScores = {};
+  let simulating = false;
   for (const item of gradebook) {
     const rawSim = draft[item.id];
     const simulated = parseChileanGradeInput(rawSim);
     if (isValidGrade(officialScores[item.id])) scores[item.id] = officialScores[item.id];
-    else if (simulated !== null && isValidGrade(simulated)) scores[item.id] = simulated;
+    else if (simulated !== null && isValidGrade(simulated)) {
+      scores[item.id] = simulated;
+      simulating = true;
+    }
   }
 
   const summary = summarize(gradebook, scores);
+  const official = simulating ? summarize(gradebook, officialScores) : summary;
   const passing = requiredGrade(gradebook, scores, PASSING_GRADE);
   const exemptionTarget = exemption ?? DEFAULT_EXEMPTION_GRADE;
   const exempt = requiredGrade(gradebook, scores, exemptionTarget);
@@ -261,11 +267,11 @@ function StudentGrades({
   const simulationField = (item: GradeItem) => (
     <input
       aria-label={`Nota simulada de ${item.name}`}
-      disabled={readOnly || isValidGrade(officialScores[item.id])}
+      disabled={readOnly}
       inputMode="decimal"
       onBlur={persist}
       onChange={(event) => setDraft((current) => ({ ...current, [item.id]: event.target.value }))}
-      placeholder="Ej: 5,5"
+      placeholder="Ej. 5,5"
       title="Escribe una nota para simular tu promedio"
       type="text"
       value={draft[item.id] ?? ""}
@@ -295,19 +301,25 @@ function StudentGrades({
               {/* Implements: REQ-DELIB-02 */}
               <span>
                 {item.name}
-                <small>
-                  <span className="num">{item.weight}%</span> ·{" "}
-                  <span className="num">
-                    {isValidGrade(scores[item.id]) ? formatGrade(scores[item.id]) : "sin nota"}
-                  </span>
+                <small className="num">
+                  {item.weight}%{item.date && " · " + formatDay(item.date)}
                   {submissions.has(item.id) ? " · entregado" : ""}
                   {officialFeedback[item.id] ? " · con retroalimentación" : ""}
                 </small>
               </span>
+              <span className="grade-mobile-score num">
+                {isValidGrade(scores[item.id]) ? formatGrade(scores[item.id]) : "Sin nota"}
+                {!isValidGrade(officialScores[item.id]) && isValidGrade(scores[item.id]) && (
+                  <small>Simulada</small>
+                )}
+              </span>
+              <CaretRight aria-hidden="true" size={16} />
             </button>
           ))}
         </div>
         <StudentGradesSummary
+          official={official}
+          simulating={simulating}
           exemptionTarget={exemptionTarget}
           exempt={exempt}
           passing={passing}
@@ -336,12 +348,9 @@ function StudentGrades({
               </div>
             </dl>
             <GradeFeedbackNote feedback={officialFeedback[detail.id]} />
-            <label className="sheet-field">
-              {isValidGrade(officialScores[detail.id])
-                ? "Simulación (bloqueada: ya hay nota oficial)"
-                : "Simulación"}
-              {simulationField(detail)}
-            </label>
+            {!isValidGrade(officialScores[detail.id]) && (
+              <label className="sheet-field">Simulación{simulationField(detail)}</label>
+            )}
             {/* Implements: REQ-EVAL-01 */}
             <div className="sheet-field">
               Entrega
@@ -384,7 +393,7 @@ function StudentGrades({
       <div className="grades-table">
         <div className="grades-head">
           <span>Evaluación</span>
-          <span>Pondera</span>
+          <span>Peso</span>
           <span>Nota oficial</span>
           <span>Simulación</span>
           <span>Entrega</span>
@@ -396,12 +405,21 @@ function StudentGrades({
               {item.date && <small>{formatDay(item.date)}</small>}
             </span>
             <span className="grades-weight num">{item.weight}%</span>
-            <span className="grades-official num">
+            <span
+              className="grades-official num"
+              data-graded={isValidGrade(officialScores[item.id])}
+            >
               {isValidGrade(officialScores[item.id])
                 ? formatGrade(officialScores[item.id])
                 : "sin nota"}
             </span>
-            <span>{simulationField(item)}</span>
+            <span>
+              {isValidGrade(officialScores[item.id]) ? (
+                <small>No aplica</small>
+              ) : (
+                simulationField(item)
+              )}
+            </span>
             {/* Implements: REQ-EVAL-01 */}
             <span className="grades-submission">
               <SubmissionSlot
@@ -421,6 +439,8 @@ function StudentGrades({
         ))}
       </div>
       <StudentGradesSummary
+        official={official}
+        simulating={simulating}
         exemptionTarget={exemptionTarget}
         exempt={exempt}
         passing={passing}
@@ -456,6 +476,8 @@ function StudentGrades({
   de entrega no está a la vista.
 */
 function StudentGradesSummary({
+  official,
+  simulating,
   summary,
   passing,
   exempt,
@@ -463,6 +485,8 @@ function StudentGradesSummary({
   status,
   withSubmissionNote = false,
 }: {
+  official: ReturnType<typeof summarize>;
+  simulating: boolean;
   summary: ReturnType<typeof summarize>;
   passing: ReturnType<typeof requiredGrade>;
   exempt: ReturnType<typeof requiredGrade>;
@@ -473,24 +497,40 @@ function StudentGradesSummary({
   return (
     <aside className="grades-summary">
       <div className="grades-average">
-        <strong className="num">
-          {summary.average === null ? "sin nota" : formatGrade(summary.average)}
-        </strong>
         <div>
-          <h3>{summary.complete ? "Nota final" : "Promedio de lo evaluado"}</h3>
-          <p>
-            <span className="num">{summary.gradedWeight}%</span> de{" "}
-            <span className="num">{summary.totalWeight}%</span> ya tiene nota
+          <h3>{official.complete ? "Nota final" : "Promedio de lo evaluado"}</h3>
+          <p className="num">
+            {official.gradedWeight}% de {official.totalWeight}% con nota oficial
           </p>
         </div>
+        <strong className="num">
+          {official.average === null ? "Sin nota" : formatGrade(official.average)}
+        </strong>
       </div>
-      <dl className="grades-targets">
+      {official.totalWeight > 0 && (
+        <progress
+          aria-label="Ponderación con nota oficial"
+          max={official.totalWeight}
+          value={official.gradedWeight}
+        />
+      )}
+      {simulating && (
+        <div className="grades-simulation" role="status">
+          <div>
+            <h3>Promedio simulado</h3>
+            <p>Incluye las notas que ingresaste.</p>
+          </div>
+          <strong className="num">
+            {summary.average === null ? "Sin nota" : formatGrade(summary.average)}
+          </strong>
+        </div>
+      )}
+      <dl className="grades-targets num">
         <TargetLine label={`Para aprobar con ${formatGrade(PASSING_GRADE)}`} target={passing} />
         <TargetLine label={`Para eximirte con ${formatGrade(exemptionTarget)}`} target={exempt} />
       </dl>
       <p className="grades-note">
-        La simulación es tuya y privada. Las notas oficiales las carga el docente y no se pueden
-        editar aquí.
+        Solo tú ves la simulación. Las metas se actualizan con cada nota que ingresas.
         {withSubmissionNote
           ? ` Cada entrega admite hasta ${formatBytes(MAX_SUBMISSION_BYTES)} y sólo la ve el equipo docente del ramo.`
           : ""}
