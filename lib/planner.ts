@@ -306,12 +306,14 @@ export function plannerItems(input: {
     });
   }
 
-  return items.sort(
-    (first, second) =>
-      first.date.localeCompare(second.date) ||
-      (first.startTime ?? "").localeCompare(second.startTime ?? "") ||
-      first.title.localeCompare(second.title)
-  );
+  return items.sort((first, second) => {
+    if (first.date !== second.date) return first.date < second.date ? -1 : 1;
+    const leftTime = first.startTime ?? "";
+    const rightTime = second.startTime ?? "";
+
+    if (leftTime !== rightTime) return leftTime < rightTime ? -1 : 1;
+    return first.title.localeCompare(second.title);
+  });
 }
 
 export function dayItems(items: PlannerItem[], date: string) {

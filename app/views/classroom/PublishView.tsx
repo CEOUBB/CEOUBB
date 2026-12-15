@@ -10,6 +10,7 @@ import {
 } from "@phosphor-icons/react";
 import type { ClassroomAttachment, CoursePost } from "../../../lib/firebase-classroom-client";
 import type { Course } from "../../../lib/courses";
+import { formatChileanInteger } from "../../../lib/format-numbers";
 import { hapticTap } from "../../../lib/mobile-bridge";
 import {
   clearPublicationDraft,
@@ -415,7 +416,7 @@ export function PublishView({
                 value={body}
               />
               <p className="publish-reading num" role="status">
-                {stats.words.toLocaleString("es-CL")} palabras · cerca de {stats.minutes} min de
+                {formatChileanInteger(stats.words)} palabras · cerca de {stats.minutes} min de
                 lectura
               </p>
             </div>

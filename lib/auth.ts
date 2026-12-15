@@ -111,13 +111,17 @@ export async function createSession(userId: string) {
   return `${SESSION_COOKIE}=${rawToken}; HttpOnly${SESSION_SECURE}; SameSite=Lax; Path=/; Max-Age=${SESSION_SECONDS}`;
 }
 
+export function expiredSessionCookie() {
+  return `${SESSION_COOKIE}=; HttpOnly${SESSION_SECURE}; SameSite=Lax; Path=/; Max-Age=0`;
+}
+
 export async function destroySession(request: Request) {
   const rawToken = readCookie(request, SESSION_COOKIE);
   if (rawToken) {
     const db = getDb();
     await db.delete(sessions).where(eq(sessions.tokenHash, await sha256(rawToken)));
   }
-  return `${SESSION_COOKIE}=; HttpOnly${SESSION_SECURE}; SameSite=Lax; Path=/; Max-Age=0`;
+  return expiredSessionCookie();
 }
 
 // Implements: REQ-AUTH-01, REQ-PERF-01

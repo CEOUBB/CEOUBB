@@ -2,6 +2,7 @@
 
 import {
   Fragment,
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -64,13 +65,14 @@ import {
   type MessageThreadSummary,
   type NotificationItem,
 } from "../../lib/communications.ts";
-import type { CourseActivity } from "../../lib/firebase-classroom-client.ts";
+import type { CourseActivity } from "../../lib/firebase/posts.ts";
 import {
   markCommunicationRead,
   sendDirectMessage,
   watchDirectMessages,
-} from "../../lib/firebase-classroom-client.ts";
+} from "../../lib/firebase/communications.ts";
 import { SPRING_LAYOUT } from "../../lib/ease";
+import { formatChileanInteger } from "../../lib/format-numbers";
 import { useClock } from "../../lib/hooks/use-clock";
 import { formatDueDate, type User } from "../../lib/portal-utils.ts";
 import type { SectionMembership } from "../../lib/section-roles.ts";
@@ -116,6 +118,33 @@ type Outgoing = {
   baseline: number;
 };
 
+type DraftStore = {
+  get: (key: string) => string;
+  set: (key: string, value: string) => void;
+  subscribe: (listener: () => void) => () => void;
+};
+
+function createDraftStore(): DraftStore {
+  const values = new Map<string, string>();
+  const listeners = new Set<() => void>();
+
+  return {
+    get: (key) => values.get(key) ?? "",
+    set: (key, value) => {
+      if ((values.get(key) ?? "") === value) return;
+      values.set(key, value);
+
+      for (const listener of listeners) listener();
+    },
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
+    },
+  };
+}
+
 type CommunicationsUiState = {
   mode: CommunicationsMode;
   selectedKey: string;
@@ -126,8 +155,6 @@ type CommunicationsUiState = {
   threadError: string;
   notice: string;
   feedback: string;
-  composerHint: string;
-  drafts: Record<string, string>;
   sending: boolean;
   outgoing: Outgoing | null;
 };
@@ -146,8 +173,6 @@ const INITIAL_COMMUNICATIONS_UI: CommunicationsUiState = {
   threadError: "",
   notice: "",
   feedback: "",
-  composerHint: "",
-  drafts: {},
   sending: false,
   outgoing: null,
 };
@@ -171,6 +196,8 @@ function toneStyle(tone: string): CSSProperties {
   return { "--course-tone": tone } as CSSProperties;
 }
 
+const ES_COLLATOR = new Intl.Collator("es-CL");
+
 function buildConversationTargets(
   user: User,
   courses: readonly Course[],
@@ -178,6 +205,15 @@ function buildConversationTargets(
   threads: readonly MessageThreadSummary[]
 ): ConversationTarget[] {
   const courseMap = new Map(courses.map((course) => [course.id, course]));
+  const threadsByCourse = new Map<string, MessageThreadSummary[]>();
+
+  for (const thread of threads) {
+    const list = threadsByCourse.get(thread.courseId);
+
+    if (list) list.push(thread);
+    else threadsByCourse.set(thread.courseId, [thread]);
+  }
+
   const userId = firebaseUserId(user.id);
   const targets: ConversationTarget[] = [];
 
@@ -186,9 +222,10 @@ function buildConversationTargets(
     const courseName = course?.name ?? `Sección ${membership.sectionId}`;
     const courseCode = course?.code ?? membership.sectionId.toUpperCase();
     const tone = course?.tone ?? "var(--color-primary)";
+    const courseThreads = threadsByCourse.get(membership.sectionId) ?? [];
 
     if (canListStudentThreads(user.role, membership.role)) {
-      for (const thread of threads.filter((item) => item.courseId === membership.sectionId)) {
+      for (const thread of courseThreads) {
         targets.push({
           key: `${thread.courseId}:${thread.id}`,
           courseId: thread.courseId,
@@ -213,19 +250,23 @@ function buildConversationTargets(
       courseCode,
       tone,
       teaching: false,
-      thread:
-        threads.find(
-          (item) => item.courseId === membership.sectionId && item.studentId === userId
-        ) ?? null,
+      thread: courseThreads.find((item) => item.studentId === userId) ?? null,
     });
   }
 
   return targets.sort((left, right) => {
-    if (left.thread && right.thread)
-      return right.thread.updatedAt.localeCompare(left.thread.updatedAt);
+    if (left.thread && right.thread) {
+      return right.thread.updatedAt > left.thread.updatedAt
+        ? 1
+        : right.thread.updatedAt < left.thread.updatedAt
+          ? -1
+          : 0;
+    }
+
     if (left.thread) return -1;
+
     if (right.thread) return 1;
-    return left.heading.localeCompare(right.heading, "es-CL");
+    return ES_COLLATOR.compare(left.heading, right.heading);
   });
 }
 
@@ -304,7 +345,7 @@ function PendingRow({
 }
 
 // Implements: REQ-COMM-01 REQ-COMM-02
-function PendingStack({
+const PendingStack = memo(function PendingStack({
   ref,
   group,
   course,
@@ -386,9 +427,9 @@ function PendingStack({
       )}
     </m.article>
   );
-}
+});
 
-function AnnouncementRow({
+const AnnouncementRow = memo(function AnnouncementRow({
   item,
   course,
   now,
@@ -421,9 +462,9 @@ function AnnouncementRow({
       </time>
     </button>
   );
-}
+});
 
-function ConversationRow({
+const ConversationRow = memo(function ConversationRow({
   target,
   unread,
   flagged = false,
@@ -470,10 +511,126 @@ function ConversationRow({
       </time>
     </button>
   );
-}
+});
+
+const ConversationComposer = memo(function ConversationComposer({
+  targetKey,
+  teaching,
+  sending,
+  notice,
+  textarea,
+  draftStore,
+  onBeforeSubmit,
+  onSubmit,
+}: {
+  targetKey: string;
+  teaching: boolean;
+  sending: boolean;
+  notice: string;
+  textarea: RefObject<HTMLTextAreaElement | null>;
+  draftStore: DraftStore;
+  onBeforeSubmit: () => void;
+  onSubmit: (text: string) => Promise<void>;
+}) {
+  const [composerHint, setComposerHint] = useState("");
+  const draft = useSyncExternalStore(
+    draftStore.subscribe,
+    () => draftStore.get(targetKey),
+    () => ""
+  );
+  const remaining = MAX_MESSAGE_LENGTH - draft.length;
+
+  const submit = () => {
+    if (sending) return;
+    const text = draftStore.get(targetKey);
+    const body = normalizedBody(text);
+
+    if (!body) {
+      setComposerHint(MESSAGE_EMPTY_ERROR);
+      textarea.current?.focus();
+      return;
+    }
+
+    setComposerHint("");
+    onBeforeSubmit();
+    draftStore.set(targetKey, "");
+    void onSubmit(text).finally(() => {
+      textarea.current?.focus();
+    });
+  };
+
+  const onComposerKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+
+    if (!finePointer()) return;
+    event.preventDefault();
+    submit();
+  };
+
+  return (
+    <form
+      className="message-composer"
+      onSubmit={(event) => {
+        event.preventDefault();
+        submit();
+      }}
+    >
+      {notice && (
+        <p className="message-notice" role="alert">
+          <WarningCircle aria-hidden="true" size={16} weight="fill" />
+          {notice}
+        </p>
+      )}
+      <label className="sr-only" htmlFor="direct-message-body">
+        Mensaje
+      </label>
+      <div className="message-field">
+        <textarea
+          aria-describedby="direct-message-hint"
+          className="message-input"
+          enterKeyHint="send"
+          id="direct-message-body"
+          maxLength={2000}
+          onChange={(event) => {
+            draftStore.set(targetKey, event.target.value);
+
+            if (composerHint) setComposerHint("");
+          }}
+          onKeyDown={onComposerKey}
+          placeholder={teaching ? "Responder esta consulta" : "Escribe al equipo docente"}
+          ref={textarea}
+          rows={1}
+          value={draft}
+        />
+        <button
+          aria-label="Enviar mensaje"
+          className="message-send"
+          disabled={sending || !draft.trim()}
+          type="submit"
+        >
+          <ArrowUp aria-hidden="true" size={18} weight="bold" />
+        </button>
+      </div>
+      <p
+        className="message-hint"
+        data-tone={composerHint ? "error" : remaining <= COUNTER_THRESHOLD ? "count" : "tip"}
+        id="direct-message-hint"
+      >
+        {composerHint ||
+          (remaining <= COUNTER_THRESHOLD ? (
+            <>
+              Quedan <span className="num">{formatChileanInteger(remaining)}</span> caracteres
+            </>
+          ) : (
+            "Enter envía · Mayús + Enter agrega una línea"
+          ))}
+      </p>
+    </form>
+  );
+});
 
 // Implements: REQ-COMM-03 REQ-COMM-04 REQ-COMM-06 REQ-COMM-08
-function ConversationSheet({
+const ConversationSheet = memo(function ConversationSheet({
   target,
   phone,
   messages,
@@ -483,12 +640,10 @@ function ConversationSheet({
   readAtOnOpen,
   currentUserId,
   outgoing,
-  draft,
   sending,
-  composerHint,
+  draftStore,
   textarea,
   now,
-  onDraft,
   onSubmit,
   onClose,
   onRetry,
@@ -502,13 +657,11 @@ function ConversationSheet({
   readAtOnOpen: string | undefined;
   currentUserId: string;
   outgoing: Outgoing | null;
-  draft: string;
   sending: boolean;
-  composerHint: string;
+  draftStore: DraftStore;
   textarea: RefObject<HTMLTextAreaElement | null>;
   now: Date;
-  onDraft: (value: string) => void;
-  onSubmit: () => void;
+  onSubmit: (text: string) => Promise<void>;
   onClose: () => void;
   onRetry: () => void;
 }) {
@@ -527,7 +680,6 @@ function ConversationSheet({
       .length;
   const showOutgoing = outgoing?.key === target.key && ownCount(outgoing.body) <= outgoing.baseline;
   const lastRun = days.at(-1)?.runs.at(-1);
-  const remaining = MAX_MESSAGE_LENGTH - draft.length;
 
   useLayoutEffect(() => {
     pinned.current = true;
@@ -541,19 +693,23 @@ function ConversationSheet({
 
   useLayoutEffect(() => {
     const node = history.current;
+
     if (!node || loading) return;
     const marker = settled.current ? null : node.querySelector<HTMLElement>(".message-new");
     settled.current = true;
+
     if (marker) {
       node.scrollTop = Math.max(0, marker.offsetTop - node.clientHeight / 3);
       pinned.current = false;
       return;
     }
+
     if (pinned.current) node.scrollTop = node.scrollHeight;
   }, [loading, messages, showOutgoing]);
 
   const follow = () => {
     const node = history.current;
+
     if (!node) return;
     const distance = node.scrollHeight - node.scrollTop - node.clientHeight;
     pinned.current = distance < 64;
@@ -562,22 +718,15 @@ function ConversationSheet({
 
   const toLatest = () => {
     const node = history.current;
+
     if (!node) return;
     pinned.current = true;
     node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
   };
 
-  const submit = () => {
+  const pinToBottom = useCallback(() => {
     pinned.current = true;
-    onSubmit();
-  };
-
-  const onComposerKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-    if (!finePointer()) return;
-    event.preventDefault();
-    submit();
-  };
+  }, []);
 
   return (
     <m.section
@@ -716,63 +865,20 @@ function ConversationSheet({
         )}
       </AnimatePresence>
 
-      <form
-        className="message-composer"
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        {notice && (
-          <p className="message-notice" role="alert">
-            <WarningCircle aria-hidden="true" size={16} weight="fill" />
-            {notice}
-          </p>
-        )}
-        <label className="sr-only" htmlFor="direct-message-body">
-          Mensaje
-        </label>
-        <div className="message-field">
-          <textarea
-            aria-describedby="direct-message-hint"
-            className="message-input"
-            enterKeyHint="send"
-            id="direct-message-body"
-            maxLength={2000}
-            onChange={(event) => onDraft(event.target.value)}
-            onKeyDown={onComposerKey}
-            placeholder={target.teaching ? "Responder esta consulta" : "Escribe al equipo docente"}
-            ref={textarea}
-            rows={1}
-            value={draft}
-          />
-          <button
-            aria-label="Enviar mensaje"
-            className="message-send"
-            disabled={sending || !draft.trim()}
-            type="submit"
-          >
-            <ArrowUp aria-hidden="true" size={18} weight="bold" />
-          </button>
-        </div>
-        <p
-          className="message-hint"
-          data-tone={composerHint ? "error" : remaining <= COUNTER_THRESHOLD ? "count" : "tip"}
-          id="direct-message-hint"
-        >
-          {composerHint ||
-            (remaining <= COUNTER_THRESHOLD ? (
-              <>
-                Quedan <span className="num">{remaining.toLocaleString("es-CL")}</span> caracteres
-              </>
-            ) : (
-              "Enter envía · Mayús + Enter agrega una línea"
-            ))}
-        </p>
-      </form>
+      <ConversationComposer
+        draftStore={draftStore}
+        key={target.key}
+        notice={notice}
+        onBeforeSubmit={pinToBottom}
+        onSubmit={onSubmit}
+        sending={sending}
+        targetKey={target.key}
+        teaching={target.teaching}
+        textarea={textarea}
+      />
     </m.section>
   );
-}
+});
 
 export function CommunicationsCenter({
   user,
@@ -800,6 +906,7 @@ export function CommunicationsCenter({
   openCourse: (course: Course) => void;
 }) {
   const [ui, updateUi] = useReducer(updateCommunicationsUi, INITIAL_COMMUNICATIONS_UI);
+  const [draftStore] = useState(createDraftStore);
   const [search, setSearch] = useState("");
   const [messageRetry, setMessageRetry] = useState(0);
   const [initialPending] = useState(!ready);
@@ -807,6 +914,7 @@ export function CommunicationsCenter({
   const now = useClock();
   const textarea = useRef<HTMLTextAreaElement>(null);
   const handledThread = useRef("");
+  const selectedKeyRef = useRef(ui.selectedKey);
   const currentUserId = firebaseUserId(user.id);
   const reads = useMemo(() => readCursorMap(cursors), [cursors]);
   const courseMap = useMemo(() => new Map(courses.map((course) => [course.id, course])), [courses]);
@@ -843,7 +951,10 @@ export function CommunicationsCenter({
   const activeCourseId = activeTarget?.courseId ?? "";
   const activeThreadId = activeTarget?.threadId ?? "";
   const activeUnread = activeTarget ? targetUnread(activeTarget, reads, currentUserId) : false;
-  const draft = ui.drafts[activeKey] ?? "";
+
+  useLayoutEffect(() => {
+    selectedKeyRef.current = ui.selectedKey;
+  }, [ui.selectedKey]);
 
   const markRead = useCallback((keys: readonly string[]) => {
     if (keys.length === 0) return;
@@ -870,16 +981,18 @@ export function CommunicationsCenter({
 
   useEffect(() => {
     const outgoing = ui.outgoing;
+
     if (!outgoing || ui.sending) return;
     const delivered = ui.messages.filter(
       (message) => message.authorId === currentUserId && message.body === outgoing.body
     ).length;
+
     if (delivered > outgoing.baseline) updateUi({ outgoing: null });
   }, [ui.messages, ui.outgoing, ui.sending, currentUserId]);
 
   const chooseTarget = useCallback(
     (target: ConversationTarget) => {
-      if (target.key === ui.selectedKey) {
+      if (target.key === selectedKeyRef.current) {
         textarea.current?.focus({ preventScroll: true });
         return;
       }
@@ -892,23 +1005,23 @@ export function CommunicationsCenter({
         threadError: "",
         notice: "",
         feedback: "",
-        composerHint: "",
       });
     },
-    [reads, ui.selectedKey]
+    [reads]
   );
 
   // Implements: REQ-NOTIF-03
   useEffect(() => {
     if (!focusThread || handledThread.current === focusThread) return;
     const target = targets.find((item) => item.key === focusThread);
+
     if (!target) return;
     handledThread.current = focusThread;
     chooseTarget(target);
   }, [focusThread, targets, chooseTarget]);
 
-  const closeConversation = () => {
-    const key = ui.selectedKey;
+  const closeConversation = useCallback(() => {
+    const key = selectedKeyRef.current;
     updateUi({
       selectedKey: "",
       selected: null,
@@ -916,31 +1029,41 @@ export function CommunicationsCenter({
       loadingMessages: false,
       threadError: "",
       notice: "",
-      composerHint: "",
     });
     focusConversationOrigin(key);
-  };
+  }, []);
 
-  const openAnnouncement = (courseId: string) => {
-    markRead([announcementCursorKey(courseId)]);
-    const course = courseMap.get(courseId);
-    if (course) openCourse(course);
-  };
+  const openAnnouncement = useCallback(
+    (courseId: string) => {
+      markRead([announcementCursorKey(courseId)]);
+      const course = courseMap.get(courseId);
 
-  const openPending = (item: NotificationItem) => {
-    if (item.source === "announcement") {
-      openAnnouncement(item.courseId);
-      return;
-    }
-    const target = targets.find((entry) => entry.key === `${item.courseId}:${item.threadId}`);
-    if (target) chooseTarget(target);
-  };
+      if (course) openCourse(course);
+    },
+    [courseMap, markRead, openCourse]
+  );
 
-  const markGroupRead = (group: PendingGroup) => {
-    markRead([...new Set(group.items.map((item) => item.cursorKey))]);
-    const name = courseMap.get(group.courseId)?.name ?? group.items[0].courseName;
-    updateUi({ feedback: `${name} quedó al día.` });
-  };
+  const openPending = useCallback(
+    (item: NotificationItem) => {
+      if (item.source === "announcement") {
+        openAnnouncement(item.courseId);
+        return;
+      }
+      const target = targets.find((entry) => entry.key === `${item.courseId}:${item.threadId}`);
+
+      if (target) chooseTarget(target);
+    },
+    [chooseTarget, openAnnouncement, targets]
+  );
+
+  const markGroupRead = useCallback(
+    (group: PendingGroup) => {
+      markRead([...new Set(group.items.map((item) => item.cursorKey))]);
+      const name = courseMap.get(group.courseId)?.name ?? group.items[0].courseName;
+      updateUi({ feedback: `${name} quedó al día.` });
+    },
+    [courseMap, markRead]
+  );
 
   const markAll = () => {
     const threadKeys = threads
@@ -952,56 +1075,51 @@ export function CommunicationsCenter({
     updateUi({ feedback: "Todo quedó marcado como leído." });
   };
 
-  const setDraft = (value: string) => {
-    updateUi((state) => ({
-      drafts: { ...state.drafts, [activeKey]: value },
-      composerHint: "",
-    }));
-  };
+  const submitMessage = useCallback(
+    async (text: string) => {
+      const target = activeTarget;
 
-  const submitMessage = async () => {
-    const target = activeTarget;
-    if (!target || ui.sending) return;
-    const text = draft;
-    const body = normalizedBody(text);
+      if (!target || ui.sending) return;
+      const body = normalizedBody(text);
 
-    if (!body) {
-      updateUi({ composerHint: MESSAGE_EMPTY_ERROR });
-      textarea.current?.focus();
-      return;
-    }
+      if (!body) return;
 
-    updateUi((state) => ({
-      sending: true,
-      notice: "",
-      feedback: "",
-      composerHint: "",
-      drafts: { ...state.drafts, [target.key]: "" },
-      outgoing: {
-        key: target.key,
-        body,
-        baseline: state.messages.filter(
-          (message) => message.authorId === currentUserId && message.body === body
-        ).length,
-      },
-    }));
-
-    try {
-      await sendDirectMessage(target.courseId, target.threadId, text);
-      updateUi({ sending: false, feedback: "Mensaje enviado." });
-    } catch (cause) {
       updateUi((state) => ({
-        sending: false,
-        outgoing: null,
-        notice: errorText(cause, "No se pudo enviar el mensaje."),
-        drafts: { ...state.drafts, [target.key]: state.drafts[target.key] || text },
+        sending: true,
+        notice: "",
+        feedback: "",
+        outgoing: {
+          key: target.key,
+          body,
+          baseline: state.messages.filter(
+            (message) => message.authorId === currentUserId && message.body === body
+          ).length,
+        },
       }));
-    }
-    textarea.current?.focus();
-  };
+
+      try {
+        await sendDirectMessage(target.courseId, target.threadId, text);
+        updateUi({ sending: false, feedback: "Mensaje enviado." });
+      } catch (cause) {
+        if (!draftStore.get(target.key)) draftStore.set(target.key, text);
+        updateUi({
+          sending: false,
+          outgoing: null,
+          notice: errorText(cause, "No se pudo enviar el mensaje."),
+        });
+      }
+    },
+    [activeTarget, currentUserId, draftStore, ui.sending]
+  );
+
+  const retryThread = useCallback(() => {
+    updateUi({ threadError: "", loadingMessages: true });
+    setMessageRetry((value) => value + 1);
+  }, []);
 
   const visibleTargets = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("es-CL");
+
     if (!query) return targets;
     return targets.filter((target) =>
       [target.heading, target.courseName, target.courseCode, target.thread?.studentEmail ?? ""]
@@ -1010,6 +1128,17 @@ export function CommunicationsCenter({
         .includes(query)
     );
   }, [targets, search]);
+
+  const { withThreads, withoutThreads } = useMemo(() => {
+    const active: ConversationTarget[] = [];
+    const empty: ConversationTarget[] = [];
+
+    for (const target of visibleTargets) {
+      if (target.thread) active.push(target);
+      else empty.push(target);
+    }
+    return { withThreads: active, withoutThreads: empty };
+  }, [visibleTargets]);
 
   const historyDays = useMemo(() => {
     const entries: HistoryEntry[] = activity
@@ -1023,6 +1152,7 @@ export function CommunicationsCenter({
         createdAt: item.createdAt,
         item,
       }));
+
     if (ui.mode === "all") {
       for (const target of targets) {
         if (!target.thread || targetUnread(target, reads, currentUserId)) continue;
@@ -1034,7 +1164,9 @@ export function CommunicationsCenter({
         });
       }
     }
-    entries.sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+    entries.sort((left, right) =>
+      right.createdAt < left.createdAt ? -1 : right.createdAt > left.createdAt ? 1 : 0
+    );
     return [...Map.groupBy(entries, (entry) => dayKey(entry.createdAt))];
   }, [activity, targets, reads, currentUserId, ui.mode]);
 
@@ -1054,6 +1186,7 @@ export function CommunicationsCenter({
             : ["ArrowLeft", "ArrowUp"].includes(event.key)
               ? (index - 1 + MODES.length) % MODES.length
               : -1;
+
     if (next < 0) return;
     event.preventDefault();
     chooseMode(MODES[next].id);
@@ -1061,8 +1194,6 @@ export function CommunicationsCenter({
   };
 
   const loading = !ready && !connectionError;
-  const withThreads = visibleTargets.filter((target) => target.thread);
-  const withoutThreads = visibleTargets.filter((target) => !target.thread);
 
   const conversationRow = (target: ConversationTarget) => (
     <li key={target.key}>
@@ -1356,21 +1487,16 @@ export function CommunicationsCenter({
         <AnimatePresence>
           {activeTarget && (
             <ConversationSheet
-              composerHint={ui.composerHint}
               currentUserId={currentUserId}
-              draft={draft}
+              draftStore={draftStore}
               key="conversation"
               loading={ui.loadingMessages}
               messages={ui.messages}
               notice={ui.notice}
               now={now}
               onClose={closeConversation}
-              onDraft={setDraft}
-              onRetry={() => {
-                updateUi({ threadError: "", loadingMessages: true });
-                setMessageRetry((value) => value + 1);
-              }}
-              onSubmit={() => void submitMessage()}
+              onRetry={retryThread}
+              onSubmit={submitMessage}
               outgoing={ui.outgoing}
               phone={phone}
               readAtOnOpen={ui.readAtOnOpen}

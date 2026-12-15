@@ -12,7 +12,7 @@ import {
   users,
 } from "../../../../db/schema.ts";
 import { interopResources, interopTools } from "../../../../db/interop-schema.ts";
-import { destroySession, getSessionUser } from "../../../../lib/auth.ts";
+import { expiredSessionCookie, getSessionUser } from "../../../../lib/auth.ts";
 import {
   deleteFirebaseAccountData,
   revokeFirebaseAccess,
@@ -149,10 +149,7 @@ export async function DELETE(request: Request) {
       db.delete(users).where(eq(users.id, user.id)),
     ]);
 
-    return Response.json(
-      { deleted: true },
-      { headers: { "Set-Cookie": await destroySession(request) } }
-    );
+    return Response.json({ deleted: true }, { headers: { "Set-Cookie": expiredSessionCookie() } });
   } catch (error) {
     console.error("[DELETE /api/auth/me] Error deleting user:", error);
     return Response.json({ error: "No fue posible eliminar la cuenta." }, { status: 500 });

@@ -49,14 +49,21 @@ export async function GET(request: Request) {
 
     let pendingAdeccaPurged = 0;
     let pendingMoodlePurged = 0;
-    for (let batch = 0; batch < MAX_PENDING_ENROLLMENT_BATCHES; batch += 1) {
-      const [adecca, moodle] = await Promise.all([
-        purgeExpiredPendingAdeccaEnrollments(),
-        purgeExpiredPendingMoodleEnrollments(),
+    let adeccaActive = true;
+    let moodleActive = true;
+    for (
+      let batch = 0;
+      batch < MAX_PENDING_ENROLLMENT_BATCHES && (adeccaActive || moodleActive);
+      batch += 1
+    ) {
+      const [adecca, moodle]: number[] = await Promise.all([
+        adeccaActive ? purgeExpiredPendingAdeccaEnrollments() : 0,
+        moodleActive ? purgeExpiredPendingMoodleEnrollments() : 0,
       ]);
       pendingAdeccaPurged += adecca;
       pendingMoodlePurged += moodle;
-      if (adecca < 100 && moodle < 100) break;
+      adeccaActive = adecca >= 100;
+      moodleActive = moodle >= 100;
     }
 
     let sessionsPurged = 0;

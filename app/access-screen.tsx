@@ -6,9 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChalkboardTeacher, GraduationCap } from "@phosphor-icons/react";
-import { parseAcademicSections } from "../lib/courses";
-import { rememberPhoto, type SessionState, type User } from "../lib/portal-utils";
-import { parseSectionMemberships } from "../lib/section-roles";
+import type { SessionState, User } from "../lib/portal-utils";
 import { useExternalLinks, useStatusBar } from "../lib/mobile-bridge";
 
 // Implements: REQ-BROWSER-01
@@ -102,19 +100,35 @@ export function AccessScreen({
         throw new Error(errorMessage);
       }
       const data = await response.json();
-      if (data.photoUrl) rememberPhoto(data.user.email, data.photoUrl);
-      if (data.sections && onSignedInWithSession) {
-        onSignedInWithSession({
-          user: data.user,
-          sectionIds: Array.isArray(data.sectionIds)
-            ? data.sectionIds.filter((value: unknown): value is string => typeof value === "string")
-            : [],
-          memberships: parseSectionMemberships(data.memberships),
-          sections: Array.isArray(data.sections) ? parseAcademicSections(data.sections) : null,
-          archivedNextCursor:
-            typeof data.archivedNextCursor === "string" ? data.archivedNextCursor : null,
-        });
-      } else if (onSignedIn) {
+
+      if (data.photoUrl || (data.sections && onSignedInWithSession)) {
+        const [{ rememberPhoto }, { parseAcademicSections }, { parseSectionMemberships }] =
+          await Promise.all([
+            import("../lib/portal-utils"),
+            import("../lib/courses"),
+            import("../lib/section-roles"),
+          ]);
+
+        if (data.photoUrl) rememberPhoto(data.user.email, data.photoUrl);
+
+        if (data.sections && onSignedInWithSession) {
+          onSignedInWithSession({
+            user: data.user,
+            sectionIds: Array.isArray(data.sectionIds)
+              ? data.sectionIds.filter(
+                  (value: unknown): value is string => typeof value === "string"
+                )
+              : [],
+            memberships: parseSectionMemberships(data.memberships),
+            sections: Array.isArray(data.sections) ? parseAcademicSections(data.sections) : null,
+            archivedNextCursor:
+              typeof data.archivedNextCursor === "string" ? data.archivedNextCursor : null,
+          });
+          return;
+        }
+      }
+
+      if (onSignedIn) {
         onSignedIn(data.user);
       } else {
         startRefresh(() => router.refresh());
@@ -158,19 +172,35 @@ export function AccessScreen({
         throw new Error(errorMessage);
       }
       const data = await response.json();
-      if (data.photoUrl) rememberPhoto(data.user.email, data.photoUrl);
-      if (data.sections && onSignedInWithSession) {
-        onSignedInWithSession({
-          user: data.user,
-          sectionIds: Array.isArray(data.sectionIds)
-            ? data.sectionIds.filter((value: unknown): value is string => typeof value === "string")
-            : [],
-          memberships: parseSectionMemberships(data.memberships),
-          sections: Array.isArray(data.sections) ? parseAcademicSections(data.sections) : null,
-          archivedNextCursor:
-            typeof data.archivedNextCursor === "string" ? data.archivedNextCursor : null,
-        });
-      } else if (onSignedIn) {
+
+      if (data.photoUrl || (data.sections && onSignedInWithSession)) {
+        const [{ rememberPhoto }, { parseAcademicSections }, { parseSectionMemberships }] =
+          await Promise.all([
+            import("../lib/portal-utils"),
+            import("../lib/courses"),
+            import("../lib/section-roles"),
+          ]);
+
+        if (data.photoUrl) rememberPhoto(data.user.email, data.photoUrl);
+
+        if (data.sections && onSignedInWithSession) {
+          onSignedInWithSession({
+            user: data.user,
+            sectionIds: Array.isArray(data.sectionIds)
+              ? data.sectionIds.filter(
+                  (value: unknown): value is string => typeof value === "string"
+                )
+              : [],
+            memberships: parseSectionMemberships(data.memberships),
+            sections: Array.isArray(data.sections) ? parseAcademicSections(data.sections) : null,
+            archivedNextCursor:
+              typeof data.archivedNextCursor === "string" ? data.archivedNextCursor : null,
+          });
+          return;
+        }
+      }
+
+      if (onSignedIn) {
         onSignedIn(data.user);
       } else {
         startRefresh(() => router.refresh());
@@ -263,8 +293,8 @@ export function AccessScreen({
                   src="/brand/access/app-store-badge-es.webp"
                   unoptimized
                   alt="App Store"
-                  width={405}
-                  height={135}
+                  width={270}
+                  height={90}
                   sizes="135px"
                 />
               </div>
@@ -273,8 +303,8 @@ export function AccessScreen({
                   src="/brand/access/google-play-badge-es.webp"
                   unoptimized
                   alt="Google Play"
-                  width={405}
-                  height={123}
+                  width={270}
+                  height={82}
                   sizes="135px"
                 />
               </div>

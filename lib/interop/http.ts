@@ -1,6 +1,6 @@
 import { ZodError } from "zod";
 import { getSessionUser } from "../auth.ts";
-import { MoodleImportError } from "../moodle/archive.ts";
+import { MoodleImportError } from "../moodle/errors.ts";
 import { platformOrigin } from "./config.ts";
 import { InteropError, fail } from "./errors.ts";
 

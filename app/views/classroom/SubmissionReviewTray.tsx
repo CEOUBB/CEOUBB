@@ -18,6 +18,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import type { Course } from "../../../lib/courses";
+import { formatChileanInteger } from "../../../lib/format-numbers";
 import {
   classroomFileUrl,
   classroomFileBlob,
@@ -225,8 +226,8 @@ export function SubmissionReviewTray({
           <p>
             <span>{course.name}</span>
             <small className="num">
-              {progress.graded.toLocaleString("es-CL")} de {progress.total.toLocaleString("es-CL")}{" "}
-              calificadas · {progress.delivered.toLocaleString("es-CL")} entregas recibidas
+              {formatChileanInteger(progress.graded)} de {formatChileanInteger(progress.total)}{" "}
+              calificadas · {formatChileanInteger(progress.delivered)} entregas recibidas
             </small>
           </p>
         </div>
@@ -616,7 +617,7 @@ function GradingPanel({
           Anterior
         </button>
         <span className="num">
-          {(position.index + 1).toLocaleString("es-CL")} de {position.total.toLocaleString("es-CL")}
+          {formatChileanInteger(position.index + 1)} de {formatChileanInteger(position.total)}
         </span>
         <button
           aria-label="Estudiante siguiente en la cola"
@@ -695,8 +696,8 @@ function GradingPanel({
           {state === "error" && error}
           {state === "idle" && (
             <span className="num">
-              {feedback.length.toLocaleString("es-CL")} /{" "}
-              {MAX_GRADE_FEEDBACK_LENGTH.toLocaleString("es-CL")}
+              {formatChileanInteger(feedback.length)} /{" "}
+              {formatChileanInteger(MAX_GRADE_FEEDBACK_LENGTH)}
             </span>
           )}
         </p>

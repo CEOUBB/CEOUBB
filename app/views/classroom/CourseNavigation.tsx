@@ -6,7 +6,7 @@ import type { CoursePost } from "../../../lib/firebase-classroom-client";
 import { sectionAnchor, type PageSectionView } from "../../../lib/course-page";
 import { useHydratedReducedMotion } from "../../../lib/hooks/use-hydrated-reduced-motion";
 import { formatDate } from "../../../lib/portal-utils";
-import { MobileSheet } from "../../mobile-shell";
+import { MobileSheet } from "../../mobile-sheet";
 
 const INDEX_THRESHOLD = 3;
 

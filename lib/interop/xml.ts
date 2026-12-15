@@ -80,19 +80,20 @@ function hasNonWhitespaceOrComments(s: string): boolean {
   return false;
 }
 
+// eslint-disable-next-line no-control-regex
+const DISALLOWED_XML_CONTROL_CHAR = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/;
+const UTF8_FATAL_DECODER = new TextDecoder("utf-8", { fatal: true });
+
 // Implements: REQ-IO-05, REQ-IO-09, REQ-QMD-05
 export function parseXml(bytes: Uint8Array): XmlNode {
   if (bytes.length > 1024 * 1024) fail("El XML supera 1 MiB.", 413);
   let source: string;
   try {
-    source = new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^\uFEFF/, "");
+    source = UTF8_FATAL_DECODER.decode(bytes).replace(/^\uFEFF/, "");
   } catch {
     return fail("El XML debe usar UTF-8.");
   }
-  if (
-    /<!DOCTYPE|<!ENTITY/i.test(source) ||
-    [...source].some((c) => c.charCodeAt(0) < 32 && ![9, 10, 13].includes(c.charCodeAt(0)))
-  )
+  if (/<!DOCTYPE|<!ENTITY/i.test(source) || DISALLOWED_XML_CONTROL_CHAR.test(source))
     fail("El XML contiene declaraciones o caracteres no permitidos.");
 
   const xmlDeclIndex = source.indexOf("<?xml");

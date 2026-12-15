@@ -1,5 +1,5 @@
 import type { ClassroomAttachment, ClassroomPostKind, CoursePost } from "./firebase/mappers.ts";
-import { safeLinkDestination } from "./rich-text.ts";
+import { safeLinkDestination } from "./rich-text-validate.ts";
 
 // Implements: REQ-PAGE-12
 export const PAGE_POSTS_LIMIT = 300;
@@ -264,10 +264,12 @@ export function movedEntry(previous: readonly string[], next: readonly string[])
   return { id, index: next.indexOf(id) };
 }
 
+function compareIso(left: string, right: string) {
+  return left < right ? -1 : left > right ? 1 : 0;
+}
+
 function byPosition(left: { position: number; createdAt?: string }, right: typeof left) {
-  return (
-    left.position - right.position || (left.createdAt ?? "").localeCompare(right.createdAt ?? "")
-  );
+  return left.position - right.position || compareIso(left.createdAt ?? "", right.createdAt ?? "");
 }
 
 const ORPHAN_SECTION_ID = "virtual:orphan";
@@ -298,7 +300,7 @@ export function buildCoursePage({
   const team = audience === "team";
   const announcements = posts
     .filter((post) => post.placement === "notice")
-    .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+    .sort((left, right) => compareIso(right.createdAt, left.createdAt));
   const real = sections
     .filter((section) => team || !section.hidden)
     .map((section) => ({ ...section, items: [] as CoursePost[] }))
@@ -335,7 +337,7 @@ export function buildCoursePage({
 
   const lastPosition = real.at(-1)?.position ?? 0;
   const virtualSections = [...virtual.values()]
-    .sort((left, right) => earliest(left.items).localeCompare(earliest(right.items)))
+    .sort((left, right) => compareIso(earliest(left.items), earliest(right.items)))
     .map((section, index) => ({
       ...section,
       position: lastPosition + (index + 1) * POSITION_STEP,

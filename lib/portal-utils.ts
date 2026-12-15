@@ -441,11 +441,12 @@ export async function archiveAcademicPeriod(periodId: string) {
 export async function loadAdminUsers(
   page = 1,
   limit = 50,
-  query = ""
+  query = "",
+  signal?: AbortSignal
 ): Promise<AdminUsersResponse> {
   const response = await fetch(
     `/api/admin/users?page=${page}&limit=${limit}&q=${encodeURIComponent(query)}`,
-    { cache: "no-store" }
+    { cache: "no-store", signal }
   );
   if (!response.ok) {
     const data = (await response.json().catch(() => ({}))) as { error?: string };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useId } from "react";
+import { memo, useId } from "react";
 import { CalendarPlus } from "@phosphor-icons/react";
 import type { Course } from "../../../lib/courses";
 import type { PlannerItem } from "../../../lib/planner";
@@ -108,7 +108,7 @@ export function Upcoming({
   );
 }
 
-export function CalendarSide({
+export const CalendarSide = memo(function CalendarSide({
   selected,
   today,
   range,
@@ -142,4 +142,4 @@ export function CalendarSide({
       <CourseFilters courses={courses} hidden={hidden} onToggle={onToggleCourse} />
     </aside>
   );
-}
+});

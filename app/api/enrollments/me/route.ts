@@ -30,6 +30,11 @@ export async function GET(request: Request) {
         nextCursor: sections.nextCursor,
       });
     }
+    if (!cursor && !searchParams.has("limit")) {
+      const memberships = await listUserSectionMemberships(actor.id, { limit: MAX_PAGE_SIZE });
+      const sectionIds = memberships.map((membership) => membership.sectionId);
+      return withPrivateHeaders(Response.json({ sectionIds, memberships }));
+    }
     const [sections, memberships] = cursor
       ? await Promise.all([
           listUserSections(actor.id, { limit, cursor, scope }),
@@ -46,9 +51,6 @@ export async function GET(request: Request) {
           ] as const;
         })();
     const sectionIds = sections.items.map((section) => section.seccionId);
-    if (!cursor && !searchParams.has("limit")) {
-      return withPrivateHeaders(Response.json({ sectionIds, memberships }));
-    }
     return privateJson({
       sectionIds,
       memberships,

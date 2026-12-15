@@ -26,10 +26,23 @@ const MAX_ADECCA_IMPORT_BODY_BYTES = 2 * 1024 * 1024;
 
 type AdeccaRouteContext = { params: Promise<{ sectionId: string }> };
 
+const HEX64_PATTERN = /^[a-f0-9]{64}$/i;
+const RUN_TOKEN_PATTERN = /^[a-f0-9]{64}$/;
+const SOURCE_KEYS = new Set([
+  "sourceKey",
+  "fingerprint",
+  "courseId",
+  "courseName",
+  "courseShortName",
+  "adeccaVersion",
+  "fileName",
+  "sourceFormat",
+]);
+
 function containsForbiddenSecretField(value: object): boolean {
   return Object.entries(value).some(([key, child]) =>
     key === "runToken"
-      ? typeof child !== "string" || !/^[a-f0-9]{64}$/.test(child)
+      ? typeof child !== "string" || !RUN_TOKEN_PATTERN.test(child)
       : containsForbiddenSecretMaterial({ [key]: child })
   );
 }
@@ -46,24 +59,17 @@ function sourceFrom(value: unknown): AdeccaImportSource {
       400
     );
   }
+
   const source = value as Partial<AdeccaImportSource>;
-  const sourceKeys = [
-    "sourceKey",
-    "fingerprint",
-    "courseId",
-    "courseName",
-    "courseShortName",
-    "adeccaVersion",
-    "fileName",
-    "sourceFormat",
-  ];
-  if (Object.keys(source).some((key) => !sourceKeys.includes(key))) {
+
+  if (Object.keys(source).some((key) => !SOURCE_KEYS.has(key))) {
     throw new AdeccaImportServiceError(
       "El origen contiene campos fuera del contrato.",
       "INVALID_IMPORT_BATCH",
       400
     );
   }
+
   const fields = [
     source.sourceKey,
     source.fingerprint,
@@ -74,6 +80,7 @@ function sourceFrom(value: unknown): AdeccaImportSource {
     source.fileName,
     source.sourceFormat,
   ];
+
   if (fields.some((field) => typeof field !== "string" || field.length > 500)) {
     throw new AdeccaImportServiceError(
       "El origen de la importación no es válido.",
@@ -81,9 +88,10 @@ function sourceFrom(value: unknown): AdeccaImportSource {
       400
     );
   }
+
   if (
-    !/^[a-f0-9]{64}$/i.test(source.sourceKey ?? "") ||
-    !/^[a-f0-9]{64}$/i.test(source.fingerprint ?? "") ||
+    !HEX64_PATTERN.test(source.sourceKey ?? "") ||
+    !HEX64_PATTERN.test(source.fingerprint ?? "") ||
     !source.fileName?.trim() ||
     !["zip", "json", "csv"].includes(source.sourceFormat ?? "")
   ) {
@@ -93,33 +101,37 @@ function sourceFrom(value: unknown): AdeccaImportSource {
       400
     );
   }
+
   return source as AdeccaImportSource;
 }
 
 async function sessionAndSection(request: Request, context: AdeccaRouteContext) {
-  const actor = await getSessionUser(request);
+  const [actor, { sectionId }] = await Promise.all([getSessionUser(request), context.params]);
+
   if (!actor) {
     throw new AdeccaImportServiceError("Inicia sesión para continuar.", "UNAUTHENTICATED", 401);
   }
-  const { sectionId } = await context.params;
+
   if (!sectionId || sectionId.length > 100 || !isSectionId(sectionId)) {
     throw new AdeccaImportServiceError("La sección no es válida.", "INVALID_IMPORT_BATCH", 400);
   }
-  await authorizeAdeccaImport(actor, sectionId);
-  return { actor, sectionId };
+
+  const authorization = await authorizeAdeccaImport(actor, sectionId);
+  return { actor, sectionId, authorization };
 }
 
 function handleError(error: unknown) {
   if (error instanceof AdeccaImportServiceError) {
     return failure(error.message, error.status, error.code);
   }
+
   console.error("[ADECCA Import API]:", error);
   return failure("No fue posible completar la importación.", 500, "IMPORT_INFRASTRUCTURE");
 }
 
 export async function GET(request: Request, context: AdeccaRouteContext) {
   try {
-    const { actor, sectionId } = await sessionAndSection(request, context);
+    const { actor, sectionId, authorization } = await sessionAndSection(request, context);
     const url = new URL(request.url);
     const limit = Number.parseInt(url.searchParams.get("limit") ?? "20", 10);
     const before = url.searchParams.get("before") || undefined;
@@ -127,7 +139,8 @@ export async function GET(request: Request, context: AdeccaRouteContext) {
       actor,
       sectionId,
       Number.isFinite(limit) ? limit : 20,
-      before
+      before,
+      { authorization }
     );
     const last = imports.at(-1);
     return privateJson({
@@ -150,7 +163,7 @@ export async function POST(request: Request, context: AdeccaRouteContext) {
   }
 
   try {
-    const { actor, sectionId } = await sessionAndSection(request, context);
+    const { actor, sectionId, authorization } = await sessionAndSection(request, context);
     const parsedBody = await readBoundedJson(request, MAX_ADECCA_IMPORT_BODY_BYTES);
     if (!parsedBody.ok) {
       return failure(
@@ -191,15 +204,18 @@ export async function POST(request: Request, context: AdeccaRouteContext) {
           actor,
           sectionId,
           sourceFrom(input.source),
-          validateAdeccaImportPlan(input.plan)
+          validateAdeccaImportPlan(input.plan),
+          { authorization, secretChecked: true }
         )
       );
     }
+
     if (input.action === "content") {
       const sourceKey = typeof input.sourceKey === "string" ? input.sourceKey : "";
       const fingerprint = typeof input.fingerprint === "string" ? input.fingerprint : "";
       const runToken = typeof input.runToken === "string" ? input.runToken : "";
-      if (!/^[a-f0-9]{64}$/i.test(sourceKey) || !/^[a-f0-9]{64}$/i.test(fingerprint)) {
+
+      if (!HEX64_PATTERN.test(sourceKey) || !HEX64_PATTERN.test(fingerprint)) {
         throw new AdeccaImportServiceError(
           "Faltan identificadores del paquete.",
           "INVALID_IMPORT_BATCH",
@@ -213,15 +229,18 @@ export async function POST(request: Request, context: AdeccaRouteContext) {
           sourceKey,
           fingerprint,
           runToken,
-          Array.isArray(input.posts) ? input.posts : []
+          Array.isArray(input.posts) ? input.posts : [],
+          { authorization, secretChecked: true }
         )
       );
     }
+
     if (input.action === "roster") {
       const sourceKey = typeof input.sourceKey === "string" ? input.sourceKey : "";
       const fingerprint = typeof input.fingerprint === "string" ? input.fingerprint : "";
       const runToken = typeof input.runToken === "string" ? input.runToken : "";
-      if (!/^[a-f0-9]{64}$/i.test(sourceKey) || !/^[a-f0-9]{64}$/i.test(fingerprint)) {
+
+      if (!HEX64_PATTERN.test(sourceKey) || !HEX64_PATTERN.test(fingerprint)) {
         throw new AdeccaImportServiceError(
           "Faltan identificadores del paquete.",
           "INVALID_IMPORT_BATCH",
@@ -235,21 +254,34 @@ export async function POST(request: Request, context: AdeccaRouteContext) {
           sourceKey,
           fingerprint,
           runToken,
-          Array.isArray(input.participants) ? input.participants : []
+          Array.isArray(input.participants) ? input.participants : [],
+          { authorization }
         )
       );
     }
+
     if (input.action === "complete") {
       const sourceKey = typeof input.sourceKey === "string" ? input.sourceKey : "";
       const fingerprint = typeof input.fingerprint === "string" ? input.fingerprint : "";
       const runToken = typeof input.runToken === "string" ? input.runToken : "";
       return privateJson(
-        await completeAdeccaImport(actor, sectionId, sourceKey, fingerprint, runToken, {
-          warningCount: input.warningCount ?? Number.NaN,
-          warningCategories: Array.isArray(input.warningCategories) ? input.warningCategories : [],
-        })
+        await completeAdeccaImport(
+          actor,
+          sectionId,
+          sourceKey,
+          fingerprint,
+          runToken,
+          {
+            warningCount: input.warningCount ?? Number.NaN,
+            warningCategories: Array.isArray(input.warningCategories)
+              ? input.warningCategories
+              : [],
+          },
+          { authorization }
+        )
       );
     }
+
     return failure("Acción de importación desconocida.", 400, "INVALID_IMPORT_BATCH");
   } catch (error) {
     return handleError(error);

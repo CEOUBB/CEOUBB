@@ -63,11 +63,12 @@ import {
   type EditorMode,
   type SlashCommand,
 } from "../../../lib/multimodal-editor";
+import { formatChileanInteger } from "../../../lib/format-numbers";
 import {
   RICH_TEXT_MAX_LENGTH,
   safeLinkDestination,
   type CodeLanguage,
-} from "../../../lib/rich-text";
+} from "../../../lib/rich-text-parser";
 import { RichText } from "./RichText";
 
 type MultimodalEditorProps = {
@@ -1825,7 +1826,7 @@ function useMultimodalEditorController({
     const next = htmlToAcademicMarkdown(editor.innerHTML);
     if (next.length > maxLength) {
       renderVisual(markdownToEditorHtml(value));
-      const reached = `Se alcanzó el máximo de ${maxLength.toLocaleString("es-CL")} caracteres.`;
+      const reached = `Se alcanzó el máximo de ${formatChileanInteger(maxLength)} caracteres.`;
       setAnnouncement(reached);
       setNotice({ text: reached, tone: "bad" });
       return;
@@ -2558,7 +2559,7 @@ function useMultimodalEditorController({
     applyTool(command.action as ToolAction);
   };
 
-  const counter = `${value.length.toLocaleString("es-CL")} / ${maxLength.toLocaleString("es-CL")}`;
+  const counter = `${formatChileanInteger(value.length)} / ${formatChileanInteger(maxLength)}`;
 
   // Implements: REQ-EDITOR-10
   const handleInvalid = (event: InvalidEvent<HTMLTextAreaElement>) => {

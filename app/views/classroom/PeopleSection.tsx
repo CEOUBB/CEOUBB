@@ -18,6 +18,7 @@ import {
   type ExpandableActionBarItem,
 } from "@/components/motion/expandable-action-bar";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { Course } from "../../../lib/courses";
 import { ClassroomStudent } from "../../../lib/firebase-classroom-client";
 import {
@@ -36,7 +37,11 @@ import {
 import { initials, type User } from "../../../lib/portal-utils";
 import { sectionRoleLabel, type SectionRole } from "../../../lib/section-roles";
 import { Avatar } from "../../portal-ui";
-import { EnrollmentImport } from "./EnrollmentImport";
+
+const EnrollmentImport = dynamic(
+  () => import("./EnrollmentImport").then((module) => module.EnrollmentImport),
+  { ssr: false }
+);
 
 const GROUPS: { key: ParticipantGroup; label: string; action: string }[] = [
   { key: "teaching", label: "Equipo docente", action: "Ver equipo docente" },

@@ -13,6 +13,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { Course } from "../../../lib/courses";
+import { formatChileanInteger } from "../../../lib/format-numbers";
 import {
   ClassroomState,
   ClassroomStudent,
@@ -39,17 +40,24 @@ import {
 import { hapticTap, useIsMobileApp } from "../../../lib/mobile-bridge";
 import { firebaseUidOf } from "../../../lib/section-roles";
 import { formatBytes, formatDay, type User } from "../../../lib/portal-utils";
-import { MobileSheet } from "../../mobile-shell";
+import { MobileSheet } from "../../mobile-sheet";
 import { PaginationActions } from "./PaginationActions";
 import { filterRoster, paginateList, type Note } from "./classroom-utils";
 import { EmptyState } from "./EmptyState";
-import { GradebookSettingsEditor } from "./GradebookSettingsEditor";
-import { FinalGradeRecordsPanel } from "./FinalGradeRecordsPanel";
 import { TeamSubmissionPicker } from "./TeamSubmissionPicker";
 import { SubmissionSlot, useOwnSubmissions, useSubmissionUpload } from "./SubmissionSlot";
 import type { GradeHistorySelection } from "./GradeHistoryDialog";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { toast } from "../../../lib/toast";
+
+const GradebookSettingsEditor = dynamic(
+  () => import("./GradebookSettingsEditor").then((module) => module.GradebookSettingsEditor),
+  { ssr: false }
+);
+const FinalGradeRecordsPanel = dynamic(
+  () => import("./FinalGradeRecordsPanel").then((module) => module.FinalGradeRecordsPanel),
+  { ssr: false }
+);
 
 const GradeHistoryDialog = dynamic(
   () => import("./GradeHistoryDialog").then((module) => module.GradeHistoryDialog),
@@ -1166,8 +1174,7 @@ function FeedbackDialog({
         <div className="grade-feedback-meta" id="grade-feedback-help">
           <span>Déjalo vacío para retirar la retroalimentación.</span>
           <span className="num">
-            {value.length.toLocaleString("es-CL")} /{" "}
-            {MAX_GRADE_FEEDBACK_LENGTH.toLocaleString("es-CL")}
+            {formatChileanInteger(value.length)} / {formatChileanInteger(MAX_GRADE_FEEDBACK_LENGTH)}
           </span>
         </div>
         {error && (

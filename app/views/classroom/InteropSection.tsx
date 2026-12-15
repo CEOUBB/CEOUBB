@@ -23,7 +23,7 @@ import {
   type InteropResource,
   type InteropTool,
 } from "../../../lib/interop/client";
-import { MAX_PACKAGE_BYTES } from "../../../lib/interop/zip";
+import { MAX_PACKAGE_BYTES } from "../../../lib/interop/limits";
 import type { Note } from "./classroom-utils";
 import { InteropAuthoringPanel } from "./InteropAuthoringPanel";
 import { ToolRegistration } from "./InteropToolRegistration";

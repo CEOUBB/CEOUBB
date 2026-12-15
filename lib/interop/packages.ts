@@ -1,27 +1,9 @@
-import { z } from "zod";
 import { child, children, descendants, nodeText, parseXml } from "./xml.ts";
-import { openPackageZip, safePackagePath } from "./zip.ts";
+import { MAX_ENTRY_BYTES, openPackageZip, safePackagePath } from "./zip.ts";
 import { fail } from "./errors.ts";
+import { packageManifestSchema, type PackageManifest } from "./package-manifest.ts";
 
-export const packageManifestSchema = z.object({
-  kind: z.enum(["scorm12", "scorm2004", "xapi"]),
-  title: z.string().min(1).max(160),
-  launchPath: z.string().max(240),
-  activityId: z.string().max(1000),
-  files: z
-    .array(
-      z.object({
-        name: z.string().max(240),
-        size: z
-          .number()
-          .int()
-          .min(0)
-          .max(10 * 1024 * 1024),
-      })
-    )
-    .max(1000),
-});
-export type PackageManifest = z.infer<typeof packageManifestSchema>;
+export { packageManifestSchema, type PackageManifest };
 
 export async function inspectLearningPackage(bytes: Uint8Array) {
   const archive = await openPackageZip(bytes);
@@ -79,7 +61,10 @@ export async function inspectLearningPackage(bytes: Uint8Array) {
   if (!/\.html?$/i.test(launchPath) || !archive.has(launchPath))
     fail("El documento de lanzamiento HTML no existe.");
   // Implements: REQ-QMD-06
-  await Promise.all(archive.entries.map((entry) => archive.read(entry.name)));
+  for (const entry of archive.entries) {
+    // react-doctor-disable-next-line async-await-in-loop
+    await archive.read(entry.name, MAX_ENTRY_BYTES);
+  }
   const manifest = packageManifestSchema.parse({
     kind,
     title: title.slice(0, 160),

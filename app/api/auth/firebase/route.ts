@@ -84,16 +84,18 @@ export async function POST(request: Request) {
     const email = normalizeAccessEmail(account?.email ?? "");
     if (!account?.localId || !account.emailVerified)
       return error("Tu correo de Google debe estar verificado.", 403);
-    if (!(await firebaseCredentialIsActive(idToken, account.localId)))
-      return error("Vuelve a autenticarte con Google.", 401);
 
     const db = getDb();
-    const existing = await db.select().from(users).where(eq(users.email, email)).limit(1);
+    const [credentialActive, existing] = await Promise.all([
+      firebaseCredentialIsActive(idToken, account.localId),
+      db.select().from(users).where(eq(users.email, email)).limit(1),
+    ]);
+
+    if (!credentialActive) return error("Vuelve a autenticarte con Google.", 401);
     let user = existing[0];
 
     const derivedRole = roleForEmail(email);
-    // Si la cuenta ya posee rol administrativo 'owner' en la base de datos, se autoriza su acceso.
-    // De lo contrario, se exige que el correo pertenezca a un dominio institucional válido.
+
     if (!user || user.role !== "owner") {
       if (!derivedRole) return error(ACCESS_REJECTION_MESSAGE, 403);
     }
@@ -119,29 +121,33 @@ export async function POST(request: Request) {
     }
 
     const safeUser = publicUser(user);
-    if (role === "student") {
-      const claimTasks: ReadonlyArray<{ label: string; run: () => Promise<unknown> }> = [
-        {
-          label: "[Bulk Pending Enrollment]:",
-          run: () => claimPendingEnrollments({ id: safeUser.id, email: safeUser.email }),
-        },
-        {
-          label: "[Moodle Pending Enrollment]:",
-          run: () => claimPendingMoodleEnrollments(safeUser),
-        },
-        {
-          label: "[ADECCA Pending Enrollment]:",
-          run: () => claimPendingAdeccaEnrollments(safeUser),
-        },
-      ];
-      const claimResults = await Promise.allSettled(claimTasks.map((task) => task.run()));
-      for (const [index, claimResult] of claimResults.entries()) {
-        if (claimResult.status === "rejected") {
-          console.error(claimTasks[index]!.label, claimResult.reason);
-        }
+    const claimTasks: ReadonlyArray<{ label: string; run: () => Promise<unknown> }> =
+      role === "student"
+        ? [
+            {
+              label: "[Bulk Pending Enrollment]:",
+              run: () => claimPendingEnrollments({ id: safeUser.id, email: safeUser.email }),
+            },
+            {
+              label: "[Moodle Pending Enrollment]:",
+              run: () => claimPendingMoodleEnrollments(safeUser),
+            },
+            {
+              label: "[ADECCA Pending Enrollment]:",
+              run: () => claimPendingAdeccaEnrollments(safeUser),
+            },
+          ]
+        : [];
+    const [cookie, claimResults] = await Promise.all([
+      createSession(user.id),
+      Promise.allSettled(claimTasks.map((task) => task.run())),
+    ]);
+    for (const [index, claimResult] of claimResults.entries()) {
+      if (claimResult.status === "rejected") {
+        console.error(claimTasks[index]!.label, claimResult.reason);
       }
     }
-    const cookie = await createSession(user.id);
+
     const googlePhoto =
       account.photoUrl ||
       account.providerUserInfo?.find((provider) => provider.photoUrl)?.photoUrl ||

@@ -1,25 +1,21 @@
 import { z } from "zod";
+import {
+  CATEGORIAS_SOPORTE,
+  CATEGORIA_ETIQUETAS,
+  type CategoriaSoporte,
+  type ErroresPorCampo,
+  type SolicitudSoporte,
+} from "./support-request-client.ts";
+
+export {
+  CATEGORIAS_SOPORTE,
+  CATEGORIA_ETIQUETAS,
+  type CategoriaSoporte,
+  type ErroresPorCampo,
+  type SolicitudSoporte,
+};
 
 // Implements: REQ-SUP-01
-// Fuente única de la forma de una solicitud de soporte. El formulario del
-// navegador y el manejador de ruta validan contra este mismo esquema; el
-// servidor nunca confía en el veredicto del cliente.
-
-export const CATEGORIAS_SOPORTE = [
-  "soporte-tecnico",
-  "sugerencia",
-  "reporte-error",
-  "duda-academica",
-] as const;
-
-export type CategoriaSoporte = (typeof CATEGORIAS_SOPORTE)[number];
-
-export const CATEGORIA_ETIQUETAS: Record<CategoriaSoporte, string> = {
-  "soporte-tecnico": "Soporte técnico",
-  sugerencia: "Sugerencia",
-  "reporte-error": "Reporte de error",
-  "duda-academica": "Duda académica",
-};
 
 /** Tiempo mínimo, en milisegundos, entre presentar el formulario y enviarlo. */
 export const DURACION_MINIMA_MS = 3000;
@@ -72,11 +68,7 @@ export const envioSoporteSchema = solicitudSoporteSchema.extend({
   cfTurnstileResponse: z.string().max(2048).optional(),
 });
 
-export type SolicitudSoporte = z.infer<typeof solicitudSoporteSchema>;
 export type EnvioSoporte = z.infer<typeof envioSoporteSchema>;
-
-/** Errores por campo, en la forma que consume el formulario. */
-export type ErroresPorCampo = Partial<Record<keyof SolicitudSoporte, string>>;
 
 export function erroresPorCampo(error: z.ZodError): ErroresPorCampo {
   const salida: ErroresPorCampo = {};

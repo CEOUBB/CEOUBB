@@ -135,41 +135,56 @@ export async function firebaseCredentialIsActive(idToken: string, uid: string) {
   return !fields.disabled.booleanValue && claims.auth_time > fields.revokedAt.integerValue;
 }
 
+const deleteCollectionPageSchema = z.object({
+  documents: z.array(z.object({ name: z.string() })).optional(),
+  nextPageToken: z.string().optional(),
+});
+
 // La cuenta relacional permanece hasta completar la limpieza, permitiendo reintentar.
 export async function deleteFirebaseAccountData(userId: string) {
   if (userId.startsWith("dev:")) return;
   const uid = firebaseUid(userId);
   const token = await googleAccessToken();
-  const pageSchema = z.object({
-    documents: z.array(z.object({ name: z.string() })).optional(),
-    nextPageToken: z.string().optional(),
-  });
-  for (const collection of [
+  const collections = [
     `enrollments/${uid}/sections`,
     `users/${uid}/settings`,
     `users/${uid}/calendar_events`,
     `users/${uid}/notificationReads`,
-  ]) {
-    let pageToken = "";
-    do {
-      const query = new URLSearchParams({ pageSize: "100", ...(pageToken ? { pageToken } : {}) });
-      const response = await fetch(
-        `${firebaseRestOrigins().firestore}/v1/${documents}/${collection}?${query}`,
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      if (!response.ok) throw new Error("No se pudo limpiar el acceso Firebase.");
-      const page = pageSchema.parse(await response.json());
-      const prefix = `${documents}/${collection}/`;
-      if (
-        page.documents?.some(
-          (doc) => !doc.name.startsWith(prefix) || doc.name.slice(prefix.length).includes("/")
+  ];
+
+  await Promise.all(
+    collections.map(async (collection) => {
+      let pageToken = "";
+
+      do {
+        const query = new URLSearchParams({
+          pageSize: "100",
+          ...(pageToken ? { pageToken } : {}),
+        });
+        const response = await fetch(
+          `${firebaseRestOrigins().firestore}/v1/${documents}/${collection}?${query}`,
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+
+        if (!response.ok) throw new Error("No se pudo limpiar el acceso Firebase.");
+        const page = deleteCollectionPageSchema.parse(await response.json());
+        const prefix = `${documents}/${collection}/`;
+
+        if (
+          page.documents?.some(
+            (doc) => !doc.name.startsWith(prefix) || doc.name.slice(prefix.length).includes("/")
+          )
         )
-      )
-        throw new Error("Ruta de limpieza inválida.");
-      await commitFirestoreWrites((page.documents ?? []).map(({ name }) => ({ delete: name })));
-      pageToken = page.nextPageToken ?? "";
-    } while (pageToken);
-  }
+          throw new Error("Ruta de limpieza inválida.");
+
+        if (page.documents?.length) {
+          await commitFirestoreWrites(page.documents.map(({ name }) => ({ delete: name })));
+        }
+
+        pageToken = page.nextPageToken ?? "";
+      } while (pageToken);
+    })
+  );
   await commitFirestoreWrites([{ delete: `${documents}/users/${uid}` }]);
   // Se conserva authRevocations como lápida: un ID token anterior nunca recrea el perfil.
   const authToken = await googleAccessToken("https://www.googleapis.com/auth/identitytoolkit");

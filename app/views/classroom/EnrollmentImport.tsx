@@ -13,6 +13,7 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import type { EnrollmentImportPreview, EnrollmentImportStatus } from "../../../lib/bulk-enrollment";
+import { formatChileanDecimal, formatChileanInteger } from "../../../lib/format-numbers";
 
 const CLIENT_FILE_LIMIT = 5 * 1024 * 1024;
 
@@ -74,7 +75,7 @@ export function EnrollmentImport({
       if (announce) {
         setNotice({
           text: data.canApply
-            ? `Previsualización lista: ${data.totalRows.toLocaleString("es-CL")} estudiantes.`
+            ? `Previsualización lista: ${formatChileanInteger(data.totalRows)} estudiantes.`
             : "La previsualización contiene filas que debes corregir.",
           tone: data.canApply ? "ok" : "bad",
         });
@@ -119,7 +120,7 @@ export function EnrollmentImport({
       setNotice({
         text: data.projectionPending
           ? data.error || "Las matrículas se guardaron, pero su acceso al aula sigue pendiente."
-          : `${changed.toLocaleString("es-CL")} matrículas activadas y ${data.pending.toLocaleString("es-CL")} pendientes de primer ingreso.`,
+          : `${formatChileanInteger(changed)} matrículas activadas y ${formatChileanInteger(data.pending)} pendientes de primer ingreso.`,
         tone: data.projectionPending ? "warning" : "ok",
       });
     } catch (cause) {
@@ -309,7 +310,7 @@ function SummaryItem({ label, value }: { label: string; value: number }) {
   return (
     <div>
       <dt>{label}</dt>
-      <dd className="num">{value.toLocaleString("es-CL")}</dd>
+      <dd className="num">{formatChileanInteger(value)}</dd>
     </div>
   );
 }
@@ -327,8 +328,9 @@ function statusLabel(status: EnrollmentImportStatus) {
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.ceil(bytes / 1024).toLocaleString("es-CL")} KB`;
-  return `${(bytes / (1024 * 1024)).toLocaleString("es-CL", { maximumFractionDigits: 1 })} MB`;
+
+  if (bytes < 1024 * 1024) return `${formatChileanInteger(Math.ceil(bytes / 1024))} KB`;
+  return `${formatChileanDecimal(bytes / (1024 * 1024))} MB`;
 }
 
 async function responseError(response: Response, fallback: string) {

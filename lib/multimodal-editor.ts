@@ -6,7 +6,7 @@ import {
   safeLinkDestination,
   type RichBlock,
   type RichInline,
-} from "./rich-text.ts";
+} from "./rich-text-parser.ts";
 
 export const EDITOR_MODES = ["visual", "markdown", "html"] as const;
 export type EditorMode = (typeof EDITOR_MODES)[number];

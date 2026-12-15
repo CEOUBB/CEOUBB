@@ -5,7 +5,7 @@ import { sessions } from "../../../../db/schema.ts";
 import { privateJson } from "../../../../lib/api-http.ts";
 import {
   currentSessionTokenHash,
-  destroySession,
+  expiredSessionCookie,
   getSessionUser,
   sessionPublicId,
 } from "../../../../lib/auth.ts";
@@ -134,7 +134,7 @@ export async function DELETE(request: Request) {
     return privateJson(
       { revoked: parsed.data.id, current: true, scope: "all" },
       {
-        headers: { "Set-Cookie": await destroySession(request) },
+        headers: { "Set-Cookie": expiredSessionCookie() },
       }
     );
   } catch (cause) {

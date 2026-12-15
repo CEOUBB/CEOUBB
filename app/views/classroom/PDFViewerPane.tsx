@@ -10,6 +10,7 @@ import {
 import { usePDFSlick } from "@pdfslick/react";
 import { GlobalWorkerOptions } from "pdfjs-dist";
 import "@pdfslick/react/dist/pdf_viewer.css";
+import { formatChileanInteger } from "../../../lib/format-numbers";
 
 /*
   El paquete del visor apunta a un worker congelado en la versión de PDF.js con
@@ -62,7 +63,7 @@ export function PDFViewerPane({ url, fileName }: { url: string; fileName: string
         <p className="review-doc-page num" role="status">
           {isDocumentLoaded ? (
             <>
-              Página {pageNumber.toLocaleString("es-CL")} de {numPages.toLocaleString("es-CL")}
+              Página {formatChileanInteger(pageNumber)} de {formatChileanInteger(numPages)}
             </>
           ) : (
             "Abriendo documento…"

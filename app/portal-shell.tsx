@@ -1,6 +1,15 @@
 "use client";
 
-import { lazy, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import {
+  Suspense,
+  lazy,
+  memo,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -17,8 +26,7 @@ import type { Course } from "../lib/courses";
 import { calendarEntries, firstName, roleLabel, type User } from "../lib/portal-utils";
 import { Menu } from "./animated-menu";
 import { navItems, type Screen } from "./portal-types";
-import { m } from "motion/react";
-import { Drawer } from "vaul";
+import * as m from "motion/react-m";
 import type { CourseActivity, CourseGradebook } from "../lib/firebase-classroom-client";
 import type { CommunicationReadCursor, MessageThreadSummary } from "../lib/communications.ts";
 import type { ManagedCourse } from "../lib/course-management";
@@ -28,6 +36,12 @@ import type { NotificationItem } from "../lib/communications.ts";
 import { SiteFooter } from "./site-footer";
 import { CoursesDashboard } from "./views/CoursesDashboard";
 import type { SectionMembership, SectionRole } from "../lib/section-roles";
+
+const MobileNotificationsDrawer = lazy(() =>
+  import("./portal-notifications-drawer").then((module) => ({
+    default: module.MobileNotificationsDrawer,
+  }))
+);
 
 import {
   AdminSkeleton,
@@ -138,7 +152,7 @@ function useDismissablePopovers(
   }, [first, second]);
 }
 
-export function PortalHeader({
+export const PortalHeader = memo(function PortalHeader({
   sidebarOpen,
   user,
   context,
@@ -198,7 +212,7 @@ export function PortalHeader({
     if (menu) menu.open = false;
   }, []);
 
-  const notificationContent = (
+  const notificationContent = notificationsOpen ? (
     <NotificationList
       items={notifications}
       loading={notificationsLoading}
@@ -212,7 +226,7 @@ export function PortalHeader({
         onCommunications();
       }}
     />
-  );
+  ) : null;
 
   return (
     <header
@@ -235,7 +249,14 @@ export function PortalHeader({
         onClick={onHome}
         type="button"
       >
-        <Image src="/brand/ubb-shield.webp" alt="" aria-hidden="true" width={388} height={594} />
+        <Image
+          src="/brand/access/ubb-shield-header.webp"
+          alt=""
+          aria-hidden="true"
+          width={84}
+          height={129}
+          unoptimized
+        />
         <strong>Centro de Estudio UBB</strong>
       </button>
       {/* El contexto vive en su propia miga: pegarlo dentro de la marca deja el rótulo sin separación. */}
@@ -305,26 +326,12 @@ export function PortalHeader({
             </m.div>
           )}
         </details>
-        {mobile && (
-          <Drawer.Root
-            onOpenChange={(open) => {
-              if (!open) closeNotifications();
-            }}
-            open={notificationsOpen}
-          >
-            <Drawer.Portal>
-              <Drawer.Overlay className="sheet-overlay" />
-              <Drawer.Content
-                aria-describedby={undefined}
-                className="sheet-content notification-popover"
-              >
-                <Drawer.Handle className="sheet-handle" />
-                <Drawer.Title className="sr-only">Notificaciones</Drawer.Title>
-                <button data-hardware-back hidden onClick={closeNotifications} type="button" />
-                {notificationContent}
-              </Drawer.Content>
-            </Drawer.Portal>
-          </Drawer.Root>
+        {mobile && notificationsOpen && (
+          <Suspense fallback={null}>
+            <MobileNotificationsDrawer onClose={closeNotifications} open={notificationsOpen}>
+              {notificationContent}
+            </MobileNotificationsDrawer>
+          </Suspense>
         )}
         <details
           className="account-menu"
@@ -384,9 +391,9 @@ export function PortalHeader({
       </div>
     </header>
   );
-}
+});
 
-export function PortalSidebar({
+export const PortalSidebar = memo(function PortalSidebar({
   open,
   screen,
   courses,
@@ -477,7 +484,7 @@ export function PortalSidebar({
       </div>
     </aside>
   );
-}
+});
 
 export function PortalMainView({
   screen,

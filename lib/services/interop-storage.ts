@@ -8,7 +8,12 @@ import { packageBuffer } from "../interop/zip.ts";
 import { inspectLearningPackage, packageContentType } from "../interop/packages.ts";
 import { resolveQaRuntime } from "../qa-runtime.ts";
 import { FIREBASE_PROJECT_ID, googleAccessToken, STORAGE_SCOPE } from "./enrollment-projection.ts";
-import { authorizeInteropSection, insertInteropResource } from "./interop.ts";
+import {
+  authorizeInteropSection,
+  hasInteropSectionAuthorization,
+  insertInteropResource,
+  type InteropSectionAuthorization,
+} from "./interop.ts";
 
 // Implements: REQ-STG-01, REQ-STG-04
 export function storageBucket(): string {
@@ -102,9 +107,12 @@ export async function runWithConcurrency<T>(
 export async function importLearningPackage(
   actor: PublicUser,
   sectionId: string,
-  bytes: Uint8Array
+  bytes: Uint8Array,
+  authorization?: InteropSectionAuthorization
 ) {
-  await authorizeInteropSection(actor, sectionId, true);
+  if (!hasInteropSectionAuthorization(authorization, actor, sectionId, true)) {
+    await authorizeInteropSection(actor, sectionId, true);
+  }
   const fingerprint = Buffer.from(
     await crypto.subtle.digest("SHA-256", packageBuffer(bytes))
   ).toString("hex");
@@ -115,6 +123,7 @@ export async function importLearningPackage(
       and(eq(interopResources.sectionId, sectionId), eq(interopResources.fingerprint, fingerprint))
     )
     .limit(1);
+
   if (existing) return { id: existing.id, reused: true };
   const { archive, manifest } = await inspectLearningPackage(bytes);
   if (archive.entries.length > MAX_WORKER_PACKAGE_ENTRIES) {
@@ -128,6 +137,7 @@ export async function importLearningPackage(
   const token = await googleAccessToken(STORAGE_SCOPE);
   const uploaded: string[] = [];
   let published = false;
+
   try {
     // Implements: REQ-INT-05 REQ-QMD-06
     const originalPath = prefix + "original.zip";

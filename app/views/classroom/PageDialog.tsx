@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "@phosphor-icons/react";
-import { MobileSheet } from "../../mobile-shell";
+import { MobileSheet } from "../../mobile-sheet";
 import { useCompactViewport } from "../calendar/calendar-constants";
 
 // Implements: REQ-PAGE-03, REQ-CAP-05

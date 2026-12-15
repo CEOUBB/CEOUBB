@@ -1,5 +1,4 @@
 import { NextResponse } from "next/server";
-import * as Sentry from "@sentry/nextjs";
 import { getSessionUser } from "../../../lib/auth";
 
 // Implements: REQ-SEC-11
@@ -21,6 +20,7 @@ export async function GET(request: Request) {
   try {
     throw new Error("Sentry Server-Side Test Error — CEOUBB API");
   } catch (error) {
+    const Sentry = await import("@sentry/nextjs");
     const eventId = Sentry.captureException(error);
     await Sentry.flush(2000);
     return NextResponse.json({

@@ -44,6 +44,7 @@ export const sessions = sqliteTable(
   (table) => [
     index("idx_sessions_user_id").on(table.userId),
     index("idx_sessions_expires_at").on(table.expiresAt),
+    index("idx_sessions_user_created").on(table.userId, table.createdAt, table.expiresAt),
   ]
 );
 
@@ -186,6 +187,18 @@ export const matriculas = sqliteTable(
     index("idx_matriculas_usuario").on(table.usuarioId),
     index("idx_matriculas_usuario_estado").on(table.usuarioId, table.estado),
     index("idx_matriculas_seccion_estado").on(table.seccionId, table.estado),
+    index("idx_matriculas_usuario_estado_seccion").on(
+      table.usuarioId,
+      table.estado,
+      table.seccionId,
+      table.rolSeccion
+    ),
+    index("idx_matriculas_seccion_estado_usuario").on(
+      table.seccionId,
+      table.estado,
+      table.usuarioId,
+      table.rolSeccion
+    ),
   ]
 );
 
@@ -211,6 +224,8 @@ export const assistantAssignments = sqliteTable(
   (table) => [
     uniqueIndex("idx_assistant_section_user").on(table.seccionId, table.usuarioId),
     index("idx_assistant_section").on(table.seccionId),
+    index("idx_assistant_user").on(table.usuarioId),
+    index("idx_assistant_created_by").on(table.createdBy),
   ]
 );
 
@@ -229,6 +244,7 @@ export const matriculasPendientes = sqliteTable(
   (table) => [
     uniqueIndex("idx_matriculas_pendientes_seccion_email").on(table.seccionId, table.email),
     index("idx_matriculas_pendientes_email").on(table.email),
+    index("idx_matriculas_pendientes_imported_by").on(table.importedBy),
   ]
 );
 
@@ -260,6 +276,7 @@ export const moodleImports = sqliteTable(
   (table) => [
     uniqueIndex("idx_moodle_imports_section_fingerprint").on(table.seccionId, table.fingerprint),
     index("idx_moodle_imports_section_updated").on(table.seccionId, table.updatedAt),
+    index("idx_moodle_imports_actor").on(table.actorId),
   ]
 );
 
@@ -328,6 +345,7 @@ export const adeccaImports = sqliteTable(
   (table) => [
     uniqueIndex("idx_adecca_imports_section_fingerprint").on(table.seccionId, table.fingerprint),
     index("idx_adecca_imports_section_updated").on(table.seccionId, table.updatedAt),
+    index("idx_adecca_imports_actor").on(table.actorId),
   ]
 );
 
@@ -360,6 +378,7 @@ export const adeccaImportRunItems = sqliteTable(
       table.outcome,
       table.appliedAt
     ),
+    index("idx_adecca_run_items_pending").on(table.importId, table.runToken, table.appliedAt),
   ]
 );
 
@@ -458,5 +477,6 @@ export const solicitudesSoporte = sqliteTable(
     index("idx_soporte_ip_created").on(table.ipHash, table.createdAt),
     index("idx_soporte_estado_created").on(table.estado, table.createdAt),
     index("idx_support_requests_created_at").on(table.createdAt),
+    index("idx_soporte_user").on(table.userId),
   ]
 );

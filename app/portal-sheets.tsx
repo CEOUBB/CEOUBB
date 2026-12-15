@@ -2,7 +2,7 @@
 
 import { FolderSimple } from "@phosphor-icons/react";
 import type { Course } from "../lib/courses";
-import { MobileSheet } from "./mobile-shell";
+import { MobileSheet } from "./mobile-sheet";
 
 export function MobileCoursesSheet({
   open,

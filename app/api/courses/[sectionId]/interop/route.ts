@@ -6,7 +6,7 @@ import {
   readJson,
   sessionActor,
 } from "../../../../../lib/interop/http.ts";
-import { MAX_PACKAGE_BYTES } from "../../../../../lib/interop/zip.ts";
+import { MAX_PACKAGE_BYTES } from "../../../../../lib/interop/limits.ts";
 import { isSectionId } from "../../../../../lib/section-roles.ts";
 import {
   authorizeInteropSection,
@@ -41,15 +41,25 @@ export async function POST(request: Request, context: Context) {
     if (!sectionId || sectionId.length > 100 || !isSectionId(sectionId)) {
       fail("La sección no es válida.", 400);
     }
-    await authorizeInteropSection(actor, sectionId, true);
+    const authorization = await authorizeInteropSection(actor, sectionId, true);
     const type = request.headers.get("content-type")?.split(";")[0].trim();
+
     if (type === "application/zip")
       return json(
-        await importLearningPackage(actor, sectionId, await readBytes(request, MAX_PACKAGE_BYTES)),
+        await importLearningPackage(
+          actor,
+          sectionId,
+          await readBytes(request, MAX_PACKAGE_BYTES),
+          authorization
+        ),
         201
       );
+
     if (type !== "application/json") fail("Selecciona un paquete ZIP o una herramienta LTI.", 415);
-    return json({ id: await linkLtiResource(actor, sectionId, await readJson(request)) }, 201);
+    return json(
+      { id: await linkLtiResource(actor, sectionId, await readJson(request), authorization) },
+      201
+    );
   } catch (error) {
     return interopFailure(error);
   }
