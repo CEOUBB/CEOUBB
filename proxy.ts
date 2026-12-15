@@ -17,10 +17,11 @@ export function proxy(request: NextRequest) {
   const hostname = qaRuntime
     ? (request.headers.get("host") ?? "").split(":")[0]
     : request.nextUrl.hostname;
+  const isInteropContent = request.nextUrl.pathname.startsWith("/api/interop/content/");
   if (
     configuredHostname &&
-    hostname === configuredHostname &&
-    !request.nextUrl.pathname.startsWith("/api/interop/content/")
+    ((hostname === configuredHostname && !isInteropContent) ||
+      (hostname !== configuredHostname && isInteropContent))
   ) {
     return new NextResponse("No encontrado", {
       status: 404,
@@ -41,18 +42,21 @@ export function proxy(request: NextRequest) {
 
   const response = privateRoot ? NextResponse.rewrite(target) : NextResponse.next();
 
-  if (request.nextUrl.pathname === "/" || request.nextUrl.pathname === "/campus") {
+  const pathname = request.nextUrl.pathname;
+  const isPublicApi =
+    pathname === "/api/interop/lti/configuration" ||
+    pathname === "/api/interop/lti/jwks" ||
+    isInteropContent;
+  const isPrivateApi = pathname.startsWith("/api/") && !isPublicApi;
+
+  if (pathname === "/" || pathname === "/campus") {
     response.headers.set(
       "Vary",
       "Cookie, RSC, Next-Router-State-Tree, Next-Router-Prefetch, Next-Router-Segment-Prefetch"
     );
   }
 
-  if (
-    privateRoot ||
-    request.nextUrl.pathname === "/campus" ||
-    request.nextUrl.pathname.startsWith("/api/auth/")
-  ) {
+  if (privateRoot || pathname === "/campus" || isPrivateApi) {
     response.headers.set("Cache-Control", "private, no-store");
     response.headers.append("Vary", "*");
   }

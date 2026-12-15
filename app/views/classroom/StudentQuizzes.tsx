@@ -151,6 +151,8 @@ export function StudentQuizzes({
   );
 }
 
+const AUTO_SUBMIT_MAX_JITTER_MS = 3000;
+
 function QuizRunner({
   courseId,
   quiz,
@@ -178,7 +180,16 @@ function QuizRunner({
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>());
   const pendingValues = useRef(new Map<string, QuizAnswer>());
   const chains = useRef(new Map<string, Promise<void>>());
+  const expiryTimer = useRef<number | null>(null);
+  const submittingRef = useRef(false);
   const expiredSubmission = useRef(false);
+
+  const clearExpiryTimer = useCallback(() => {
+    if (expiryTimer.current !== null) {
+      window.clearTimeout(expiryTimer.current);
+      expiryTimer.current = null;
+    }
+  }, []);
 
   const persist = useCallback(
     (questionId: string, value: QuizAnswer) => {
@@ -230,7 +241,10 @@ function QuizRunner({
   }, [persist]);
 
   const submit = useCallback(async () => {
-    if (submitting) return;
+    clearExpiryTimer();
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    expiredSubmission.current = true;
     setSubmitting(true);
     setSubmitError("");
     await flush();
@@ -240,9 +254,15 @@ function QuizRunner({
       setSubmitError(
         cause instanceof Error ? cause.message : "No se pudo entregar el cuestionario."
       );
+      submittingRef.current = false;
       setSubmitting(false);
     }
-  }, [courseId, flush, onResult, quiz.id, submitting]);
+  }, [clearExpiryTimer, courseId, flush, onResult, quiz.id]);
+
+  const submitRef = useRef(submit);
+  useEffect(() => {
+    submitRef.current = submit;
+  }, [submit]);
 
   useEffect(() => {
     const interval = window.setInterval(
@@ -252,17 +272,27 @@ function QuizRunner({
     return () => window.clearInterval(interval);
   }, [attempt.expiresAt]);
 
+  const expired = remaining <= 0;
   useEffect(() => {
-    if (remaining > 0 || expiredSubmission.current) return;
-    expiredSubmission.current = true;
-    void submit();
-  }, [remaining, submit]);
+    if (!expired || expiredSubmission.current) return;
+    const delayMs = Math.floor(Math.random() * (AUTO_SUBMIT_MAX_JITTER_MS + 1));
+    expiryTimer.current = window.setTimeout(() => {
+      expiryTimer.current = null;
+      if (expiredSubmission.current) return;
+      expiredSubmission.current = true;
+      void submitRef.current();
+    }, delayMs);
+    return () => {
+      clearExpiryTimer();
+    };
+  }, [clearExpiryTimer, expired]);
 
   useEffect(
     () => () => {
+      clearExpiryTimer();
       for (const timer of timers.current.values()) clearTimeout(timer);
     },
-    []
+    [clearExpiryTimer]
   );
 
   let answered = 0;

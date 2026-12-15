@@ -24,7 +24,10 @@ const eslintConfig = defineConfig([
     "public/vendor/**",
     "vendor/**",
     "android/**",
-    "firebase/**",
+    "firebase/functions/generated/**",
+    "firebase/functions/node_modules/**",
+    "firebase/*.rules",
+    "firebase/*.json",
     ".claude/**",
     ".agents/**",
     "node_modules/**",
@@ -83,6 +86,19 @@ const eslintConfig = defineConfig([
           caughtErrorsIgnorePattern: "^_",
         },
       ],
+    },
+  },
+  {
+    files: ["firebase/functions/*.js"],
+    languageOptions: {
+      ecmaVersion: "latest",
+      sourceType: "commonjs",
+      globals: {
+        ...globals.node,
+      },
+    },
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
     },
   },
 ]);

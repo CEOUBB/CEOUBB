@@ -1,6 +1,6 @@
-import { and, desc, eq, gt, inArray, lte } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, lte } from "drizzle-orm";
 import { getDb } from "../db/index.ts";
-import { sessions, users } from "../db/schema.ts";
+import { interopGrants, sessions, users } from "../db/schema.ts";
 import type { AccountRole } from "./access-policy.ts";
 import type { SessionState } from "./portal-utils.ts";
 import { MAX_PAGE_SIZE, listUserSections } from "./services/academic-catalog.ts";
@@ -23,12 +23,55 @@ const SESSION_SECONDS = 60 * 60 * 24 * 30;
 const SESSION_SECURE =
   resolveQaRuntime() || process.env.NODE_ENV !== "production" ? "" : "; Secure";
 
+export const EXPIRED_SESSION_PRUNE_BATCH = 500;
+export const EXPIRED_INTEROP_GRANT_PRUNE_BATCH = 500;
+
+function boundedPruneLimit(limit: number, max: number): number {
+  if (!Number.isFinite(limit)) return max;
+  return Math.max(1, Math.min(max, Math.trunc(limit)));
+}
+
 // Implements: REQ-PERF-02
-export async function pruneExpiredSessions(): Promise<number> {
+export async function pruneExpiredSessionsBatch(
+  limit: number = EXPIRED_SESSION_PRUNE_BATCH
+): Promise<number> {
   const db = getDb();
   const now = new Date().toISOString();
-  const result = await db.delete(sessions).where(lte(sessions.expiresAt, now));
-  return Number(result.rowsAffected ?? 0);
+  const batchLimit = boundedPruneLimit(limit, EXPIRED_SESSION_PRUNE_BATCH);
+  const expired = await db
+    .select({ tokenHash: sessions.tokenHash })
+    .from(sessions)
+    .where(lte(sessions.expiresAt, now))
+    .orderBy(asc(sessions.expiresAt))
+    .limit(batchLimit);
+  if (expired.length === 0) return 0;
+  const ids = expired.map((row) => row.tokenHash);
+  const result = await db.delete(sessions).where(inArray(sessions.tokenHash, ids));
+  return Number(result.rowsAffected ?? ids.length);
+}
+
+// Implements: REQ-PERF-02
+export async function pruneExpiredSessions(): Promise<number> {
+  return pruneExpiredSessionsBatch(EXPIRED_SESSION_PRUNE_BATCH);
+}
+
+// Implements: REQ-PERF-02
+export async function pruneExpiredInteropGrants(
+  limit: number = EXPIRED_INTEROP_GRANT_PRUNE_BATCH
+): Promise<number> {
+  const db = getDb();
+  const now = new Date().toISOString();
+  const batchLimit = boundedPruneLimit(limit, EXPIRED_INTEROP_GRANT_PRUNE_BATCH);
+  const expired = await db
+    .select({ tokenHash: interopGrants.tokenHash })
+    .from(interopGrants)
+    .where(lte(interopGrants.expiresAt, now))
+    .orderBy(asc(interopGrants.expiresAt))
+    .limit(batchLimit);
+  if (expired.length === 0) return 0;
+  const ids = expired.map((row) => row.tokenHash);
+  const result = await db.delete(interopGrants).where(inArray(interopGrants.tokenHash, ids));
+  return Number(result.rowsAffected ?? ids.length);
 }
 
 // Implements: REQ-AUTH-01, REQ-PERF-01, REQ-PERF-02, REQ-SEC-14
@@ -64,13 +107,6 @@ export async function createSession(userId: string) {
     createdAt: now.toISOString(),
     expiresAt: expires.toISOString(),
   });
-
-  // 3. Poda probabilística (1 de cada 50 inicios de sesión purga sesiones caducadas en background)
-  if (Math.random() < 0.02) {
-    pruneExpiredSessions().catch((err) =>
-      console.warn("[createSession] Background pruning error:", err)
-    );
-  }
 
   return `${SESSION_COOKIE}=${rawToken}; HttpOnly${SESSION_SECURE}; SameSite=Lax; Path=/; Max-Age=${SESSION_SECONDS}`;
 }

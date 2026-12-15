@@ -31,8 +31,14 @@ import {
   type UpdateTeacherCourseInput,
 } from "../course-management.ts";
 import {
+  commitFirestoreWrites,
+  parseEnrollmentProjection,
   projectEnrollmentToFirestore,
+  toAcademicPeriodWrite,
+  toAcademicSectionWrite,
+  toFirestoreWrite,
   type EnrollmentStatus,
+  type PeriodStatus,
   type SectionRole,
 } from "./enrollment-projection.ts";
 import { boundedLimit, type Page } from "./academic-catalog.ts";
@@ -44,11 +50,17 @@ type EnrollmentProjector = (
   role: SectionRole,
   status: EnrollmentStatus
 ) => Promise<unknown>;
+type SectionAccessProjector = (entry: {
+  seccionId: string;
+  periodoId: string;
+  periodStatus: PeriodStatus;
+}) => Promise<void>;
 
 export type CourseManagementDependencies = {
   db?: Database;
   now?: () => Date;
   projectEnrollment?: EnrollmentProjector;
+  projectSectionAccess?: SectionAccessProjector;
 };
 
 export type CourseManagementErrorCode =
@@ -467,7 +479,37 @@ export async function createTeacherCourse(
     );
   }
   try {
-    await projector(dependencies)(sectionId, actor.id, "teacher", "activa");
+    if (!dependencies.projectEnrollment && !dependencies.projectSectionAccess) {
+      await commitFirestoreWrites([
+        toAcademicPeriodWrite({
+          periodoId: input.periodId,
+          status: period.status,
+          updatedAt: createdAt,
+        }),
+        toAcademicSectionWrite({
+          seccionId: sectionId,
+          periodoId: input.periodId,
+        }),
+        toFirestoreWrite(
+          parseEnrollmentProjection({
+            seccionId: sectionId,
+            userId: actor.id,
+            role: "teacher",
+            status: "activa",
+            updatedAt: createdAt,
+          })
+        ),
+      ]);
+    } else {
+      await projector(dependencies)(sectionId, actor.id, "teacher", "activa");
+      if (dependencies.projectSectionAccess) {
+        await dependencies.projectSectionAccess({
+          seccionId: sectionId,
+          periodoId: input.periodId,
+          periodStatus: period.status,
+        });
+      }
+    }
   } catch {
     await db.batch([db.delete(secciones).where(eq(secciones.id, sectionId))]);
     if (!subject) {

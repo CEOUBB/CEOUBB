@@ -1,10 +1,15 @@
 import { and, desc, eq, gt } from "drizzle-orm";
 import { z } from "zod";
-import { getDb } from "../../../../db";
-import { sessions } from "../../../../db/schema";
-import { currentSessionTokenHash, getSessionUser, sessionPublicId } from "../../../../lib/auth";
-import { destroySession } from "../../../../lib/auth";
-import { revokeFirebaseAccess } from "../../../../lib/services/firebase-revocation";
+import { getDb } from "../../../../db/index.ts";
+import { sessions } from "../../../../db/schema.ts";
+import { privateJson } from "../../../../lib/api-http.ts";
+import {
+  currentSessionTokenHash,
+  destroySession,
+  getSessionUser,
+  sessionPublicId,
+} from "../../../../lib/auth.ts";
+import { revokeFirebaseAccess } from "../../../../lib/services/firebase-revocation.ts";
 
 const MAX_ACTIVE_SESSIONS = 20;
 
@@ -27,7 +32,7 @@ const revocacionSchema = z.object({
 // Implements: REQ-AUTH-08 REQ-CFG-07
 export async function GET(request: Request) {
   const actor = await getSessionUser(request);
-  if (!actor) return Response.json({ error: "Sesión no válida." }, { status: 401 });
+  if (!actor) return privateJson({ error: "Sesión no válida." }, { status: 401 });
 
   try {
     const db = getDb();
@@ -52,10 +57,10 @@ export async function GET(request: Request) {
         current: row.tokenHash === currentHash,
       }))
     );
-    return Response.json({ sessions: activas });
+    return privateJson({ sessions: activas });
   } catch (cause) {
     console.error("[api/profile/sessions] GET", cause);
-    return Response.json({ error: "No se pudieron leer las sesiones." }, { status: 500 });
+    return privateJson({ error: "No se pudieron leer las sesiones." }, { status: 500 });
   }
 }
 
@@ -126,7 +131,7 @@ export async function DELETE(request: Request) {
     // Implements: REQ-SEC-01 — SEC-01: Firebase exige revocación global y reautenticación.
     await revokeFirebaseAccess(actor.id, false, false);
     await db.delete(sessions).where(eq(sessions.userId, actor.id));
-    return Response.json(
+    return privateJson(
       { revoked: parsed.data.id, current: true, scope: "all" },
       {
         headers: { "Set-Cookie": await destroySession(request) },

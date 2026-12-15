@@ -19,6 +19,15 @@ export type { SectionRole };
 export const FIREBASE_PROJECT_ID =
   resolveQaRuntime()?.projectId ?? (process.env.FIREBASE_PROJECT_ID || "centro-de-estudio-ubb");
 
+// Implements: REQ-SEC-10, REQ-STG-01
+export function isInstitutionalProduction(): boolean {
+  return (
+    (process.env.CEOUBB_ENVIRONMENT || process.env.NEXT_PUBLIC_CEOUBB_ENVIRONMENT || "")
+      .trim()
+      .toLowerCase() === "production"
+  );
+}
+
 /** Firestore acepta 500 escrituras por commit; 400 deja margen ante reintentos. */
 export const MAX_WRITES_PER_COMMIT = 400;
 
@@ -209,9 +218,14 @@ export async function projectUserRoleToFirestore(
   role: "teacher" | "student",
   projectId = FIREBASE_PROJECT_ID
 ): Promise<void> {
-  const clientEmail = process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL ?? "";
-  const privateKey = process.env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY ?? "";
+  const clientEmail = process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL?.trim() ?? "";
+  const privateKey = process.env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY?.trim() ?? "";
   if ((!clientEmail || !privateKey) && !resolveQaRuntime()) {
+    if (isInstitutionalProduction()) {
+      throw new Error(
+        "FIREBASE_SERVICE_ACCOUNT_MISSING: faltan credenciales de cuenta de servicio para proyectar roles en producción."
+      );
+    }
     return;
   }
 

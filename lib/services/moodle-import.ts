@@ -233,11 +233,13 @@ export async function startMoodleImport(
   sectionId: string,
   source: MoodleImportSource
 ) {
+  const db = getDb();
+  await requireOpenMoodleSection(db, sectionId);
+  await commitOpenSectionWrites(sectionId, []);
   const now = new Date().toISOString();
   const id = importId(sectionId, source.fingerprint);
-  await getDb().transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     await requireOpenMoodleSection(tx, sectionId);
-    await commitOpenSectionWrites(sectionId, []);
     await tx
       .insert(moodleImports)
       .values({
@@ -269,8 +271,10 @@ export async function writeMoodleImportPosts(
   fingerprint: string,
   values: MoodleImportPost[]
 ) {
+  const db = getDb();
   await requireMoodleImport(sectionId, fingerprint);
   const posts = validateMoodleImportPosts(sectionId, values);
+  await requireOpenMoodleSection(db, sectionId);
   const now = new Date().toISOString();
   const writes: FirestoreWrite[] = posts.map((post) => {
     const name = `projects/${FIREBASE_PROJECT_ID}/databases/(default)/documents/${importedPostDocumentPath(sectionId, sourceKey, post.sourceId)}`;
@@ -299,10 +303,7 @@ export async function writeMoodleImportPosts(
     };
     return { update: { name, fields }, updateMask: { fieldPaths: Object.keys(fields) } };
   });
-  await getDb().transaction(async (tx) => {
-    await requireOpenMoodleSection(tx, sectionId);
-    await commitOpenSectionWrites(sectionId, writes);
-  });
+  await commitOpenSectionWrites(sectionId, writes);
   return { imported: writes.length };
 }
 
@@ -380,16 +381,20 @@ export async function reconcileMoodleRoster(
     }
   }
 
-  await db.transaction(async (tx) => {
+  const persistedStudentUserIds = await db.transaction(async (tx) => {
     await requireOpenMoodleSection(tx, sectionId);
+    let studentUserIds: string[] = [];
     if (matchedValues.length > 0) {
-      await tx
+      const persistedStudents = await tx
         .insert(matriculas)
         .values(matchedValues)
         .onConflictDoUpdate({
           target: [matriculas.seccionId, matriculas.usuarioId],
           set: { rolSeccion: "student", estado: "activa" },
-        });
+          setWhere: eq(matriculas.rolSeccion, "student"),
+        })
+        .returning({ userId: matriculas.usuarioId });
+      studentUserIds = persistedStudents.map((enrollment) => enrollment.userId);
     }
     if (pendingValues.length > 0) {
       await tx
@@ -400,20 +405,23 @@ export async function reconcileMoodleRoster(
           set: { sourceImportId, expiresAt, updatedAt: now },
         });
     }
-    await commitOpenSectionWrites(
-      sectionId,
-      matchedUsers.map((user) =>
-        toFirestoreWrite(
-          parseEnrollmentProjection({
-            seccionId: sectionId,
-            userId: user.id,
-            role: "student" as const,
-            status: "activa" as const,
-          })
-        )
-      )
-    );
+    return studentUserIds;
   });
+
+  await commitOpenSectionWrites(
+    sectionId,
+    persistedStudentUserIds.map((userId) =>
+      toFirestoreWrite(
+        parseEnrollmentProjection({
+          seccionId: sectionId,
+          userId,
+          role: "student" as const,
+          status: "activa" as const,
+        })
+      )
+    )
+  );
+
   if (matchedUsers.length > 0) {
     await db.delete(pendingMatriculas).where(
       and(
@@ -425,7 +433,10 @@ export async function reconcileMoodleRoster(
       )
     );
   }
-  return { matched: matchedUsers.length, pending: participants.length - matchedUsers.length };
+  return {
+    matched: persistedStudentUserIds.length,
+    pending: participants.length - matchedUsers.length,
+  };
 }
 
 // Implements: REQ-MOODLE-06
@@ -456,29 +467,36 @@ export async function claimPendingMoodleEnrollments(actor: PublicUser) {
     estado: "activa" as const,
     createdAt: now,
   }));
-  await db.transaction(async (tx) => {
-    const uniqueSeccionIds = Array.from(new Set(pending.map((e) => e.seccionId)));
-    await Promise.all(uniqueSeccionIds.map((seccionId) => requireOpenMoodleSection(tx, seccionId)));
-    await tx
-      .insert(matriculas)
-      .values(claimedValues)
-      .onConflictDoUpdate({
-        target: [matriculas.seccionId, matriculas.usuarioId],
-        set: { rolSeccion: "student", estado: "activa" },
-      });
-    await tx.delete(pendingMatriculas).where(
-      inArray(
-        pendingMatriculas.id,
-        pending.map((e) => e.id)
-      )
+  const uniqueSeccionIds = Array.from(new Set(pending.map((e) => e.seccionId)));
+  const openSections = await db
+    .select({ id: secciones.id })
+    .from(secciones)
+    .innerJoin(periodos, eq(secciones.periodoId, periodos.id))
+    .where(and(inArray(secciones.id, uniqueSeccionIds), eq(periodos.estado, "abierto")))
+    .limit(uniqueSeccionIds.length);
+  if (openSections.length !== uniqueSeccionIds.length) {
+    throw new MoodleImportServiceError(
+      "El período de esta sección está cerrado.",
+      "PERIOD_READ_ONLY",
+      409
     );
-  });
+  }
+  const persisted = await db
+    .insert(matriculas)
+    .values(claimedValues)
+    .onConflictDoUpdate({
+      target: [matriculas.seccionId, matriculas.usuarioId],
+      set: { rolSeccion: "student", estado: "activa" },
+      setWhere: eq(matriculas.rolSeccion, "student"),
+    })
+    .returning({ seccionId: matriculas.seccionId });
+  const persistedSectionIds = persisted.map((entry) => entry.seccionId);
   await Promise.all(
-    pending.map((entry) =>
-      commitOpenSectionWrites(entry.seccionId, [
+    persistedSectionIds.map((seccionId) =>
+      commitOpenSectionWrites(seccionId, [
         toFirestoreWrite(
           parseEnrollmentProjection({
-            seccionId: entry.seccionId,
+            seccionId,
             userId: actor.id,
             role: "student" as const,
             status: "activa" as const,
@@ -487,7 +505,13 @@ export async function claimPendingMoodleEnrollments(actor: PublicUser) {
       ])
     )
   );
-  return pending.length;
+  await db.delete(pendingMatriculas).where(
+    inArray(
+      pendingMatriculas.id,
+      pending.map((e) => e.id)
+    )
+  );
+  return persistedSectionIds.length;
 }
 
 // Implements: REQ-MOODLE-06
@@ -515,7 +539,10 @@ export async function completeMoodleImport(
   report: MoodleImportReport,
   reportedWarningCount = report.warnings.length
 ) {
+  const db = getDb();
   await requireMoodleImport(sectionId, report.source.fingerprint);
+  await requireOpenMoodleSection(db, sectionId);
+  await commitOpenSectionWrites(sectionId, []);
   const compact = {
     status: report.status,
     contentImported: report.contentImported,
@@ -525,9 +552,8 @@ export async function completeMoodleImport(
     warnings: report.warnings.slice(0, 100),
     finishedAt: report.finishedAt,
   };
-  await getDb().transaction(async (tx) => {
+  await db.transaction(async (tx) => {
     await requireOpenMoodleSection(tx, sectionId);
-    await commitOpenSectionWrites(sectionId, []);
     await tx
       .update(moodleImports)
       .set({

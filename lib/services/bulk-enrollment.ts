@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, sql } from "drizzle-orm";
 import type { BatchItem } from "drizzle-orm/batch";
 import { getDb } from "../../db/index.ts";
 import { matriculas, matriculasPendientes, periodos, secciones, users } from "../../db/schema.ts";
@@ -20,6 +20,8 @@ import {
   type RegisteredImportUser,
 } from "../bulk-enrollment.ts";
 import { isValidPathSegment, projectEnrollments } from "./enrollment-projection.ts";
+
+const RECONCILE_PAGE_SIZE = 200;
 
 export type EnrollmentSectionAuthorization = {
   docenteId: string;
@@ -82,14 +84,21 @@ export async function applyEnrollmentImport(
   const totals = enrollmentImportTotals(prepared.rows);
   const now = new Date().toISOString();
   const db = getDb();
-  const outbox = prepared.rows.map((row) => ({
-    id: randomUUID(),
-    seccionId: input.sectionId,
-    email: row.email,
-    nombre: row.name,
-    importedBy: actor.id,
-    createdAt: now,
-  }));
+  const preservedNonStudentIds = new Set(
+    prepared.currentEnrollments
+      .filter((enrollment) => enrollment.role !== "student")
+      .map((enrollment) => enrollment.userId)
+  );
+  const outbox = prepared.rows
+    .filter((row) => !row.userId || !preservedNonStudentIds.has(row.userId))
+    .map((row) => ({
+      id: randomUUID(),
+      seccionId: input.sectionId,
+      email: row.email,
+      nombre: row.name,
+      importedBy: actor.id,
+      createdAt: now,
+    }));
 
   const enrollmentQueries = importChunks(plan.enrollments).map((chunk) =>
     db
@@ -107,6 +116,7 @@ export async function applyEnrollmentImport(
       .onConflictDoUpdate({
         target: [matriculas.seccionId, matriculas.usuarioId],
         set: { rolSeccion: "student", estado: "activa" },
+        setWhere: eq(matriculas.rolSeccion, "student"),
       })
   );
   const pendingQueries = importChunks(outbox).map((chunk) =>
@@ -123,13 +133,39 @@ export async function applyEnrollmentImport(
   );
   await runDatabaseBatch(db, [...enrollmentQueries, ...pendingQueries]);
 
-  const projections = plan.registeredForProjection.map((row) => ({
-    seccionId: input.sectionId,
-    userId: row.userId,
-    role: "student" as const,
-    status: "activa" as const,
-    updatedAt: now,
-  }));
+  const registeredUserIds = plan.registeredForProjection.map((row) => row.userId);
+  const activeStudentIds = new Set(
+    (
+      await runDatabaseBatch<{ userId: string }[]>(
+        db,
+        importChunks(registeredUserIds).map((chunk) =>
+          db
+            .select({ userId: matriculas.usuarioId })
+            .from(matriculas)
+            .where(
+              and(
+                eq(matriculas.seccionId, input.sectionId),
+                inArray(matriculas.usuarioId, chunk),
+                eq(matriculas.rolSeccion, "student"),
+                eq(matriculas.estado, "activa")
+              )
+            )
+            .limit(chunk.length)
+        )
+      )
+    )
+      .flat()
+      .map((row) => row.userId)
+  );
+  const projections = plan.registeredForProjection
+    .filter((row) => activeStudentIds.has(row.userId))
+    .map((row) => ({
+      seccionId: input.sectionId,
+      userId: row.userId,
+      role: "student" as const,
+      status: "activa" as const,
+      updatedAt: now,
+    }));
   let projectionPending = false;
   try {
     await projectEnrollments(projections);
@@ -162,31 +198,50 @@ export async function reconcileSectionProjections(
 ): Promise<{ total: number; reconciled: number }> {
   await authorizeEnrollmentImport(actor, sectionId);
   const db = getDb();
-  const activeEnrollments = await db
-    .select({
-      userId: matriculas.usuarioId,
-      role: matriculas.rolSeccion,
-      status: matriculas.estado,
-    })
-    .from(matriculas)
-    .where(and(eq(matriculas.seccionId, sectionId), eq(matriculas.estado, "activa")))
-    .limit(500);
+  const now = new Date().toISOString();
+  let cursor: string | null = null;
+  let total = 0;
+  let reconciled = 0;
 
-  if (activeEnrollments.length === 0) {
-    return { total: 0, reconciled: 0 };
+  while (true) {
+    const page = await db
+      .select({
+        userId: matriculas.usuarioId,
+        role: matriculas.rolSeccion,
+        status: matriculas.estado,
+      })
+      .from(matriculas)
+      .where(
+        cursor === null
+          ? and(eq(matriculas.seccionId, sectionId), eq(matriculas.estado, "activa"))
+          : and(
+              eq(matriculas.seccionId, sectionId),
+              eq(matriculas.estado, "activa"),
+              gt(matriculas.usuarioId, cursor)
+            )
+      )
+      .orderBy(asc(matriculas.usuarioId))
+      .limit(RECONCILE_PAGE_SIZE);
+
+    if (page.length === 0) break;
+
+    const projections = page.map((enr) => ({
+      seccionId: sectionId,
+      userId: enr.userId,
+      role: enr.role,
+      status: "activa" as const,
+      updatedAt: now,
+    }));
+
+    await projectEnrollments(projections);
+    total += page.length;
+    reconciled += projections.length;
+
+    if (page.length < RECONCILE_PAGE_SIZE) break;
+    cursor = page[page.length - 1]!.userId;
   }
 
-  const now = new Date().toISOString();
-  const projections = activeEnrollments.map((enr) => ({
-    seccionId: sectionId,
-    userId: enr.userId,
-    role: enr.role as "student" | "teacher" | "assistant" | "coordinator",
-    status: "activa" as const,
-    updatedAt: now,
-  }));
-
-  await projectEnrollments(projections);
-  return { total: activeEnrollments.length, reconciled: projections.length };
+  return { total, reconciled };
 }
 
 export async function claimPendingEnrollments(user: {
@@ -201,13 +256,15 @@ export async function claimPendingEnrollments(user: {
       seccionId: matriculasPendientes.seccionId,
     })
     .from(matriculasPendientes)
-    .where(eq(matriculasPendientes.email, email))
+    .innerJoin(secciones, eq(matriculasPendientes.seccionId, secciones.id))
+    .innerJoin(periodos, eq(secciones.periodoId, periodos.id))
+    .where(and(eq(matriculasPendientes.email, email), eq(periodos.estado, "abierto")))
     .orderBy(asc(matriculasPendientes.id))
     .limit(100);
   if (pending.length === 0) return { claimed: 0, projectionPending: false };
 
   const now = new Date().toISOString();
-  await runDatabaseBatch(
+  const persistedGroups = await runDatabaseBatch<{ seccionId: string }[]>(
     db,
     importChunks(pending).map((chunk) =>
       db
@@ -225,14 +282,17 @@ export async function claimPendingEnrollments(user: {
         .onConflictDoUpdate({
           target: [matriculas.seccionId, matriculas.usuarioId],
           set: { rolSeccion: "student", estado: "activa" },
+          setWhere: eq(matriculas.rolSeccion, "student"),
         })
+        .returning({ seccionId: matriculas.seccionId })
     )
   );
+  const studentSectionIds = persistedGroups.flat().map((row) => row.seccionId);
 
   try {
     await projectEnrollments(
-      pending.map((row) => ({
-        seccionId: row.seccionId,
+      studentSectionIds.map((seccionId) => ({
+        seccionId,
         userId: user.id,
         role: "student" as const,
         status: "activa" as const,
@@ -245,9 +305,9 @@ export async function claimPendingEnrollments(user: {
         db.delete(matriculasPendientes).where(inArray(matriculasPendientes.id, chunk))
       )
     );
-    return { claimed: pending.length, projectionPending: false };
+    return { claimed: studentSectionIds.length, projectionPending: false };
   } catch {
-    return { claimed: pending.length, projectionPending: true };
+    return { claimed: studentSectionIds.length, projectionPending: studentSectionIds.length > 0 };
   }
 }
 
@@ -258,6 +318,7 @@ async function prepareEnrollmentImport(actor: PublicUser, input: EnrollmentImpor
   const rows = classifyEnrollmentRows(parsedRows, state);
   return {
     rows,
+    currentEnrollments: state.currentEnrollments,
     fingerprint: enrollmentImportFingerprint(input.sectionId, parsedRows),
   };
 }

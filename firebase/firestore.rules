@@ -172,6 +172,10 @@ service cloud.firestore {
       return isOwner() || isTeacher() && isEnrolled(seccionId);
     }
 
+    function hasTeachingRole(seccionId) {
+      return isOwner() || sectionRole(seccionId) in ['teacher', 'coordinator'];
+    }
+
     function teachesCommunicationSection(seccionId) {
       return isOwner() || teachesSection(seccionId) && (sectionRole(seccionId) == 'teacher' || sectionRole(seccionId) == 'coordinator');
     }
@@ -182,7 +186,7 @@ service cloud.firestore {
     }
 
     function managesSectionContent(seccionId) {
-      return teachesSection(seccionId) || assistsSection(seccionId);
+      return teachesSection(seccionId) && hasTeachingRole(seccionId) || assistsSection(seccionId);
     }
 
     function validCalendarEventShape() {
@@ -280,13 +284,17 @@ service cloud.firestore {
       return validCourse(courseId) && sectionIsWritable(courseId)
         && (request.method == 'create'
           ? data.keys().hasOnly(allowed)
+            && (!('updatedBy' in data) && data.get('authorId', '') == request.auth.uid
+              || data.get('updatedBy', '') == request.auth.uid)
+            && (!('authorId' in data) || data.authorId == request.auth.uid || data.get('trashKind', '') != '')
           : data.diff(resource.data).affectedKeys().hasOnly(allowed)
-            && data.get('authorId', '') == resource.data.get('authorId', ''))
-        && (data.get('updatedBy', '') == request.auth.uid || data.get('authorId', '') == request.auth.uid)
+            && data.get('authorId', '') == resource.data.get('authorId', '')
+            && data.get('updatedBy', '') == request.auth.uid)
         && data.get('courseId', courseId) == courseId
         && data.get('title', '') is string && data.get('title', '').size() <= 300
         && data.get('body', '') is string && data.get('body', '').size() <= 200000
         && data.get('placement', 'page') in ['page', 'notice']
+        && (data.get('placement', 'page') == 'notice' || data.get('notifyStudents', false) == false)
         && data.get('itemType', 'text') in ['text', 'file', 'link', 'image']
         && data.get('sectionId', '') is string && data.get('sectionId', '').size() <= 128
         && data.get('position', 0) is number
@@ -295,6 +303,26 @@ service cloud.firestore {
         && data.get('notifyStudents', false) is bool
         && data.get('attachments', []) is list && data.get('attachments', []).size() <= 6
         && data.get('attachmentPaths', []) is list && data.get('attachmentPaths', []).size() <= 7;
+    }
+
+    // Implements: REQ-PAGE-06
+    function validTrashEntry(courseId) {
+      let data = request.resource.data;
+      let path = data.get('storagePath', '');
+      let parts = path is string ? path.split('/') : [];
+      return (request.method == 'create'
+          ? data.get('deletedAt', null) == request.time
+            && data.get('deletedBy', '') == request.auth.uid
+          : data.get('deletedAt', null) == resource.data.get('deletedAt', null)
+            && data.get('deletedBy', '') == resource.data.get('deletedBy', ''))
+        && path is string
+        && (path == ''
+          || parts.size() == 4
+            && parts[0] == 'courses'
+            && parts[1] == courseId
+            && parts[2] != 'submissions'
+            && parts[2].size() > 0 && parts[2] != '.' && parts[2] != '..'
+            && parts[3].size() > 0 && parts[3] != '.' && parts[3] != '..');
     }
 
     // Implements: REQ-SEC-02, REQ-PAGE-08
@@ -316,8 +344,8 @@ service cloud.firestore {
     // Implements: REQ-PAGE-06
     match /courses/{courseId}/trash/{entryId} {
       allow read: if isOwner() || managesSectionContent(courseId);
-      allow create: if managesSectionContent(courseId) && validCourseContent(courseId, contentFields().concat(trashFields()));
-      allow update: if (isOwner() || managesSectionContent(courseId)) && validCourseContent(courseId, contentFields().concat(trashFields()));
+      allow create: if managesSectionContent(courseId) && validCourseContent(courseId, contentFields().concat(trashFields())) && validTrashEntry(courseId);
+      allow update: if (isOwner() || managesSectionContent(courseId)) && validCourseContent(courseId, contentFields().concat(trashFields())) && validTrashEntry(courseId);
       allow delete: if (isOwner() || managesSectionContent(courseId)) && sectionIsWritable(courseId);
     }
 
@@ -379,7 +407,7 @@ service cloud.firestore {
 
     // Implements: REQ-SEC-02
     match /courses/{courseId}/progress/{userId} {
-      allow read: if isOwner() || teachesSection(courseId) || signedIn() && request.auth.uid == userId && isEnrolled(courseId);
+      allow read: if isOwner() || teachesSection(courseId) && hasTeachingRole(courseId) || signedIn() && request.auth.uid == userId && isEnrolled(courseId);
       allow create, update: if isMember() && isEnrolled(courseId) && validCourse(courseId) && sectionIsWritable(courseId) && request.auth.uid == userId && request.resource.data.uid == userId;
       allow delete: if (isOwner() || signedIn() && request.auth.uid == userId && isEnrolled(courseId)) && sectionIsWritable(courseId);
     }
@@ -387,19 +415,19 @@ service cloud.firestore {
     // Implements: REQ-SEC-02, REQ-LIVE-02, REQ-LIVE-06
     match /courses/{courseId}/meta/{documentId} {
       allow read: if isOwner() || isMember() && isEnrolled(courseId);
-      allow write: if teachesSection(courseId) && validCourse(courseId) && sectionIsWritable(courseId) && documentId != 'gradebook'
+      allow write: if teachesSection(courseId) && validCourse(courseId) && hasTeachingRole(courseId) && sectionIsWritable(courseId) && documentId != 'gradebook'
         && (documentId != 'live-class' || request.method == 'delete' || validLiveClass(courseId));
     }
 
     // Implements: REQ-SEC-02, REQ-AUDIT-03
     match /courses/{courseId}/grades/{userId} {
-      allow read: if isOwner() || teachesSection(courseId) || signedIn() && request.auth.uid == userId && isEnrolled(courseId);
+      allow read: if isOwner() || teachesSection(courseId) && hasTeachingRole(courseId) || signedIn() && request.auth.uid == userId && isEnrolled(courseId);
       allow write: if false;
     }
 
     // Implements: REQ-AUDIT-03, REQ-AUDIT-05
     match /courses/{courseId}/gradeAudit/{auditId} {
-      allow read: if teachesSection(courseId) || signedIn() && isStudent() && role() == 'student' && isEnrolled(courseId) && resource.data.targetType in ['score', 'feedback'] && resource.data.studentId == request.auth.uid;
+      allow read: if teachesSection(courseId) && hasTeachingRole(courseId) || signedIn() && isStudent() && role() == 'student' && isEnrolled(courseId) && resource.data.targetType in ['score', 'feedback'] && resource.data.studentId == request.auth.uid;
       allow write: if false;
     }
 
@@ -438,7 +466,7 @@ service cloud.firestore {
           && data.storagePath.split('/')[4] == request.auth.uid && data.storagePath.split('/')[5].size() > 0
           && data.createdAt == request.time;
       }
-      allow read: if isOwner() || teachesSection(courseId)
+      allow read: if isOwner() || teachesSection(courseId) && hasTeachingRole(courseId)
         || signedIn() && isEnrolled(courseId) && (resource.data.uid == request.auth.uid || request.auth.uid in resource.data.get('memberIds', []));
       allow create, update: if isMember() && isEnrolled(courseId) && validCourse(courseId) && sectionIsWritable(courseId) && request.resource.data.uid == request.auth.uid && (resource == null || resource.data.uid == request.auth.uid) && validSubmission();
       allow delete: if (isOwner() || signedIn() && resource.data.uid == request.auth.uid && isEnrolled(courseId)) && sectionIsWritable(courseId);

@@ -6,14 +6,28 @@ import type { PublicUser } from "../auth.ts";
 import { fail } from "../interop/errors.ts";
 import { packageBuffer } from "../interop/zip.ts";
 import { inspectLearningPackage, packageContentType } from "../interop/packages.ts";
-import { googleAccessToken, STORAGE_SCOPE } from "./enrollment-projection.ts";
+import { resolveQaRuntime } from "../qa-runtime.ts";
+import { FIREBASE_PROJECT_ID, googleAccessToken, STORAGE_SCOPE } from "./enrollment-projection.ts";
 import { authorizeInteropSection, insertInteropResource } from "./interop.ts";
 
-const bucket = process.env.FIREBASE_STORAGE_BUCKET || "centro-de-estudio-ubb.firebasestorage.app";
+// Implements: REQ-STG-01, REQ-STG-04
+export function storageBucket(): string {
+  const explicit =
+    process.env.FIREBASE_STORAGE_BUCKET?.trim() ||
+    process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET?.trim();
+  if (explicit) return explicit;
+  const projectId =
+    resolveQaRuntime()?.projectId ||
+    process.env.FIREBASE_PROJECT_ID?.trim() ||
+    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim() ||
+    FIREBASE_PROJECT_ID;
+  return `${projectId}.firebasestorage.app`;
+}
+
 const objectUrl = (path: string) =>
   firebaseRestOrigins().storage +
   "/storage/v1/b/" +
-  encodeURIComponent(bucket) +
+  encodeURIComponent(storageBucket()) +
   "/o/" +
   encodeURIComponent(path);
 
@@ -21,7 +35,7 @@ async function uploadObject(path: string, bytes: Uint8Array, contentType: string
   const url =
     firebaseRestOrigins().storage +
     "/upload/storage/v1/b/" +
-    encodeURIComponent(bucket) +
+    encodeURIComponent(storageBucket()) +
     "/o?uploadType=media&ifGenerationMatch=0&name=" +
     encodeURIComponent(path);
   const response = await fetch(url, {
@@ -49,6 +63,42 @@ export async function readInteropObject(path: string) {
     fail("El archivo del recurso no está disponible.", response.status === 404 ? 404 : 503);
   return response;
 }
+export const UPLOAD_CONCURRENCY = 6;
+export const MAX_WORKER_PACKAGE_ENTRIES = 400;
+
+// Implements: REQ-INT-05 REQ-QMD-06
+export async function runWithConcurrency<T>(
+  items: readonly T[],
+  concurrency: number,
+  worker: (item: T) => Promise<void>
+): Promise<void> {
+  if (items.length === 0) return;
+  const safeLimit = Number.isFinite(concurrency) ? Math.floor(concurrency) : 1;
+  const limit = Math.max(1, Math.min(safeLimit, items.length));
+  let nextIndex = 0;
+  let failed = false;
+  let failure: unknown = undefined;
+
+  async function runWorker(): Promise<void> {
+    while (!failed) {
+      const current = nextIndex++;
+      if (current >= items.length) return;
+      try {
+        await worker(items[current]);
+      } catch (error) {
+        if (!failed) {
+          failed = true;
+          failure = error;
+        }
+        return;
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: limit }, () => runWorker()));
+  if (failed) throw failure;
+}
+
 export async function importLearningPackage(
   actor: PublicUser,
   sectionId: string,
@@ -67,6 +117,12 @@ export async function importLearningPackage(
     .limit(1);
   if (existing) return { id: existing.id, reused: true };
   const { archive, manifest } = await inspectLearningPackage(bytes);
+  if (archive.entries.length > MAX_WORKER_PACKAGE_ENTRIES) {
+    fail(
+      `El paquete supera el máximo de ${MAX_WORKER_PACKAGE_ENTRIES} archivos soportados por importación directa.`,
+      413
+    );
+  }
   const id = crypto.randomUUID();
   const prefix = "interop/" + sectionId + "/" + id + "/";
   const token = await googleAccessToken(STORAGE_SCOPE);
@@ -74,22 +130,15 @@ export async function importLearningPackage(
   let published = false;
   try {
     // Implements: REQ-INT-05 REQ-QMD-06
-    uploaded.push(prefix + "original.zip");
-    for (const entry of archive.entries) {
-      uploaded.push(prefix + "files/" + entry.name);
-    }
-    await Promise.all([
-      uploadObject(prefix + "original.zip", bytes, "application/zip", token),
-      ...archive.entries.map(async (entry) => {
-        const content = await archive.read(entry.name);
-        await uploadObject(
-          prefix + "files/" + entry.name,
-          content,
-          packageContentType(entry.name),
-          token
-        );
-      }),
-    ]);
+    const originalPath = prefix + "original.zip";
+    uploaded.push(originalPath);
+    await uploadObject(originalPath, bytes, "application/zip", token);
+    await runWithConcurrency(archive.entries, UPLOAD_CONCURRENCY, async (entry) => {
+      const content = await archive.read(entry.name);
+      const entryPath = prefix + "files/" + entry.name;
+      uploaded.push(entryPath);
+      await uploadObject(entryPath, content, packageContentType(entry.name), token);
+    });
     await authorizeInteropSection(actor, sectionId, true);
     const savedId = await insertInteropResource({
       id,
@@ -105,9 +154,11 @@ export async function importLearningPackage(
     published = savedId === id;
     return { id: savedId, reused: savedId !== id };
   } finally {
-    if (!published) {
+    if (!published && uploaded.length > 0) {
       // Implements: REQ-INT-05 REQ-QMD-06
-      await Promise.all(uploaded.map((path) => deleteObject(path, token).catch(() => undefined)));
+      await runWithConcurrency(uploaded, UPLOAD_CONCURRENCY, async (path) => {
+        await deleteObject(path, token).catch(() => undefined);
+      });
     }
   }
 }

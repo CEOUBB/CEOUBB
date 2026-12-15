@@ -73,7 +73,10 @@ export function resolveFirebaseConfig(environment: FirebaseEnvironment): Firebas
   if (configuredValues !== Object.keys(selected).length) {
     throw new Error("STAGING_CONFIG_INCOMPLETE: la configuración Firebase debe estar completa.");
   }
-  if (environmentName === "staging" && selected.projectId !== "centro-de-estudio-ubb-staging") {
+  if (
+    (environmentName === "staging" || environmentName === "preview") &&
+    selected.projectId !== "centro-de-estudio-ubb-staging"
+  ) {
     throw new Error(
       "PRODUCTION_TARGET_REJECTED: NEXT_PUBLIC_FIREBASE_PROJECT_ID no identifica staging."
     );
@@ -103,7 +106,8 @@ export function firebaseConfigFromEnvironment(): FirebaseClientConfig {
     NEXT_PUBLIC_FIREBASE_STORAGE_EMULATOR_HOST:
       process.env.NEXT_PUBLIC_FIREBASE_STORAGE_EMULATOR_HOST,
     NEXT_PUBLIC_FUNCTIONS_EMULATOR_HOST: process.env.NEXT_PUBLIC_FUNCTIONS_EMULATOR_HOST,
-    CEOUBB_ENVIRONMENT: process.env.NEXT_PUBLIC_CEOUBB_ENVIRONMENT,
+    CEOUBB_ENVIRONMENT: process.env.CEOUBB_ENVIRONMENT,
+    NEXT_PUBLIC_CEOUBB_ENVIRONMENT: process.env.NEXT_PUBLIC_CEOUBB_ENVIRONMENT,
     NEXT_PUBLIC_FIREBASE_API_KEY: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
     NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
     NEXT_PUBLIC_FIREBASE_PROJECT_ID: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,

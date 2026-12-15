@@ -1,20 +1,20 @@
 import { eq } from "drizzle-orm";
-import { getDb } from "../../../../db";
-import { users } from "../../../../db/schema";
+import { getDb } from "../../../../db/index.ts";
+import { users } from "../../../../db/schema.ts";
 import {
   ACCESS_REJECTION_MESSAGE,
   normalizeAccessEmail,
   roleForEmail,
-} from "../../../../lib/access-policy";
-import { createSession, publicUser } from "../../../../lib/auth";
-import { firebaseCredentialIsActive } from "../../../../lib/services/firebase-revocation";
-import { firebaseConfigFromEnvironment } from "../../../../lib/firebase-config";
-import { firebaseRestOrigins } from "../../../../lib/firebase-endpoints";
-import { claimPendingEnrollments } from "../../../../lib/services/bulk-enrollment";
-import { claimPendingAdeccaEnrollments } from "../../../../lib/services/adecca-import";
-import { claimPendingMoodleEnrollments } from "../../../../lib/services/moodle-import";
+} from "../../../../lib/access-policy.ts";
+import { createSession, publicUser } from "../../../../lib/auth.ts";
+import { firebaseCredentialIsActive } from "../../../../lib/services/firebase-revocation.ts";
+import { firebaseConfigFromEnvironment } from "../../../../lib/firebase-config.ts";
+import { firebaseRestOrigins } from "../../../../lib/firebase-endpoints.ts";
+import { claimPendingEnrollments } from "../../../../lib/services/bulk-enrollment.ts";
+import { claimPendingAdeccaEnrollments } from "../../../../lib/services/adecca-import.ts";
+import { claimPendingMoodleEnrollments } from "../../../../lib/services/moodle-import.ts";
 import { z } from "zod";
-import { MAX_PAGE_SIZE, listUserSections } from "../../../../lib/services/academic-catalog";
+import { MAX_PAGE_SIZE, listUserSections } from "../../../../lib/services/academic-catalog.ts";
 
 const FIREBASE_API_KEY = firebaseConfigFromEnvironment().apiKey;
 
@@ -102,8 +102,10 @@ export async function POST(request: Request) {
     const name = account.displayName?.trim().replace(/\s+/g, " ") || email.split("@")[0];
 
     if (user) {
-      await db.update(users).set({ name }).where(eq(users.id, user.id));
-      user = { ...user, name };
+      if (user.name !== name) {
+        await db.update(users).set({ name }).where(eq(users.id, user.id));
+        user = { ...user, name };
+      }
     } else {
       user = {
         id: `firebase:${account.localId}`,
@@ -117,16 +119,27 @@ export async function POST(request: Request) {
     }
 
     const safeUser = publicUser(user);
-    await claimPendingEnrollments({ id: user.id, email: user.email }).catch(() => undefined);
-    try {
-      await claimPendingMoodleEnrollments(safeUser);
-    } catch (claimError) {
-      console.error("[Moodle Pending Enrollment]:", claimError);
-    }
-    try {
-      await claimPendingAdeccaEnrollments(safeUser);
-    } catch (claimError) {
-      console.error("[ADECCA Pending Enrollment]:", claimError);
+    if (role === "student") {
+      const claimTasks: ReadonlyArray<{ label: string; run: () => Promise<unknown> }> = [
+        {
+          label: "[Bulk Pending Enrollment]:",
+          run: () => claimPendingEnrollments({ id: safeUser.id, email: safeUser.email }),
+        },
+        {
+          label: "[Moodle Pending Enrollment]:",
+          run: () => claimPendingMoodleEnrollments(safeUser),
+        },
+        {
+          label: "[ADECCA Pending Enrollment]:",
+          run: () => claimPendingAdeccaEnrollments(safeUser),
+        },
+      ];
+      const claimResults = await Promise.allSettled(claimTasks.map((task) => task.run()));
+      for (const [index, claimResult] of claimResults.entries()) {
+        if (claimResult.status === "rejected") {
+          console.error(claimTasks[index]!.label, claimResult.reason);
+        }
+      }
     }
     const cookie = await createSession(user.id);
     const googlePhoto =

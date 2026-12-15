@@ -223,8 +223,15 @@ export function classifyEnrollmentRows(
     if (!enrollment) {
       return classified(row, "activate", "Se matriculará al aplicar el archivo.", user.id);
     }
-    if (enrollment.status === "activa" && enrollment.role === "student") {
-      return classified(row, "unchanged", "Ya tiene una matrícula activa.", user.id);
+    if (enrollment.status === "activa") {
+      return classified(
+        row,
+        "unchanged",
+        enrollment.role === "student"
+          ? "Ya tiene una matrícula activa."
+          : "Ya tiene una matrícula activa con otro rol en la sección.",
+        user.id
+      );
     }
     return classified(row, "reactivate", "Su matrícula se activará como estudiante.", user.id);
   });

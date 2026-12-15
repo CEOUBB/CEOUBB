@@ -108,7 +108,7 @@ jobs:
           fi
           pnpm qa "${args[@]}"
       - name: Verify API authorization and persistence contracts
-        if: matrix.shard == 'api' && github.event_name == 'pull_request'
+        if: matrix.shard == 'api'
         run: pnpm qa --all --browser api --production
       - name: Retain reports, screenshots and failing traces
         if: always()

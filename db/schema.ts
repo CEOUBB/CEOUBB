@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 export const interopSchemaRequirements = [
@@ -412,6 +413,11 @@ export const gradeAuditLogs = sqliteTable(
   (table) => [
     index("idx_grade_audit_seccion_student").on(table.seccionId, table.studentId),
     index("idx_grade_audit_timestamp").on(table.timestamp),
+    index("idx_grade_audit_aged_ip")
+      .on(table.timestamp, table.id)
+      .where(sql`${table.ipAddress} IS NOT NULL`),
+    index("idx_grade_audit_actor").on(table.actorId),
+    index("idx_grade_audit_student").on(table.studentId),
   ]
 );
 

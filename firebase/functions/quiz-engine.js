@@ -217,8 +217,8 @@ function scoreQuizAnswers(rawQuestions, rawKeys, rawAnswers) {
     const question = normalizeQuestion(rawQuestion);
     const key = normalizeAnswer(rawKeys[index], question);
     const submitted = answers[question.id];
-    let correct = false;
-    let correctAnswer = "";
+    let correct;
+    let correctAnswer;
     if (question.kind === "single_choice" || question.kind === "true_false") {
       correct = typeof submitted === "string" && submitted === key.correctOptionId;
       correctAnswer =

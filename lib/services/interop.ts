@@ -388,39 +388,38 @@ export async function contentGrant(token: string, requestOrigin: string) {
   if (requestOrigin !== contentOrigin())
     fail("El contenido sólo se sirve desde su origen aislado.", 403);
   if (!/^[a-f0-9]{64}$/.test(token)) fail("La sesión de aprendizaje no es válida.", 401);
-  const [grant] = await getDb()
-    .select()
-    .from(interopGrants)
-    .where(
-      and(
-        eq(interopGrants.tokenHash, await hashToken(token)),
-        eq(interopGrants.kind, "content"),
-        gt(interopGrants.expiresAt, new Date().toISOString())
-      )
-    )
-    .limit(1);
-  if (!grant) fail("La sesión de aprendizaje venció. Vuelve a abrir el recurso.", 401);
-  const [session] = await getDb()
-    .select({ id: sessions.tokenHash })
-    .from(sessions)
-    .where(
-      and(
-        eq(sessions.tokenHash, grant.sessionHash),
-        eq(sessions.userId, grant.userId),
-        gt(sessions.expiresAt, new Date().toISOString())
-      )
-    )
-    .limit(1);
-  if (!session) fail("La sesión del portal terminó. Vuelve a iniciar sesión.", 401);
+  const now = new Date().toISOString();
+  const tokenHash = await hashToken(token);
   // Implements: REQ-QMD-06
-  const [[actor], [resource]] = await Promise.all([
-    getDb().select().from(users).where(eq(users.id, grant.userId)).limit(1),
-    getDb()
-      .select()
-      .from(interopResources)
-      .where(eq(interopResources.id, grant.resourceId))
-      .limit(1),
-  ]);
+  const [row] = await getDb()
+    .select({
+      grant: interopGrants,
+      sessionId: sessions.tokenHash,
+      actor: users,
+      resource: interopResources,
+    })
+    .from(interopGrants)
+    .leftJoin(
+      sessions,
+      and(
+        eq(sessions.tokenHash, interopGrants.sessionHash),
+        eq(sessions.userId, interopGrants.userId),
+        gt(sessions.expiresAt, now)
+      )
+    )
+    .leftJoin(users, eq(users.id, interopGrants.userId))
+    .leftJoin(interopResources, eq(interopResources.id, interopGrants.resourceId))
+    .where(
+      and(
+        eq(interopGrants.tokenHash, tokenHash),
+        eq(interopGrants.kind, "content"),
+        gt(interopGrants.expiresAt, now)
+      )
+    )
+    .limit(1);
+  if (!row) fail("La sesión de aprendizaje venció. Vuelve a abrir el recurso.", 401);
+  if (!row.sessionId) fail("La sesión del portal terminó. Vuelve a iniciar sesión.", 401);
+  const { grant, actor, resource } = row;
   if (!actor || !resource || resource.kind === "lti") fail("El recurso no está disponible.", 404);
   const access = await authorizeInteropSection(actor, resource.sectionId);
   if (access.state !== "abierto") fail("La sección está cerrada.", 403);

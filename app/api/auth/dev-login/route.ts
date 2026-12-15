@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDb } from "../../../../db/index.ts";
 import { users } from "../../../../db/schema.ts";
+import { privateJson, readBoundedJson, rejectCrossOrigin } from "../../../../lib/api-http.ts";
 import { createSession, publicUser } from "../../../../lib/auth.ts";
 import {
   DEV_TEST_USERS,
@@ -19,24 +20,23 @@ export async function POST(request: Request) {
 
   // Aislamiento estricto de producción: en producción institucional devuelve 404
   if (!isDevOrPreviewAuthAllowed(undefined, undefined, host, devAuthSecretHeader)) {
-    return Response.json({ error: "Not Found" }, { status: 404 });
+    return privateJson({ error: "Not Found" }, { status: 404 });
   }
 
-  const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
-    return Response.json({ error: "Origen no autorizado." }, { status: 403 });
+  const originError = rejectCrossOrigin(request);
+  if (originError) return originError;
+
+  const parsedBody = await readBoundedJson(request, 4096);
+  if (!parsedBody.ok) {
+    return privateJson(
+      { error: parsedBody.status === 413 ? parsedBody.error : "Payload inválido." },
+      { status: parsedBody.status }
+    );
   }
 
-  let body: unknown;
-  try {
-    body = await request.json();
-  } catch {
-    return Response.json({ error: "Payload inválido." }, { status: 400 });
-  }
-
-  const parsed = DevLoginSchema.safeParse(body);
+  const parsed = DevLoginSchema.safeParse(parsedBody.value);
   if (!parsed.success) {
-    return Response.json({ error: "Rol no admitido para acceso rápido." }, { status: 400 });
+    return privateJson({ error: "Rol no admitido para acceso rápido." }, { status: 400 });
   }
 
   const targetTestUser = DEV_TEST_USERS[parsed.data.role];
@@ -100,7 +100,7 @@ export async function POST(request: Request) {
     const sectionIds = current.items.map((section) => section.seccionId);
     const sections = [...current.items, ...archived.items];
 
-    return Response.json(
+    return privateJson(
       {
         user: safeUser,
         photoUrl: "",
@@ -113,6 +113,6 @@ export async function POST(request: Request) {
     );
   } catch (err) {
     console.error("[Dev Login Error]:", err);
-    return Response.json({ error: "No fue posible iniciar la sesión de prueba." }, { status: 500 });
+    return privateJson({ error: "No fue posible iniciar la sesión de prueba." }, { status: 500 });
   }
 }

@@ -15,7 +15,13 @@ import { StatusBar, Style } from "@capacitor/status-bar";
 */
 
 const MOBILE_VIEWPORT = "(max-width: 767px)";
-const APP_HOSTS = new Set(["ceoubb.com", "www.ceoubb.com", "localhost", "127.0.0.1"]);
+const APP_HOSTS = new Set([
+  "ceoubb.com",
+  "www.ceoubb.com",
+  "staging.ceoubb.com",
+  "localhost",
+  "127.0.0.1",
+]);
 
 /** Silencia cualquier fallo del puente: en web todos los plugins nativos rechazan. */
 function quiet(run: () => Promise<unknown>) {

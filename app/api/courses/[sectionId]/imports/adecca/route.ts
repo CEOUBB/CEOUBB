@@ -1,11 +1,12 @@
-import { getSessionUser } from "../../../../../../lib/auth";
-import { containsForbiddenSecretMaterial } from "../../../../../../lib/adecca/privacy";
-import { isSectionId } from "../../../../../../lib/section-roles";
+import { privateJson, readBoundedJson } from "../../../../../../lib/api-http.ts";
+import { getSessionUser } from "../../../../../../lib/auth.ts";
+import { containsForbiddenSecretMaterial } from "../../../../../../lib/adecca/privacy.ts";
+import { isSectionId } from "../../../../../../lib/section-roles.ts";
 import type {
   AdeccaImportPost,
   AdeccaImportSource,
   AdeccaRosterParticipant,
-} from "../../../../../../lib/adecca/types";
+} from "../../../../../../lib/adecca/types.ts";
 import {
   AdeccaImportServiceError,
   type AdeccaImportWarningSummary,
@@ -17,9 +18,11 @@ import {
   startAdeccaImport,
   validateAdeccaImportPlan,
   writeAdeccaImportPosts,
-} from "../../../../../../lib/services/adecca-import";
+} from "../../../../../../lib/services/adecca-import.ts";
 
 export const dynamic = "force-dynamic";
+
+const MAX_ADECCA_IMPORT_BODY_BYTES = 2 * 1024 * 1024;
 
 type AdeccaRouteContext = { params: Promise<{ sectionId: string }> };
 
@@ -32,7 +35,7 @@ function containsForbiddenSecretField(value: object): boolean {
 }
 
 function failure(message: string, status: number, code: string) {
-  return Response.json({ error: message, code }, { status });
+  return privateJson({ error: message, code }, { status });
 }
 
 function sourceFrom(value: unknown): AdeccaImportSource {
@@ -127,7 +130,7 @@ export async function GET(request: Request, context: AdeccaRouteContext) {
       before
     );
     const last = imports.at(-1);
-    return Response.json({
+    return privateJson({
       imports,
       nextCursor: last ? `${last.updatedAt}|${last.id}` : null,
     });
@@ -139,13 +142,37 @@ export async function GET(request: Request, context: AdeccaRouteContext) {
 // Implements: REQ-SEC-23
 export async function POST(request: Request, context: AdeccaRouteContext) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (
+    (origin && origin !== new URL(request.url).origin) ||
+    request.headers.get("sec-fetch-site")?.trim().toLowerCase() === "cross-site"
+  ) {
     return failure("Origen no autorizado.", 403, "UNAUTHORIZED_ORIGIN");
   }
 
   try {
     const { actor, sectionId } = await sessionAndSection(request, context);
-    let input: {
+    const parsedBody = await readBoundedJson(request, MAX_ADECCA_IMPORT_BODY_BYTES);
+    if (!parsedBody.ok) {
+      return failure(
+        parsedBody.status === 413
+          ? parsedBody.error
+          : "El cuerpo de la petición no es un JSON válido.",
+        parsedBody.status,
+        parsedBody.status === 413 ? "PAYLOAD_TOO_LARGE" : "INVALID_JSON"
+      );
+    }
+    const value = parsedBody.value;
+    if (!value || typeof value !== "object" || Array.isArray(value)) {
+      return failure("El cuerpo de la petición no es válido.", 400, "INVALID_IMPORT_BATCH");
+    }
+    if (containsForbiddenSecretField(value)) {
+      return failure(
+        "La importación no admite credenciales ni secretos.",
+        400,
+        "INVALID_IMPORT_BATCH"
+      );
+    }
+    const input = value as {
       action?: string;
       source?: unknown;
       plan?: unknown;
@@ -157,25 +184,9 @@ export async function POST(request: Request, context: AdeccaRouteContext) {
       warningCount?: number;
       warningCategories?: AdeccaImportWarningSummary["warningCategories"];
     };
-    try {
-      const value: unknown = await request.json();
-      if (!value || typeof value !== "object" || Array.isArray(value)) {
-        return failure("El cuerpo de la petición no es válido.", 400, "INVALID_IMPORT_BATCH");
-      }
-      if (containsForbiddenSecretField(value)) {
-        return failure(
-          "La importación no admite credenciales ni secretos.",
-          400,
-          "INVALID_IMPORT_BATCH"
-        );
-      }
-      input = value as typeof input;
-    } catch {
-      return failure("El cuerpo de la petición no es un JSON válido.", 400, "INVALID_JSON");
-    }
     if (input.action === "start") {
       await purgeExpiredPendingAdeccaEnrollments();
-      return Response.json(
+      return privateJson(
         await startAdeccaImport(
           actor,
           sectionId,
@@ -195,7 +206,7 @@ export async function POST(request: Request, context: AdeccaRouteContext) {
           400
         );
       }
-      return Response.json(
+      return privateJson(
         await writeAdeccaImportPosts(
           actor,
           sectionId,
@@ -217,7 +228,7 @@ export async function POST(request: Request, context: AdeccaRouteContext) {
           400
         );
       }
-      return Response.json(
+      return privateJson(
         await reconcileAdeccaRoster(
           actor,
           sectionId,
@@ -232,7 +243,7 @@ export async function POST(request: Request, context: AdeccaRouteContext) {
       const sourceKey = typeof input.sourceKey === "string" ? input.sourceKey : "";
       const fingerprint = typeof input.fingerprint === "string" ? input.fingerprint : "";
       const runToken = typeof input.runToken === "string" ? input.runToken : "";
-      return Response.json(
+      return privateJson(
         await completeAdeccaImport(actor, sectionId, sourceKey, fingerprint, runToken, {
           warningCount: input.warningCount ?? Number.NaN,
           warningCategories: Array.isArray(input.warningCategories) ? input.warningCategories : [],

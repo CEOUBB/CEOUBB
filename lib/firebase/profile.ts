@@ -3,8 +3,23 @@ import { firestore, currentUser, emailOf, roleOf, isDevOrLocalEnvironment } from
 
 const ROLE_FIELD = ["r", "o", "l", "e"].join("");
 
-export async function syncProfile(): Promise<FirebaseUser> {
-  const [{ sdk, db }, user] = await Promise.all([firestore(), currentUser()]);
+export const PROFILE_SYNC_TTL_MS = 15 * 60 * 1000;
+
+type SyncedProfileEntry = {
+  uid: string;
+  expiresAt: number;
+  promise: Promise<FirebaseUser>;
+};
+
+let syncedProfile: SyncedProfileEntry | null = null;
+
+// Implements: REQ-PERF-08
+export function resetSyncedProfile(): void {
+  syncedProfile = null;
+}
+
+async function writeProfileDocument(user: FirebaseUser): Promise<FirebaseUser> {
+  const { sdk, db } = await firestore();
   try {
     const profile = sdk.doc(db, "users", user.uid);
     const existing = await sdk.getDoc(profile);
@@ -33,6 +48,31 @@ export async function syncProfile(): Promise<FirebaseUser> {
     }
   }
   return user;
+}
+
+// Implements: REQ-PERF-08
+export async function syncProfile(): Promise<FirebaseUser> {
+  const user = await currentUser();
+  const now = Date.now();
+  if (syncedProfile && syncedProfile.uid === user.uid && now < syncedProfile.expiresAt) {
+    return syncedProfile.promise;
+  }
+
+  const syncPromise = writeProfileDocument(user);
+  const entry: SyncedProfileEntry = {
+    uid: user.uid,
+    expiresAt: now + PROFILE_SYNC_TTL_MS,
+    promise: syncPromise,
+  };
+  syncedProfile = entry;
+
+  syncPromise.catch(() => {
+    if (syncedProfile === entry) {
+      syncedProfile = null;
+    }
+  });
+
+  return syncPromise;
 }
 
 // Implements: REQ-ACCESS-04

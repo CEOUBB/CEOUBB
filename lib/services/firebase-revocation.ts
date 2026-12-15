@@ -5,6 +5,7 @@ import {
   commitFirestoreWrites,
   FIREBASE_PROJECT_ID,
   googleAccessToken,
+  isInstitutionalProduction,
   isValidPathSegment,
   invalidateCourseDownloadTokens,
   chunkWrites,
@@ -110,9 +111,16 @@ export async function firebaseCredentialIsActive(idToken: string, uid: string) {
     JSON.parse(Buffer.from(idToken.split(".")[1] ?? "", "base64url").toString("utf8"))
   );
   if (claims.sub !== uid) return false;
-  const clientEmail = process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL ?? "";
-  const privateKey = process.env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY ?? "";
-  if ((!clientEmail || !privateKey) && !resolveQaRuntime()) return true;
+  const clientEmail = process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL?.trim() ?? "";
+  const privateKey = process.env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY?.trim() ?? "";
+  if ((!clientEmail || !privateKey) && !resolveQaRuntime()) {
+    if (isInstitutionalProduction()) {
+      throw new Error(
+        "FIREBASE_SERVICE_ACCOUNT_MISSING: faltan credenciales de cuenta de servicio para verificar revocaciones en producción."
+      );
+    }
+    return true;
+  }
   const token = await googleAccessToken();
   const response = await fetch(
     `${firebaseRestOrigins().firestore}/v1/${documents}/authRevocations/${encodeURIComponent(firebaseUid(uid))}`,

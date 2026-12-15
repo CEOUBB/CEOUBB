@@ -23,9 +23,16 @@ export const ACCESS_CASES: { email: string; role: AccountRole | null }[] = [
   { email: "otro@gmail.com", role: null },
   { email: "alumno@alumnos.udec.cl", role: null },
   { email: "impostor@ubiobio.cl.attacker.com", role: null },
+  { email: "@alumnos.ubiobio.cl", role: null },
+  { email: "@ubiobio.cl", role: null },
+  { email: "a@b@ubiobio.cl", role: null },
+  { email: "user name@ubiobio.cl", role: null },
   { email: "ubiobio.cl", role: null },
   { email: "", role: null },
 ];
+
+const STUDENT_EMAIL_PATTERN = /^[^@\s]+@alumnos\.ubiobio\.cl$/;
+const TEACHER_EMAIL_PATTERN = /^[^@\s]+@ubiobio\.cl$/;
 
 export function normalizeAccessEmail(value: string) {
   return value.trim().toLowerCase();
@@ -34,7 +41,7 @@ export function normalizeAccessEmail(value: string) {
 // Implements: REQ-SEC-01
 export function roleForEmail(value: string): AccountRole | null {
   const email = normalizeAccessEmail(value);
-  if (email.endsWith(STUDENT_DOMAIN)) return "student";
-  if (email.endsWith(TEACHER_DOMAIN)) return "teacher";
+  if (STUDENT_EMAIL_PATTERN.test(email)) return "student";
+  if (TEACHER_EMAIL_PATTERN.test(email)) return "teacher";
   return null;
 }
