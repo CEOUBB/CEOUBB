@@ -16,14 +16,14 @@ const require = createRequire(import.meta.url);
 const { JSDOM } = createRequire(require.resolve("isomorphic-dompurify"))("jsdom");
 const { portalSessionReducer } = require("../app/portal-session.ts");
 const icons = new Proxy({}, { get: () => () => null });
-const navSource = await readFile(new URL("../app/portal-types.ts", import.meta.url), "utf8");
-const navModule = { exports: {} };
-new Function("require", "module", "exports", transpile(navSource, "ts"))(
-  () => icons,
-  navModule,
-  navModule.exports
-);
-const { navReducer } = navModule.exports;
+const loadModule = async (path) => {
+  const loaded = { exports: {} };
+  const code = transpile(await readFile(new URL(path, import.meta.url), "utf8"), "ts");
+  new Function("require", "module", "exports", code)(() => icons, loaded, loaded.exports);
+  return loaded.exports;
+};
+const { navReducer } = await loadModule("../app/portal-types.ts");
+const portalUrl = await loadModule("../app/portal-url.ts");
 const source = await readFile(new URL("../app/usePortalCore.tsx", import.meta.url), "utf8");
 const compiled = transpile(source, "tsx");
 
@@ -110,6 +110,7 @@ test("server refresh replaces retained client sessions and rejects old private r
     "../lib/user-preferences": { forgetPreferences() {}, useReducedMotionPreference: () => false },
     "../lib/view-transition": { transitionView: (update) => update() },
     "./portal-session": { portalSessionReducer },
+    "./portal-url": portalUrl,
     "../lib/section-roles": { sectionRoleFor: () => null },
     "../lib/push-notifications": { registerPushNotifications: async () => {} },
     "../lib/firebase-classroom-client": {

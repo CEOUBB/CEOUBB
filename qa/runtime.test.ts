@@ -547,6 +547,7 @@ test("the actual publication hook records simulated QA delivery and refuses malf
     const query = {
       where: () => query,
       select: () => query,
+      limit: () => query,
       get: async () => ({ docs: [{ ref: { parent: { parent: { id: "qa-student" } } } }] }),
     };
     const db = {
