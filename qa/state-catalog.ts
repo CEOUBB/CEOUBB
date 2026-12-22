@@ -198,6 +198,21 @@ export const QA_STATE_SCENARIOS: readonly QaScenario[] = [
     "dialog"
   ),
   state(
+    "settings.delete-account-dialog",
+    "settings",
+    ["app/views/SettingsView.tsx", "app/views/DeleteAccountDialog.tsx"],
+    "student",
+    "dialog"
+  ),
+  state(
+    "settings.delete-account-error",
+    "settings",
+    ["app/views/DeleteAccountDialog.tsx", "app/api/auth/me/route.ts"],
+    "student",
+    "error",
+    true
+  ),
+  state(
     "settings.sessions-loading",
     "settings",
     ["app/views/SettingsView.tsx", "app/api/profile/sessions/route.ts"],

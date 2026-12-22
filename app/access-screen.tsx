@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChalkboardTeacher, GraduationCap } from "@phosphor-icons/react";
+import { AccessError, accessErrorMessage } from "../lib/access-errors";
 import type { SessionState, User } from "../lib/portal-utils";
 import { useExternalLinks, useStatusBar } from "../lib/mobile-bridge";
 
@@ -99,7 +100,7 @@ export function AccessScreen({
         } catch {
           // Non-JSON response
         }
-        throw new Error(errorMessage);
+        throw new AccessError(errorMessage);
       }
       const data = await response.json();
 
@@ -143,12 +144,18 @@ export function AccessScreen({
     setError("");
     setWorking(true);
     try {
-      const { signInWithInstitutionalGoogle } = await import("../lib/firebase-client");
+      const { signInWithInstitutionalGoogle, signOutOfFirebase } =
+        await import("../lib/firebase-client");
       const idToken = await signInWithInstitutionalGoogle();
-      await finishGoogleAccess(idToken);
+      try {
+        await finishGoogleAccess(idToken);
+      } catch (cause) {
+        await signOutOfFirebase().catch(() => undefined);
+        throw cause;
+      }
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "No fue posible continuar.";
-      setError(message);
+      console.error("[Acceso con Google]:", cause);
+      setError(accessErrorMessage(cause));
     } finally {
       setWorking(false);
     }

@@ -74,8 +74,9 @@ La UBB revisará trimestralmente la tabla y al cambiar una norma, finalidad, pro
 
 ## 6. Brechas que impiden prometer esta política hoy
 
-- `DELETE /api/auth/me` elimina la sesión y el usuario de Turso, pero no coordina Firebase Authentication, Firestore ni Storage.
-- `deleteMyAccount` elimina Firebase Auth, ciertos `posts`, `progress`, el perfil y algunos archivos, pero no cubre de forma demostrada matrículas, calendario, notas, entregas y todos los objetos asociados.
+- Al 22-12-2026, `DELETE /api/auth/me` (Configuración > Cuenta y seguridad, descrito en `/eliminar-cuenta`) borra Firebase Authentication, perfil, foto, sesiones, calendario, preferencias, matrículas, avance, conversaciones del estudiante con el equipo docente y borradores de cuestionarios. `deleteMyAccount` ya no borra nada y remite a esa ruta.
+- Ese borrado conserva calificaciones, resultados de cuestionarios, entregas con sus archivos, bitácora de Firestore y material publicado por el equipo docente, a la espera de los plazos de la tabla 2. También conserva `authRevocations`, sin nombre ni correo, y las solicitudes de soporte desvinculadas de la cuenta.
+- La foto se borra en modo de mejor esfuerzo: un fallo de Storage queda registrado, pero no detiene el cierre de la cuenta.
 - No existe manifiesto único de datos por usuario ni certificado automático de borrado.
 - No hay jobs por cierre de sección para notas, entregas, materiales o matrículas.
 - No hay respaldo ni restauración probada, por lo que tampoco puede demostrarse la expiración o reaplicación de supresiones en copias.
