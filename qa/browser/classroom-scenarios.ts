@@ -17,11 +17,7 @@ import { callableFailure } from "./state-scenarios.ts";
 import { importMotionScenario } from "./motion-scenarios.ts";
 
 async function openAnnouncements(page: Page) {
-  await page
-    .locator(".rail-announcements button.course-notice-row, button.course-mobile-announcement")
-    .filter({ visible: true })
-    .first()
-    .click();
+  await page.locator("button.course-announcement").click();
   await expect(page.getByRole("dialog", { name: "Avisos del ramo" })).toBeVisible();
 }
 
@@ -60,7 +56,9 @@ export async function classroomScenario(
       "submissions.empty",
     ].includes(id)
       ? "empty"
-      : "active"
+      : id === "classroom.search-empty"
+        ? "archived"
+        : "active"
   );
   if (id.startsWith("classroom.")) {
     if (id === "classroom.empty")
@@ -115,6 +113,7 @@ export async function classroomScenario(
           "true"
         );
         await expect(page.locator("#live-class-feedback")).not.toBeEmpty();
+        await page.evaluate(() => window.scrollTo(0, 0));
       } else if (id === "classroom.live-persistence") {
         const original = await page.getByLabel("Enlace de la reunión").inputValue();
         await page.getByLabel("Enlace de la reunión").fill("https://zoom.us/j/12345678901");
@@ -143,9 +142,7 @@ export async function classroomScenario(
       await expect(
         page.getByText("Bienvenida al aula QA", { exact: true }).filter({ visible: true }).first()
       ).toBeVisible();
-      await expect(
-        page.getByRole("heading", { name: "Programa del curso QA", exact: true })
-      ).toBeVisible();
+      await expect(page.getByText("Material de clase QA", { exact: true })).toBeVisible();
       const actions = [
         page.getByRole("button", { name: "Nuevo aviso", exact: true }),
         page.getByRole("button", { name: "Editar página", exact: true }),
@@ -161,12 +158,16 @@ export async function classroomScenario(
     const pageSection = (title: string) =>
       page.locator("section.page-section").filter({ hasText: title }).first();
     if (id === "page.student") {
-      await expect(pageSection("Descripción del curso")).toBeVisible();
+      await expect(pageSection("Descripción del curso").locator(".page-section-body")).toBeHidden();
       await expect(pageSection("Unidad 1")).toContainText("Guía de estudio QA");
       await expect(page.getByText("Material de clase QA").first()).toBeVisible();
+      await page.getByRole("button", { name: "Expandir todo" }).click();
+      await expect(
+        page.getByRole("heading", { name: "Programa del curso QA", exact: true })
+      ).toBeVisible();
       await page.getByRole("button", { name: "Contraer todo" }).click();
       await expect(pageSection("Unidad 1").locator(".page-section-body")).toBeHidden();
-      await page.getByRole("button", { name: "Expandir todo" }).click();
+      await page.getByRole("button", { name: "Unidad 1", exact: true }).click();
       await expect(pageSection("Unidad 1").locator(".page-section-body")).toBeVisible();
       await expect(page.getByText("Pautas reservadas QA")).toHaveCount(0);
       await expect(page.getByText("Pauta reservada QA")).toHaveCount(0);
@@ -175,6 +176,7 @@ export async function classroomScenario(
 
     if (id === "page.teacher-hidden") {
       await expect(pageSection("Pautas reservadas QA")).toContainText("Oculta para estudiantes");
+      await page.getByRole("button", { name: "Expandir todo" }).click();
       await expect(pageSection("Pautas reservadas QA")).toContainText("Pauta reservada QA");
       return true;
     }
@@ -187,6 +189,7 @@ export async function classroomScenario(
     if (id === "page.preview") {
       await bar.getByRole("button", { name: "Vista de estudiante" }).click();
       await expect(page.getByText("Pautas reservadas QA")).toHaveCount(0);
+      await page.getByRole("button", { name: "Expandir todo" }).click();
       await expect(
         page.getByRole("heading", { name: "Programa del curso QA", exact: true })
       ).toBeVisible();
@@ -209,6 +212,7 @@ export async function classroomScenario(
       await created.locator("textarea.editor-source").fill("Contenido creado en la página QA.");
       await created.getByRole("button", { name: "Guardar", exact: true }).click();
       await expect(created.getByRole("heading", { name: "Texto QA", exact: true })).toBeVisible();
+      await page.evaluate(() => window.scrollTo(0, 0));
       await capture("form");
       await bar.getByRole("button", { name: "Deshacer", exact: true }).click();
       await expect(created.getByRole("heading", { name: "Texto QA", exact: true })).toHaveCount(0);
@@ -220,6 +224,7 @@ export async function classroomScenario(
       await announce.getByRole("button", { name: "Ahora no", exact: true }).click();
       await page.reload();
       await course(page);
+      await page.getByRole("button", { name: "Expandir todo" }).click();
       await expect(pageSection("Sección QA")).toContainText("Texto QA");
       await capture("persisted");
       await page.getByRole("button", { name: "Editar página", exact: true }).click();

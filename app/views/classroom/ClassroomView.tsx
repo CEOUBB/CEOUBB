@@ -13,8 +13,7 @@ import { COURSE_TABS } from "./classroom-utils";
 import { ClassroomHeader, ClassroomTabs } from "./ClassroomChrome";
 import { transitionView } from "../../../lib/view-transition";
 import { CoursePage, type ComposeSeed } from "./CoursePage";
-import { AnnouncementsPanel, AnnouncementsReader } from "./AnnouncementsPanel";
-import { CourseIndex, CourseMobileBar } from "./CourseNavigation";
+import { AnnouncementsReader, LatestAnnouncement } from "./AnnouncementsPanel";
 import { LiveClassBanner } from "./LiveClassSection";
 import { CourseRail } from "./CourseRail";
 import { RichTextAssets } from "./RichText";
@@ -279,16 +278,10 @@ export function ClassroomView({
           <div className="classroom-archive-notice" role="status">
             <LockKey aria-hidden="true" size={19} weight="fill" />
             <span>
-              <strong>Solo lectura.</strong> Este ramo pertenece a {course.period} y conserva sus
-              materiales, entregas y notas como historial académico.
+              <strong>Solo lectura.</strong> Este ramo pertenece a {course.period}.
             </span>
           </div>
         )}
-        {/*
-          El h1 conserva el nombre del ramo en todas las pestañas: repetir el
-          rótulo de la pestaña activa justo encima de la pestaña activa dejaba
-          las acciones del ramo colgando de un título de sección.
-        */}
         <ClassroomHeader course={course} onBack={goBack}>
           {/* Implements: REQ-PUB-13, REQ-PAGE-03 — las acciones docentes viven en el
               encabezado del ramo, disponibles desde cualquier pestaña. */}
@@ -304,7 +297,10 @@ export function ClassroomView({
             />
           )}
         </ClassroomHeader>
-        <ClassroomTabs onKeyDown={handleTabKeyDown} onSelect={selectTab} tab={tab} />
+        <div className="classroom-bar">
+          <ClassroomTabs onKeyDown={handleTabKeyDown} onSelect={selectTab} tab={tab} />
+          <LiveClassBanner liveClass={course.readOnly ? null : classroom.liveClass} />
+        </div>
         <Screen key={tab}>
           <div
             id={`classroom-panel-${tab}`}
@@ -314,13 +310,11 @@ export function ClassroomView({
             <ClassroomErrorBoundary fallbackTitle="No se pudo cargar la vista del curso" key={tab}>
               {tab === "home" && (
                 <>
-                  <div className="classroom-columns" data-editing={editingPage}>
-                    <LiveClassBanner liveClass={classroom.liveClass} />
+                  <div className="course-home">
                     {!editingPage && (
-                      <CourseMobileBar
+                      <LatestAnnouncement
                         announcements={page.announcements}
-                        onOpenAnnouncements={(focusId) => setReader({ focusId: focusId ?? "" })}
-                        sections={page.sections}
+                        onOpen={(focusId) => setReader({ focusId })}
                       />
                     )}
                     <CoursePage
@@ -335,29 +329,17 @@ export function ClassroomView({
                       retry={retryClassroom}
                       team={canSeeHidden}
                     />
-                    <CourseRail
-                      announcements={
-                        <AnnouncementsPanel
-                          announcements={page.announcements}
-                          loading={classroom.postsStatus === "loading"}
-                          onOpen={(focusId) => setReader({ focusId: focusId ?? "" })}
-                        />
-                      }
-                      canTeach={canTeach}
-                      clearLiveClass={clearLiveClass}
-                      copiedCourseReference={copiedCourseReference}
-                      copyCourseReference={copyCourseReference}
-                      course={course}
-                      courseReference={courseReference}
-                      index={editingPage ? null : <CourseIndex sections={page.sections} />}
-                      liveClass={classroom.liveClass}
-                      liveClassInvalid={liveClassInvalid}
-                      liveClassStatus={liveClassStatus}
-                      readOnly={readOnly}
-                      saveLiveClass={saveLiveClass}
-                      showParticipants={() => selectTab("people")}
-                      status={status}
-                    />
+                    {!editingPage && (
+                      <CourseRail
+                        canTeach={canTeach}
+                        clearLiveClass={clearLiveClass}
+                        liveClass={classroom.liveClass}
+                        liveClassInvalid={liveClassInvalid}
+                        liveClassStatus={liveClassStatus}
+                        readOnly={readOnly}
+                        saveLiveClass={saveLiveClass}
+                      />
+                    )}
                   </div>
                   {reader && (
                     <AnnouncementsReader
@@ -409,7 +391,10 @@ export function ClassroomView({
               {tab === "people" && (
                 <PeopleSection
                   canTeach={canTeach}
+                  copiedCourseReference={copiedCourseReference}
+                  copyCourseReference={copyCourseReference}
                   course={course}
+                  courseReference={courseReference}
                   sectionRole={sectionRole}
                   students={students}
                   user={user}

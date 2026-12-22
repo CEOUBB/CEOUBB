@@ -31,56 +31,54 @@ colors:
   tone-teal: "#0d9488"
   tone-purple: "#8b5cf6"
 typography:
+  display:
+    fontFamily: "Merriweather, Georgia, serif"
+    fontSize: "2.25rem"
+    fontWeight: 700
+    lineHeight: 1.2
+    letterSpacing: "-0.02em"
   page-title:
     fontFamily: "Merriweather, Georgia, serif"
-    fontSize: "30px"
+    fontSize: "1.875rem"
     fontWeight: 700
     lineHeight: 1.2
     letterSpacing: "-0.02em"
   section-title:
     fontFamily: "Merriweather, Georgia, serif"
-    fontSize: "19px"
+    fontSize: "1.3125rem"
     fontWeight: 700
     lineHeight: 1.3
-    letterSpacing: "-0.015em"
+    letterSpacing: "-0.01em"
   card-title:
     fontFamily: "Merriweather, Georgia, serif"
-    fontSize: "18px"
+    fontSize: "1.125rem"
     fontWeight: 700
     lineHeight: 1.3
-    letterSpacing: "-0.018em"
+    letterSpacing: "-0.01em"
   item-title:
     fontFamily: "Manrope, sans-serif"
-    fontSize: "16px"
-    fontWeight: 650
+    fontSize: "1rem"
+    fontWeight: 600
     lineHeight: 1.4
-    letterSpacing: "-0.012em"
   body:
     fontFamily: "Manrope, sans-serif"
-    fontSize: "14px"
-    fontWeight: 400
-    lineHeight: 1.5
-  lead:
-    fontFamily: "Manrope, sans-serif"
-    fontSize: "15px"
+    fontSize: "0.9375rem"
     fontWeight: 400
     lineHeight: 1.5
   button:
     fontFamily: "Manrope, sans-serif"
-    fontSize: "14px"
+    fontSize: "0.875rem"
     fontWeight: 600
-    letterSpacing: "-0.005em"
   metadata:
     fontFamily: "Manrope, sans-serif"
-    fontSize: "13px"
+    fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.45
-  tab-label:
+  caption:
     fontFamily: "Manrope, sans-serif"
-    fontSize: "12px"
-    fontWeight: 650
-    letterSpacing: "0.02em"
-    fontFeature: '"lnum", "pnum"'
+    fontSize: "0.8125rem"
+    fontWeight: 400
+    lineHeight: 1.45
 rounded:
   xs: "5px"
   sm: "7px"
@@ -144,25 +142,14 @@ components:
     backgroundColor: "{colors.surface}"
     textColor: "{colors.ink}"
     rounded: "{rounded.lg}"
-    padding: "18px 20px 0"
-  divider-tab:
-    typography: "{typography.tab-label}"
-    padding: "0 12px"
-    height: "24px"
+    padding: "8px"
   classroom-top:
     rounded: "{rounded.xl}"
-    padding: "14px 32% 24px 28px"
   course-tabs:
-    backgroundColor: "{colors.surface}"
-    rounded: "{rounded.xl}"
-    padding: "6px 14px 0"
-    height: "58px"
+    textColor: "{colors.ink-secondary}"
   agenda-sheet:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.lg}"
-  agenda-summary:
-    padding: "16px 18px"
-    minHeight: "84px"
   pending-stack:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.lg}"
@@ -264,20 +251,24 @@ Only weight 700 of Merriweather is loaded. Do not set another weight on a serif 
 
 ### Hierarchy
 
-- **Page title** (Merriweather 700, 30px, 1.2) for view titles.
-- **Section title** (Merriweather 700, 19px, 1.3): encabezados de bloque del dashboard, columnas del aula y grupos de recursos.
-- **Card title** (Merriweather 700, 18px, 1.3): nombre del curso en la ficha y título de la próxima evaluación.
-- **Item title** (650, 16px, 1.4): publicaciones.
-- **Lead** (400, 15px, 1.5): descripción bajo el título de página, máximo 72ch.
-- **Body** (400, 14px, 1.5): navegación, docente, filas y formularios.
-- **Metadata** (400, 13px, 1.45): sección, período, actividad, breadcrumb.
-- **Tab label** (650, 12px, tracking 0.02em): código de asignatura en la pestaña del separador.
+The scale lives in `app/globals.css` as `rem` tokens, so the reader's browser font size applies. Use a token, never a loose value.
+
+- **Display** (`--type-display`, 36px) for the course name in the classroom header.
+- **Page title** (`--type-title`, 30px) for view titles.
+- **Section title** (`--type-section`, 21px) for blocks of a view and sections of a course page.
+- **Card title** (`--type-heading`, 18px) for the course name on its card.
+- **Item title** (`--type-body`, 16px) for one line of content: a material, a deadline, a person.
+- **Body** (`--type-text`, 15px) for navigation, tabs, links and explanations, 72ch at most.
+- **Interface** (`--type-ui`, 14px) for buttons, forms and the second line of a row.
+- **Caption** (`--type-caption`, 13px) for dates and notes. Nothing new goes below it.
+
+Headings use `text-wrap: balance` and paragraphs `text-wrap: pretty`. Fields are 16px on the phone, so iOS does not zoom the page.
 
 ### Named Rules
 
 **La Regla de las Dos Cifras.** Fechas, notas, contadores, horas y tablas usan `--num` (`lining-nums tabular-nums`) o `.num`. Los identificadores (código de asignatura, número de sección, período en el encabezado, campos de fecha) usan `lining-nums proportional-nums`: se leen como nombres, no como columnas.
 
-**La Regla de la Fecha de Calendario.** Las únicas mayúsculas del campus son las abreviaturas de día y mes que forman una fecha: las hojas de fecha de la agenda del dashboard (11px y 10.5px), y en el calendario la cabecera de días de la cuadrícula horaria, el encabezado de días del mes, la tira semanal del teléfono y las hojas de fecha de la agenda (11px, peso 600, tracking 0.04em; 10px con tracking 0.02em en la semana compacta del teléfono). El mes mínimo usa iniciales de una letra (L, M, X, J, V, S, D) a 11px sin tracking. Siempre acompañan a un número de día; son el formato de una hoja de calendario, no rótulos sobre títulos.
+**La Regla de la Fecha de Calendario.** Las únicas mayúsculas del campus son las abreviaturas de día y mes que forman una fecha: en el calendario, la cabecera de días de la cuadrícula horaria, el encabezado de días del mes, la tira semanal del teléfono y las hojas de fecha de la agenda (11px, peso 600, tracking 0.04em; 10px con tracking 0.02em en la semana compacta del teléfono). El mes mínimo usa iniciales de una letra (L, M, X, J, V, S, D) a 11px sin tracking. Siempre acompañan a un número de día; son el formato de una hoja de calendario, no rótulos sobre títulos.
 
 **La Regla de la Escala Local del Calendario.** El calendario usa tamaños fuera de la jerarquía del campus y los mantiene dentro de `.planner`: 11px para zona horaria, horas del canal, abreviaturas, "más" y título mínimo de bloque; 10px para la píldora de la hora actual y, en la semana compacta del teléfono, para zona, horas y abreviaturas; 11.5, 12.5 y 13.5px para chips, detalles de bloque y controles; el título del rango a 19px peso 650 con tracking -0.018em en escritorio y 21px peso 700 en el teléfono; cifras de fecha de 22px (agenda), 19px (cabecera de la cuadrícula y agenda del teléfono), 17px (tira semanal), 15px (semana y mes del teléfono), 13px (mes) y 12.5px (mes mínimo). Es una excepción local registrada, no una ampliación de la escala: no extender estos valores a otras superficies.
 
@@ -285,9 +276,13 @@ Only weight 700 of Merriweather is loaded. Do not set another weight on a serif 
 
 The desktop toolbar is 64px high plus safe area. The rail scales between 232px and 276px. The workspace has a maximum width of 1360px.
 
-The course list and agenda share a row. The agenda takes 32% of the workspace with a minimum of 330px. At widths up to 1200px it takes 314px. Below 901px the rail becomes an overlay and upcoming work precedes the course list.
+One main thing per screen, one line per item, detail on open. Never repeat on a screen what its header or its active tab already says.
 
-At widths up to 767px the bottom navigation reserves 58px plus the safe area. A disclosure keeps the first date visible and lets the reader expand later dates. An empty agenda follows the course list.
+The dashboard is a single column: upcoming work first, then the courses. The date sits at the left of the toolbar on that view only. There is no greeting.
+
+The classroom is a single column as well. It has no side column: the meeting link is a button beside the tabs, the course code is copied from Participantes, and the period and teacher appear once, in the header.
+
+Below 901px the rail becomes an overlay. At widths up to 767px the bottom navigation reserves 58px plus the safe area.
 
 The planner manages its own scroll area and collapses the calendar sidebar when its container is narrower than 880px.
 
@@ -314,7 +309,7 @@ Depth comes from the difference between paper and sheet plus a warm layered shad
 
 Use the shared radius scale for details, quiet actions, controls, sheets and large surfaces.
 
-The course cover and tool strip form a single header. The active tab uses a blue underline with a shared view transition.
+The active classroom tab uses a blue underline with a shared view transition.
 
 ## Components
 
@@ -347,11 +342,15 @@ The course cover and tool strip form a single header. The active tab uses a blue
 
 ### Course Card (signature)
 
-Each course has a single focusable card. Fit as many columns as the available width allows. Use the catalog code and section as real text. The course tone and a deterministic pattern derived from the subject code form the cover. Reuse that cover inside the classroom. It requires no image asset or manual assignment. Keep the name and section legible when colors repeat. Show activity counts only when there are publications. Keep dates in the agenda. Reveal the optional course filter on demand. Search matches subject, code, section and teacher.
+Each course has a single focusable card with a print on top, then the name, the code with its section, and one line for new publications only when there are any. Fit as many columns as the available width allows; on the phone the print moves to the left of the text. Reveal the course filter on demand. Archived courses open from the link beside the heading.
 
-### Classroom Divider (signature)
+**The course print.** A single grayscale engraving, `public/brand/campus/biobio-gris.webp`, serves every course of the university. `courseCover(code)` in `lib/courses.ts` chooses one of the framings in `COVER_FRAMES` and two blend layers in `app/campus.css` print it with the ink of the course tone. A new course needs no image and no assignment. The tone chosen by the teacher in Administrar ramos comes first, then the template of the subject, then the tone derived from the code. Always keep the name and the code as text, because framings and tones repeat.
 
-Give the classroom the same cover as its course card. Show the back link and code, then the title, section, term and teacher. Place teacher actions outside the graphic area. The main column contains search, collapse controls, and the sections. Place the meeting link above announcements beside the content on wide screens and before the content on narrow ones.
+### Classroom (signature)
+
+The header uses the ink and the print of the course card, linked by a shared view transition. It holds the way back, the name, one identity line and the teacher's actions. Tabs are text without icons.
+
+The latest announcement takes one line. Below it, each section of the page is a heading that opens. The first visit opens the current unit only, chosen by `currentSectionId` in `lib/course-page.ts`; later visits in the same tab session keep what the reader opened. An item takes one line and its icon tells its type. A second note appears only when the item is due within seven days. The search field appears from ten materials.
 
 ### Administrar ramos
 
@@ -359,7 +358,7 @@ Align the section picker with the top of the course editor. Group the code, sect
 
 ### Agenda
 
-Show the next deadline or assessment first, followed by up to three dates and a calendar link. Use Santiago time. Combine a dated assessment and its published deadline only when section, title and day match. Use a consistent date, title and course layout for every row. Expand one row at a time for the countdown, weight, time and classroom action when available. A date alone does not imply that a submission is missing.
+Show up to three upcoming dates as rows of one sheet: day, title with its course, and the time left. Only the time left takes the urgent ink, and only when the date is near. The whole row opens the course. Link to the calendar when there are more dates. Use Santiago time. Combine a dated assessment and its published deadline only when section, title and day match. A date alone does not imply that a submission is missing.
 
 ### Páginas públicas y estados del sistema
 
@@ -420,7 +419,7 @@ Rol, estado de período, estado de corrección, tipo de recurso, tramo de benefi
 El movimiento explica continuidad, nunca decora. Todo vive en `app/globals.css` (transiciones de vista y fotogramas) y `app/campus-base.css` (material de los esqueletos).
 
 - Pointer and touch navigation fade the old view in 80ms and bring the new one into place in 150ms. Classroom tabs follow the direction of travel. Keep keyboard and reduced motion navigation immediate.
-- Carry the course code from the cover to the classroom breadcrumb and back through a shared view transition.
+- Carry the course print from the card to the classroom header and back through a shared view transition.
 - **Esqueletos.** Muestran todo lo que ya se conoce (copia fija, nombre, código y tono del ramo, cuenta, vista del calendario) y dibujan huesos sólo para lo que falta. El hueso es tinta al 7.5% (5% en el apagado), por lo que funciona sobre hoja, escritorio o tinte de sección; `.sk-line` ocupa exactamente el alto de línea del texto que reemplaza. Aparece tras 140ms para que una carga rápida no destelle, y un único brillo diagonal recorre la página a velocidad constante (`lib/skeleton-wave.ts`).
 - Deferred content replaces its skeleton in place. Resolved lists use the 150ms reveal and skip it after keyboard input.
 - **Superposiciones.** El menú de cuenta baja 6px desde `scale(0.97)` y los diálogos de escritorio suben 8px desde `scale(0.97)`, ambos con `@starting-style` y sólo con puntero. El panel de la campana baja 6px desde `scale(0.98)` con resorte 340/28 en cada apertura, y el contador de la cabecera crece desde `scale(0.86)` cuando cambia.
@@ -452,5 +451,4 @@ El movimiento explica continuidad, nunca decora. Todo vive en `app/globals.css` 
 
 ### Pendientes conocidos
 
-- En Administrar ramos, la marca de color de la lista puede no coincidir con el tono del portal, porque el portal deriva el tono de una plantilla o de un hash. Está registrado como tarea de datos aparte.
 - El marcador del día de hoy en el calendario y el indicador de no leído usan azul a propósito: son estado bajo la Regla del Azul que Actúa. El no leído es un punto de 9px en la columna inicial de la campana y del directorio de conversaciones, más peso 650 en el título; un aviso no leído vive en la banda "Sin leer" y no en el historial. El contador de la cabecera usa `danger`.

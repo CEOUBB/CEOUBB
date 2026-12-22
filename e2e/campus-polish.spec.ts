@@ -71,8 +71,6 @@ for (const width of [1918, 1440, 900, 390]) {
 
     await page.goto("/");
     await enter.click();
-    if (width <= 767)
-      await page.getByRole("button", { name: "Entrar al aula", exact: true }).click();
     await page
       .getByRole("tablist", { name: "Secciones del aula" })
       .getByRole("tab", { name: "Cuestionarios", exact: true })

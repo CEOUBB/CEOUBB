@@ -24,7 +24,15 @@ import {
   SignOut,
 } from "@phosphor-icons/react";
 import type { Course } from "../lib/courses";
-import { calendarEntries, firstName, roleLabel, type User } from "../lib/portal-utils";
+import {
+  calendarEntries,
+  firstName,
+  getSantiagoDateISO,
+  roleLabel,
+  type User,
+} from "../lib/portal-utils";
+import { subscribeClock } from "../lib/hooks/use-clock";
+import { longDate } from "./views/calendar/calendar-constants";
 import { navItems, type Screen } from "./portal-types";
 import * as m from "motion/react-m";
 import type { CourseActivity, CourseGradebook } from "../lib/firebase-classroom-client";
@@ -152,7 +160,17 @@ function useDismissablePopovers(
   }, [first, second]);
 }
 
+function HeaderDate() {
+  const today = useSyncExternalStore(subscribeClock, getSantiagoDateISO, () => "");
+  return (
+    <time className="header-date" dateTime={today || undefined}>
+      {today && longDate(today)}
+    </time>
+  );
+}
+
 export const PortalHeader = memo(function PortalHeader({
+  showDate,
   sidebarOpen,
   user,
   onLogout,
@@ -170,6 +188,7 @@ export const PortalHeader = memo(function PortalHeader({
   mobile,
   toggleSidebar,
 }: {
+  showDate: boolean;
   sidebarOpen: boolean;
   user: User;
   onLogout: () => void;
@@ -266,6 +285,7 @@ export const PortalHeader = memo(function PortalHeader({
         />
         <strong>Centro de Estudio UBB</strong>
       </button>
+      {showDate && <HeaderDate />}
       {/* El rótulo se oculta en pantallas angostas: el nombre accesible tiene que sobrevivir a eso. */}
       <button
         aria-keyshortcuts="Control+K Meta+K"
@@ -587,7 +607,7 @@ export function PortalMainView({
           <div className="portal-main">
             {screen === "courses" && (
               <CoursesDashboard
-                user={user}
+                ready={communicationsReady}
                 courses={courses}
                 archivedCourses={archivedCourses}
                 archivedHasMore={archivedHasMore}

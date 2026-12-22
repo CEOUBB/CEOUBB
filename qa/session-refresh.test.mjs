@@ -180,7 +180,7 @@ test("server refresh replaces retained client sessions and rejects old private r
       stale.activity([{ courseId: "old-course", createdAt: "old" }], true);
       stale.gradebooks([{ courseId: "old-course" }]);
       stale.communications({ threads: [{ courseId: "old-course" }], cursors: [] });
-      core.enterCourse(core.courses[0]);
+      core.openCourse(core.courses[0]);
       core.setSearchOpen(true);
     });
     let pendingArchive;
@@ -324,6 +324,8 @@ test("header platform shortcuts hydrate consistently and then show the Mac or Wi
     "./portal-ui": icons,
     "./notification-panel": icons,
     "./site-footer": icons,
+    "../lib/hooks/use-clock": require("../lib/hooks/use-clock.ts"),
+    "./views/calendar/calendar-constants": { longDate: () => "" },
     "./views/CoursesDashboard": icons,
     "./views/ViewSkeletons": icons,
   };

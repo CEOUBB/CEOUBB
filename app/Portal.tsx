@@ -25,9 +25,6 @@ const CommandPalette = lazy(() =>
 const MobileCoursesSheet = lazy(() =>
   import("./portal-sheets").then((mod) => ({ default: mod.MobileCoursesSheet }))
 );
-const MobileCoursePreviewSheet = lazy(() =>
-  import("./portal-sheets").then((mod) => ({ default: mod.MobileCoursePreviewSheet }))
-);
 
 export { LoadingScreen };
 
@@ -116,12 +113,10 @@ export function Portal({
     communicationsReady,
     retryCommunications,
     screen,
-    preview,
     coursesSheet,
     focusThread,
     setScreen,
     setCoursesSheet,
-    setPreview,
     sidebarOpen,
     sidebarMode,
     searchOpen,
@@ -132,7 +127,6 @@ export function Portal({
     notifications,
     notificationsLoading,
     unreadCommunications,
-    enterCourse,
     openCourse,
     openNotification,
     markAllNotifications,
@@ -162,6 +156,7 @@ export function Portal({
             data-sidebar={sidebarMode}
           >
             <PortalHeader
+              showDate={screen === "courses"}
               mobile={mobile}
               notifications={notifications}
               notificationsLoading={notificationsLoading}
@@ -243,15 +238,6 @@ export function Portal({
                   openCourse={openCourse}
                   openedCourseId={openedCourse?.id}
                   screen={screen}
-                />
-              </Suspense>
-            )}
-            {mobile && preview && (
-              <Suspense fallback={null}>
-                <MobileCoursePreviewSheet
-                  enterCourse={enterCourse}
-                  onClose={() => setPreview(null)}
-                  preview={preview}
                 />
               </Suspense>
             )}

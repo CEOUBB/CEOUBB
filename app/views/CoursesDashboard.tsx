@@ -2,36 +2,27 @@
 
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { useQueryState, parseAsString } from "nuqs";
-import {
-  Archive,
-  ArrowRight,
-  CalendarBlank,
-  CalendarCheck,
-  CaretDown,
-  ChalkboardTeacher,
-  MagnifyingGlass,
-  X,
-} from "@phosphor-icons/react";
+import { ArrowRight, ChalkboardTeacher, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { AnimatedUnderline } from "@/components/motion/animated-underline-link";
 import { normalizeSearchText } from "./classroom/classroom-utils";
 import { subscribeClock } from "../../lib/hooks/use-clock";
 import { timeOfMinutes } from "../../lib/planner";
-import { longDate, useCompactViewport } from "./calendar/calendar-constants";
 import { CourseCard } from "./CourseCard";
 import { EmptyState } from "./classroom/EmptyState";
+import { AgendaSkeleton } from "./skeleton-bones";
 import type { Course } from "../../lib/courses";
 import type { CourseActivity } from "../../lib/firebase-classroom-client";
 import {
   countdown,
   dayOf,
-  firstName,
+  evaluationUrgency,
   getSantiagoDateISO,
-  monthOf,
   getSantiagoMinutes,
+  weekdayOf,
 } from "../../lib/portal-utils";
-import type { CalendarEntry, User } from "../../lib/portal-utils";
+import type { CalendarEntry } from "../../lib/portal-utils";
 
-const AGENDA_LIMIT = 4;
+const AGENDA_LIMIT = 3;
 
 function agendaTime() {
   const now = new Date();
@@ -47,173 +38,117 @@ function AgendaRow({
   item: AgendaItem;
   openCourse: (course: Course) => void;
 }) {
+  const due = countdown(entry.date);
   return (
-    <details className="agenda-row" name="upcoming">
-      <summary>
-        <h3 className="agenda-summary">
-          <time className="agenda-day num" dateTime={entry.date}>
-            <b>{dayOf(entry.date)}</b>
-            <span>{monthOf(entry.date)}</span>
-          </time>
-          <span className="agenda-copy">
-            <strong>{entry.title ?? entry.detail}</strong>
-            <span>{course.name}</span>
-          </span>
-          <CaretDown size={16} aria-hidden="true" />
-        </h3>
-      </summary>
-      <div className="agenda-detail">
-        <div className="agenda-meta num">
-          <span>{countdown(entry.date)}</span>
-          {entry.deadline !== undefined && (
-            <span>{entry.deadline ? `Entrega a las ${entry.deadline}` : "Entrega"}</span>
-          )}
-          {entry.weight !== undefined && <span>{entry.weight}% de la nota</span>}
-        </div>
-        <button
-          type="button"
-          className="agenda-open"
-          aria-label={`Ir al ramo ${course.name}`}
-          onClick={() => openCourse(course)}
-        >
+    <li>
+      <button className="agenda-row" onClick={() => openCourse(course)} type="button">
+        <time className="agenda-day" dateTime={entry.date}>
+          <b>{Number(dayOf(entry.date))}</b>
+          <span>{weekdayOf(entry.date)}</span>
+        </time>
+        <span className="agenda-copy">
+          <strong>{entry.title ?? entry.detail}</strong>
+          <span>{course.name}</span>
+        </span>
+        <span className="agenda-open">
           <AnimatedUnderline>Ir al ramo</AnimatedUnderline>{" "}
           <ArrowRight aria-hidden="true" size={15} />
-        </button>
-      </div>
-    </details>
+        </span>
+        <span className="agenda-due" data-urgency={evaluationUrgency(entry.date)}>
+          {due === "Hoy" && entry.deadline ? `Hoy a las ${entry.deadline}` : due}
+        </span>
+      </button>
+    </li>
   );
 }
 
 function DashboardAgenda({
-  items: [next, ...later],
+  items,
+  ready,
   onCalendar,
   openCourse,
 }: {
   items: AgendaItem[];
+  ready: boolean;
   onCalendar: () => void;
   openCourse: (course: Course) => void;
 }) {
-  const compact = useCompactViewport();
   return (
-    <section className="dashboard-section dashboard-agenda">
-      <div className="section-title">
-        <h2>En tu agenda</h2>
-        <button
-          className="agenda-calendar-link"
-          title="Calendario"
-          onClick={onCalendar}
-          type="button"
-        >
-          <CalendarBlank size={16} aria-hidden="true" />
-          <span className="sr-only">Calendario</span>
-        </button>
+    <section className="dashboard-agenda">
+      <div className="dashboard-title">
+        <h1>Próximas entregas</h1>
+        {items.length > AGENDA_LIMIT && (
+          <button className="text-link" onClick={onCalendar} type="button">
+            Ver todas en el calendario
+          </button>
+        )}
       </div>
-      {next ? (
-        <div className="agenda-sheet">
-          <div className="agenda-next">
-            <AgendaRow item={next} openCourse={openCourse} />
-          </div>
-          {later.length > 0 && (
-            <details className="agenda-remaining" open={!compact}>
-              <summary>
-                <span className="num">
-                  {later.length === 1
-                    ? "Otra fecha próxima"
-                    : `Otras ${later.length} fechas próximas`}
-                </span>
-                <CaretDown size={16} aria-hidden="true" />
-              </summary>
-              <ol aria-label="Siguientes entregas y evaluaciones" className="agenda-later">
-                {later.map((item) => (
-                  <li key={item.entry.key}>
-                    <AgendaRow item={item} openCourse={openCourse} />
-                  </li>
-                ))}
-              </ol>
-            </details>
-          )}
-        </div>
+      {items.length > 0 ? (
+        <ol className="agenda-sheet">
+          {items.slice(0, AGENDA_LIMIT).map((item) => (
+            <AgendaRow item={item} key={item.entry.key} openCourse={openCourse} />
+          ))}
+        </ol>
+      ) : ready ? (
+        <p className="agenda-clear">No tienes entregas próximas.</p>
       ) : (
-        <div className="pending-clear agenda-clear">
-          <CalendarCheck aria-hidden="true" size={26} />
-          <div>
-            <h3>Sin entregas ni evaluaciones próximas</h3>
-            <p>Puedes reservar tiempo de estudio en el calendario.</p>
-          </div>
-        </div>
+        <AgendaSkeleton />
       )}
     </section>
   );
 }
 
-function ArchivedCoursesSection({
-  archivedCourses,
-  archivedHasMore,
-  archivedLoading,
-  onLoadMoreArchived,
+function ArchivedCourses({
+  courses,
+  hasMore,
+  loading,
+  onLoadMore,
   openCourse,
 }: {
-  archivedCourses: Course[];
-  archivedHasMore: boolean;
-  archivedLoading: boolean;
-  onLoadMoreArchived: () => void;
+  courses: Course[];
+  hasMore: boolean;
+  loading: boolean;
+  onLoadMore: () => void;
   openCourse: (course: Course) => void;
 }) {
-  if (archivedCourses.length === 0) return null;
-
   return (
-    <details className="archived-courses">
-      <summary>
-        <span>
-          <Archive aria-hidden="true" size={20} weight="fill" />
-          <strong>Ramos archivados</strong>
-        </span>
-        <small className="num">
-          {archivedCourses.length} {archivedCourses.length === 1 ? "ramo" : "ramos"}
-        </small>
-      </summary>
-      <div className="archived-course-list">
-        {archivedCourses.map((course) => (
-          <article className="archived-course-row" key={course.id}>
-            <span
-              aria-hidden="true"
-              className="archived-course-tone"
-              style={{ "--course-tone": course.tone } as React.CSSProperties}
-            />
-            <div>
-              <strong>{course.name}</strong>
-              <small>
-                <span className="num">{course.code}</span> · {course.period} · Sección{" "}
-                <span className="num">{course.section}</span>
-              </small>
-            </div>
+    <>
+      <ul className="archived-courses">
+        {courses.map((course) => (
+          <li key={course.id}>
             <button
               aria-label={`Abrir en solo lectura el ramo ${course.name}`}
               onClick={() => openCourse(course)}
+              style={{ "--course-tone": course.tone } as React.CSSProperties}
               type="button"
             >
-              Abrir en solo lectura <ArrowRight aria-hidden="true" size={15} />
+              <span aria-hidden="true" className="archived-course-tone" />
+              <strong>{course.name}</strong>
+              <span>
+                {course.code}, sección {course.section}
+              </span>
+              <span>{course.period}</span>
             </button>
-          </article>
+          </li>
         ))}
-      </div>
-      {archivedHasMore && (
+      </ul>
+      {hasMore && (
         <button
           className="secondary-button archived-load-more"
-          disabled={archivedLoading}
-          onClick={onLoadMoreArchived}
+          disabled={loading}
+          onClick={onLoadMore}
           type="button"
         >
-          {archivedLoading ? "Cargando historial…" : "Cargar más ramos"}
+          {loading ? "Cargando historial…" : "Cargar más ramos"}
         </button>
       )}
-    </details>
+    </>
   );
 }
 
 // Implements: REQ-URL-01, REQ-URL-02
 export function CoursesDashboard({
-  user,
+  ready,
   courses,
   archivedCourses,
   archivedHasMore,
@@ -226,7 +161,7 @@ export function CoursesDashboard({
   openCourse,
   onLoadMoreArchived,
 }: {
-  user: User;
+  ready: boolean;
   courses: Course[];
   archivedCourses: Course[];
   archivedHasMore: boolean;
@@ -260,7 +195,7 @@ export function CoursesDashboard({
       const course = courseMap.get(entry.courseId);
       if (!course) continue;
       list.push({ entry, course });
-      if (list.length === AGENDA_LIMIT) break;
+      if (list.length > AGENDA_LIMIT) break;
     }
     return list;
   }, [courseMap, entries, now, todayISO]);
@@ -268,6 +203,7 @@ export function CoursesDashboard({
   const filter = useRef<HTMLInputElement>(null);
   const filterButton = useRef<HTMLButtonElement>(null);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [showArchived, setShowArchived] = useState(false);
   const showFilter = filterOpen || Boolean(busqueda);
   const clearFilter = () => {
     setFilterOpen(true);
@@ -275,9 +211,6 @@ export function CoursesDashboard({
     filter.current?.focus();
   };
   const query = normalizeSearchText(busqueda);
-  const period = courses.every((course) => course.period === courses[0].period)
-    ? courses[0]?.period
-    : undefined;
   const displayedCourses = query
     ? courses.filter((course) =>
         [course.name, course.code, course.section, course.teacher].some((field) =>
@@ -304,138 +237,141 @@ export function CoursesDashboard({
 
   return (
     <>
-      <section className="page-head lead dashboard-heading">
-        <div>
-          <h1>Hola, {firstName(user.name)}</h1>
-
-          <p>
-            {todayISO && <time dateTime={todayISO}>{longDate(todayISO)}</time>}
-            {period && (
-              <>
-                {todayISO && <span aria-hidden="true">·</span>}
-                <b className="num">{period}</b>
-              </>
-            )}
-          </p>
-          {manageCourses && courses.length > 0 && (
-            <button className="dashboard-manage" type="button" onClick={manageCourses}>
-              Administrar ramos <ArrowRight aria-hidden="true" size={16} />
-            </button>
-          )}
-        </div>
-      </section>
-      <div className="dashboard-workspace">
-        <section className="dashboard-section dashboard-courses">
-          <div className="section-title">
-            <h2>Mis cursos</h2>
+      <DashboardAgenda
+        items={upcoming}
+        onCalendar={onCalendar}
+        openCourse={openCourse}
+        ready={ready}
+      />
+      <section className="dashboard-courses">
+        <div className="dashboard-title">
+          <h2>{showArchived ? "Ramos archivados" : "Mis cursos"}</h2>
+          {!showArchived && (
             <span className="sr-only" role="status">
               {displayedCourses.length} {displayedCourses.length === 1 ? "sección" : "secciones"}
             </span>
-            {(courses.length > 2 || showFilter) && (
-              <button
-                ref={filterButton}
-                className="course-filter-toggle"
-                type="button"
-                aria-label="Filtrar cursos"
-                title="Filtrar cursos"
-                aria-expanded={showFilter}
-                aria-controls="course-filter"
-                onClick={() => {
-                  if (showFilter) setBusqueda("");
-                  setFilterOpen(!showFilter);
-                  if (!showFilter) requestAnimationFrame(() => filter.current?.focus());
-                }}
-              >
-                {showFilter ? (
-                  <X size={18} aria-hidden="true" />
-                ) : (
-                  <MagnifyingGlass size={18} aria-hidden="true" />
-                )}
-              </button>
-            )}
-          </div>
-          <div id="course-filter" hidden={!showFilter}>
-            <div className="dashboard-filter">
-              <MagnifyingGlass aria-hidden="true" size={16} />
-              <input
-                ref={filter}
-                onKeyDown={(event) => {
-                  if (event.key === "Escape") {
-                    event.preventDefault();
-                    setBusqueda("");
-                    setFilterOpen(false);
-                    filterButton.current?.focus();
-                  }
-                }}
-                aria-label="Filtrar cursos"
-                placeholder="Ramo, código o docente"
-                type="search"
-                value={busqueda}
-                onChange={(e) => setBusqueda(e.target.value)}
-              />
-              {busqueda && (
-                <button aria-label="Limpiar filtro" type="button" onClick={clearFilter}>
-                  <X aria-hidden="true" size={14} weight="bold" />
-                </button>
+          )}
+          {!showArchived && (courses.length > 2 || showFilter) && (
+            <button
+              ref={filterButton}
+              className="course-filter-toggle"
+              type="button"
+              aria-label="Filtrar cursos"
+              title="Filtrar cursos"
+              aria-expanded={showFilter}
+              aria-controls="course-filter"
+              onClick={() => {
+                if (showFilter) setBusqueda("");
+                setFilterOpen(!showFilter);
+                if (!showFilter) requestAnimationFrame(() => filter.current?.focus());
+              }}
+            >
+              {showFilter ? (
+                <X size={18} aria-hidden="true" />
+              ) : (
+                <MagnifyingGlass size={18} aria-hidden="true" />
               )}
+            </button>
+          )}
+          {archivedCourses.length > 0 && (
+            <button
+              className="text-link"
+              onClick={() => setShowArchived((current) => !current)}
+              type="button"
+            >
+              {showArchived ? "Volver a mis cursos" : "Ramos archivados"}
+            </button>
+          )}
+        </div>
+        {showArchived ? (
+          <ArchivedCourses
+            courses={archivedCourses}
+            hasMore={archivedHasMore}
+            loading={archivedLoading}
+            onLoadMore={onLoadMoreArchived}
+            openCourse={openCourse}
+          />
+        ) : (
+          <>
+            <div id="course-filter" hidden={!showFilter}>
+              <div className="dashboard-filter">
+                <MagnifyingGlass aria-hidden="true" size={16} />
+                <input
+                  ref={filter}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                      event.preventDefault();
+                      setBusqueda("");
+                      setFilterOpen(false);
+                      filterButton.current?.focus();
+                    }
+                  }}
+                  aria-label="Filtrar cursos"
+                  placeholder="Ramo, código o docente"
+                  type="search"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                />
+                {busqueda && (
+                  <button aria-label="Limpiar filtro" type="button" onClick={clearFilter}>
+                    <X aria-hidden="true" size={14} weight="bold" />
+                  </button>
+                )}
+              </div>
             </div>
-          </div>
-          <div className="course-grid">
-            {courses.length === 0 && (
-              <div className="course-empty-state">
+            <div className="course-grid">
+              {courses.length === 0 && (
+                <div className="course-empty-state">
+                  <EmptyState
+                    icon={ChalkboardTeacher}
+                    title={
+                      manageCourses
+                        ? "Todavía no administras ningún ramo"
+                        : "No tienes ramos vigentes en este período"
+                    }
+                    description={
+                      manageCourses
+                        ? "Crea una sección para preparar su aula, publicar material y abrir el libro de notas."
+                        : "Tus secciones aparecerán aquí en cuanto tu matrícula quede activa."
+                    }
+                    action={
+                      manageCourses ? (
+                        <button
+                          className="empty-state-action"
+                          onClick={manageCourses}
+                          type="button"
+                        >
+                          Administrar ramos <ArrowRight aria-hidden="true" size={15} />
+                        </button>
+                      ) : undefined
+                    }
+                  />
+                </div>
+              )}
+              {courses.length > 0 && !displayedCourses.length && (
                 <EmptyState
-                  icon={ChalkboardTeacher}
-                  title={
-                    manageCourses
-                      ? "Todavía no administras ningún ramo"
-                      : "No tienes ramos vigentes en este período"
-                  }
-                  description={
-                    manageCourses
-                      ? "Crea una sección para preparar su aula, publicar material y abrir el libro de notas."
-                      : "Tus secciones aparecerán aquí en cuanto tu matrícula quede activa."
-                  }
+                  icon={MagnifyingGlass}
+                  title="No encontramos cursos"
+                  description="Prueba con otro nombre, código o sección."
                   action={
-                    manageCourses ? (
-                      <button className="empty-state-action" onClick={manageCourses} type="button">
-                        Administrar ramos <ArrowRight aria-hidden="true" size={15} />
-                      </button>
-                    ) : undefined
+                    <button className="empty-state-action" type="button" onClick={clearFilter}>
+                      Ver todos los cursos
+                    </button>
                   }
                 />
-              </div>
-            )}
-            {courses.length > 0 && !displayedCourses.length && (
-              <EmptyState
-                icon={MagnifyingGlass}
-                title="No encontramos cursos"
-                description="Prueba con otro nombre, código o sección."
-                action={
-                  <button className="empty-state-action" type="button" onClick={clearFilter}>
-                    Ver todos los cursos
-                  </button>
-                }
-              />
-            )}
-            {displayedCourses.map((course) => (
-              <CourseCard
-                key={course.id}
-                course={course}
-                summary={activitySummaryByCourse.get(course.id)}
-                onOpen={openCourse}
-              />
-            ))}
-          </div>
-        </section>
-        <DashboardAgenda items={upcoming} onCalendar={onCalendar} openCourse={openCourse} />
-      </div>
-      <ArchivedCoursesSection
-        archivedCourses={archivedCourses}
-        archivedHasMore={archivedHasMore}
-        archivedLoading={archivedLoading}
-        onLoadMoreArchived={onLoadMoreArchived}
-        openCourse={openCourse}
-      />
+              )}
+              {displayedCourses.map((course) => (
+                <CourseCard
+                  key={course.id}
+                  course={course}
+                  summary={activitySummaryByCourse.get(course.id)}
+                  onOpen={openCourse}
+                />
+              ))}
+            </div>
+          </>
+        )}
+      </section>
     </>
   );
 }
