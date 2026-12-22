@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useEffect,
   useRef,
@@ -717,7 +718,9 @@ function AccountPanel({ user, onLogout }: { user: User; onLogout: () => void }) 
           <h3 className="settings-subhead">Eliminar la cuenta</h3>
           <p className="settings-note">
             Borra tu acceso y tus datos personales de forma definitiva.{" "}
-            <a href="/eliminar-cuenta">Qué se elimina y qué se conserva</a>
+            <Link href="/eliminar-cuenta" prefetch={false}>
+              Qué se elimina y qué se conserva
+            </Link>
           </p>
           <div className="settings-actions">
             <button
