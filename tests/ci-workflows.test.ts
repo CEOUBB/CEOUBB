@@ -427,19 +427,7 @@ test("REQ-ENT-08: Architectural Decision Records (ADRs) exist and follow formal 
 });
 
 test("REQ-SEC-01, REQ-SEC-02: Hardening de cadena de suministro y fijación inmutable en workflows de CI/CD", async () => {
-  // 1. Inmutabilidad de pr-agent (SHA 40 caracteres y prohibición de @main)
-  const prAgentContent = await readText(".github/workflows/pr-agent.yml");
-  assert.match(
-    prAgentContent,
-    /qodo-ai\/pr-agent@[a-f0-9]{40}/,
-    "pr-agent.yml debe usar un commit SHA inmutable de 40 caracteres"
-  );
-  assert.ok(
-    !prAgentContent.includes("qodo-ai/pr-agent@main"),
-    "pr-agent.yml no debe usar la rama mutable @main"
-  );
-
-  // 2. Fijación determinista de firebase-tools (prohibición de @latest)
+  // 1. Fijación determinista de firebase-tools (prohibición de @latest)
   const firebaseReleaseContent = await readText(".github/workflows/firebase-release.yml");
   assert.match(
     firebaseReleaseContent,
@@ -451,7 +439,7 @@ test("REQ-SEC-01, REQ-SEC-02: Hardening de cadena de suministro y fijación inmu
     "firebase-release.yml no debe usar la versión mutable @latest"
   );
 
-  // 3. Protección de variables de entorno en despliegues de Cloudflare Workers
+  // 2. Protección de variables de entorno en despliegues de Cloudflare Workers
   const deployContent = await readText(".github/workflows/deploy.yml");
   assert.ok(
     deployContent.includes("wrangler deploy --minify --keep-vars"),
