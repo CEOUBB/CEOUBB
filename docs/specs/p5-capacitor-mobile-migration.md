@@ -101,7 +101,7 @@ REQ-CAP-03 se degrada de "targets sincronizados" a "proyecto iOS generado y cons
 - **REQ-CAP-04 (State-Driven):** WHILE running on a mobile viewport or the native shell, the system SHALL render a fixed bottom navigation bar in the thumb zone and suppress desktop header chrome.
 - **REQ-CAP-05 (Event-Driven):** WHEN a user opens modal detail surfaces (grade breakdown, filters, course options, submission dialogs) on mobile, the system SHALL present a drag-dismissible bottom sheet (`vaul`).
 - **REQ-CAP-06 (Event-Driven):** WHEN a user switches tabs, confirms an action, or triggers an error, the system SHALL dispatch `@capacitor/haptics` feedback (`ImpactStyle.Light`, `NotificationType.Success`, `NotificationType.Error`), and SHALL be a no-op on web without throwing.
-- **REQ-CAP-07 (Ubiquitous):** The system SHALL respect `env(safe-area-inset-*)` and style the status bar via `@capacitor/status-bar` using `#002b5c` / `#f4f6f9`.
+- **REQ-CAP-07 (Ubiquitous):** The system SHALL respect `env(safe-area-inset-*)` and style the status bar via `@capacitor/status-bar` using `#fde8c6` (access) / `#fdf7ee` (campus) with dark icons on both.
 - **REQ-CAP-15 (Event-Driven — navegación nativa):** WHEN the Android hardware back button is pressed, the system SHALL navigate back within the app history and SHALL exit only from a root tab; and WHEN a link points outside `ceoubb.com`, the system SHALL open it in the system browser (`@capacitor/browser`) instead of the app WebView.
 
 ### Presupuesto de rendimiento (gama baja)
