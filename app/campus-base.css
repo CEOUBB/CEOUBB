@@ -456,7 +456,7 @@ input[role="combobox"]:focus-visible {
   flex-shrink: 0;
   overflow: hidden;
   border-radius: var(--radius-xs);
-  background: var(--sk-bone, oklch(0.2 0.01 265 / 0.075));
+  background: var(--sk-bone, oklch(0.35 0.05 75 / 0.075));
   animation: sk-in 360ms var(--ease-spring) 140ms backwards;
 
   &::after {
@@ -471,7 +471,7 @@ input[role="combobox"]:focus-visible {
 }
 
 .sk-quiet {
-  --sk-bone: oklch(0.2 0.01 265 / 0.05);
+  --sk-bone: oklch(0.35 0.05 75 / 0.05);
 }
 
 .sk-round {
@@ -7676,8 +7676,8 @@ div.editor-latex-token {
   flex-direction: column;
   border-radius: 0 var(--radius-lg) var(--radius-lg) var(--radius-lg);
   background: var(--surface-card);
-  filter: drop-shadow(0 0 0.5px oklch(0.2 0.01 265 / 0.24))
-    drop-shadow(0 4px 8px oklch(0.2 0.01 265 / 0.08));
+  filter: drop-shadow(0 0 0.5px oklch(0.35 0.05 75 / 0.24))
+    drop-shadow(0 4px 8px oklch(0.35 0.05 75 / 0.08));
   &::before,
   &::after {
     content: "";
@@ -8412,7 +8412,7 @@ div.editor-latex-token {
   background: var(--surface-card);
   box-shadow:
     0 0 0 0.5px var(--hairline),
-    0 1px 1.5px oklch(0.2 0.01 265 / 0.06);
+    0 1px 1.5px oklch(0.35 0.05 75 / 0.06);
   color: var(--text-body);
   & p {
     margin: 0;
