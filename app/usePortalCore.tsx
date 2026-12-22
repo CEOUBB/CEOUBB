@@ -194,6 +194,11 @@ export function usePortalCore(initialSession?: SessionState) {
       dialog.close();
       return true;
     }
+    const headerMenu = document.querySelector(".app-header details[open]");
+    if (headerMenu instanceof HTMLDetailsElement) {
+      headerMenu.open = false;
+      return true;
+    }
     /*
       Una vista a pantalla completa dentro de una pantalla del portal —hoy el
       estudio de publicación— publica su propio botón de salida. El gesto atrás
