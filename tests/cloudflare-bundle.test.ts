@@ -59,6 +59,6 @@ test("Cloudflare conserva la variante compatible del generador cuando existe una
 test("Cloudflare conserva otros imports externos y la carga de chunks", () => {
   const output = patchRuntime('context.y("example-package/subpath");');
   assert.match(output, /await import\("example-package\/subpath"\)/);
-  assert.match(output, /function requireChunk\(chunkPath\)/);
+  assert.match(output, /function requireInlinedChunk\(chunkPath\)/);
   assert.match(output, /case "server\/chunks\/\[externals\]\.js"/);
 });
