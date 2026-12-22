@@ -275,6 +275,30 @@ export async function stateScenario(
     return true;
   }
 
+  if (id.startsWith("settings.delete-account-")) {
+    await settings(page);
+    if (id === "settings.delete-account-error")
+      await page.route("**/api/auth/me", (route) =>
+        route.request().method() === "DELETE"
+          ? route.fulfill({
+              status: 503,
+              contentType: "application/json",
+              body: JSON.stringify({ error: "QA controlled account deletion failure" }),
+            })
+          : route.fallback()
+      );
+    await page.getByRole("button", { name: "Eliminar mi cuenta", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "¿Eliminar tu cuenta?", exact: true });
+    const submit = dialog.getByRole("button", { name: "Eliminar mi cuenta", exact: true });
+    await expect(submit).toBeDisabled();
+    if (id === "settings.delete-account-error") {
+      await dialog.getByLabel("Escribe ELIMINAR para confirmar").fill("ELIMINAR");
+      await submit.click();
+      await expect(dialog.getByRole("alert")).toContainText("QA controlled");
+    }
+    return true;
+  }
+
   if (id.startsWith("settings.sessions-") || id === "settings.session-revoke-error") {
     if (id === "settings.session-revoke-error") {
       // Create a second ordinary session; GET still reads the real local database.

@@ -943,7 +943,7 @@ a:hover > .animated-underline::after {
   numerado, las listas y la rejilla término/regla existen para que "¿cuánto duran
   mis datos?" se encuentre de un vistazo y se pueda citar por número.
 */
-.policy-page ul {
+.policy-page :is(ul, ol) {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
@@ -952,6 +952,9 @@ a:hover > .animated-underline::after {
   font-size: 16px;
   line-height: 1.5;
   color: var(--text-secondary);
+}
+.policy-page ol {
+  list-style: decimal;
 }
 .policy-page li::marker {
   color: var(--text-faint);

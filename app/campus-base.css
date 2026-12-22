@@ -10390,7 +10390,17 @@ div.editor-latex-token {
   cursor: not-allowed;
 }
 
-.settings-logout {
+.settings-actions .settings-delete-account {
+  color: var(--shield-red-deep);
+}
+
+.confirmation-danger:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.settings-logout,
+.settings-delete-account {
   border-color: color-mix(in srgb, var(--shield-red) 30%, var(--border-hairline));
   color: var(--shield-red-deep);
 }

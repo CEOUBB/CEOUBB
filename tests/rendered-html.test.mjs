@@ -240,8 +240,27 @@ test("serves a sitemap", async () => {
   assert.match(await response.text(), /<urlset/);
 });
 
-test("does not expose the account deletion page", async () => {
-  assert.equal((await request("/eliminar-cuenta")).status, 404);
+test("serves the public account deletion page without a session", async () => {
+  const response = await request("/eliminar-cuenta");
+  assert.equal(response.status, 200);
+  const html = await response.text();
+  assert.match(html, /<h1>Eliminar tu cuenta<\/h1>/);
+  assert.match(html, /mailto:contacto@ceoubb\.com/);
+  assert.match(html, /Qué se elimina/);
+  assert.match(html, /Qué se conserva y por cuánto tiempo/);
+});
+
+test("refuses to delete an account without a session or from another origin", async () => {
+  assert.equal((await request("/api/auth/me", { method: "DELETE" })).status, 401);
+  const cookie = await signIn(STUDENT);
+  const response = await request("/api/auth/me", {
+    method: "DELETE",
+    cookie,
+    headers: { Origin: "https://example.com" },
+  });
+  assert.equal(response.status, 403);
+  const { user } = await (await request("/api/auth/me", { cookie })).json();
+  assert.equal(user.id, STUDENT.id);
 });
 
 test("treats a missing session as an anonymous visitor", async () => {

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useEffect,
   useRef,
@@ -15,6 +16,7 @@ import {
   Image as ImageIcon,
   ShieldCheck,
   SignOut,
+  TrashSimple,
   UploadSimple,
   WarningCircle,
   X,
@@ -33,6 +35,7 @@ import {
 } from "../../lib/user-preferences.ts";
 import { toast } from "../../lib/toast";
 import { Avatar } from "../portal-ui.tsx";
+import { DeleteAccountDialog } from "./DeleteAccountDialog.tsx";
 import { AccountFacts, SettingsIndex } from "./settings-parts.tsx";
 import { SessionListSkeleton } from "./ViewSkeletons.tsx";
 
@@ -588,6 +591,7 @@ function AccountPanel({ user, onLogout }: { user: User; onLogout: () => void }) 
   const [sessions, setSessions] = useState<ActiveSession[] | null>(null);
   const [sessionsError, setSessionsError] = useState("");
   const [revoking, setRevoking] = useState("");
+  const [confirmingDeletion, setConfirmingDeletion] = useState(false);
 
   // Implements: REQ-CFG-07, REQ-QMD-02
   useEffect(() => {
@@ -708,6 +712,40 @@ function AccountPanel({ user, onLogout }: { user: User; onLogout: () => void }) 
           Cerrar sesión en este dispositivo
         </button>
       </div>
+
+      {user.role === "owner" ? null : (
+        <>
+          <h3 className="settings-subhead">Eliminar la cuenta</h3>
+          <p className="settings-note">
+            Borra tu acceso y tus datos personales de forma definitiva.{" "}
+            <Link href="/eliminar-cuenta" prefetch={false}>
+              Qué se elimina y qué se conserva
+            </Link>
+          </p>
+          <div className="settings-actions">
+            <button
+              className="secondary-button settings-delete-account"
+              onClick={() => setConfirmingDeletion(true)}
+              type="button"
+            >
+              <TrashSimple aria-hidden="true" size={18} />
+              Eliminar mi cuenta
+            </button>
+          </div>
+        </>
+      )}
+
+      {confirmingDeletion ? (
+        <DeleteAccountDialog
+          email={user.email}
+          onClose={() => setConfirmingDeletion(false)}
+          onDeleted={() => {
+            setConfirmingDeletion(false);
+            toast.success("Tu cuenta fue eliminada.");
+            onLogout();
+          }}
+        />
+      ) : null}
     </section>
   );
 }

@@ -64,9 +64,9 @@ export default function AccessibilityPage() {
           </li>
           <li>
             <code>https://ceoubb.com/privacidad</code>, <code>/terminos</code>,{" "}
-            <code>/accesibilidad</code>, <code>/faq</code> y <code>/contacto</code>, incluidos el
-            filtro de preguntas y el formulario de soporte con sus estados de validación, envío,
-            confirmación y error.
+            <code>/accesibilidad</code>, <code>/eliminar-cuenta</code>, <code>/faq</code> y{" "}
+            <code>/contacto</code>, incluidos el filtro de preguntas y el formulario de soporte con
+            sus estados de validación, envío, confirmación y error.
           </li>
         </ul>
 

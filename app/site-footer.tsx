@@ -16,6 +16,7 @@ const ENLACES = [
   { href: "/privacidad", texto: "Privacidad" },
   { href: "/terminos", texto: "Términos de uso" },
   { href: "/accesibilidad", texto: "Accesibilidad" },
+  { href: "/eliminar-cuenta", texto: "Eliminar cuenta" },
 ] as const;
 
 export function SiteFooter() {
