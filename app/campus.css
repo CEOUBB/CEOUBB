@@ -3285,9 +3285,8 @@ button.planner-headday {
     letter-spacing: -0.005em;
   }
   & small {
-    font-size: 11.5px;
+    font-size: 12px;
     line-height: 1.3;
-    color: color-mix(in oklch, var(--tone-ink) 80%, white);
   }
 }
 .planner-live-status {
