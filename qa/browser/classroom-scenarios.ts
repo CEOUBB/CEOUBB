@@ -816,6 +816,7 @@ export async function classroomScenario(
           await expect(
             page.getByRole("region", { name: "Acciones de participantes seleccionados" })
           ).toBeVisible();
+          await page.evaluate(() => window.scrollTo(0, 0));
         }
       }
     } finally {

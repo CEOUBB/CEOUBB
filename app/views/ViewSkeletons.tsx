@@ -27,6 +27,7 @@ import type { User } from "../../lib/portal-utils";
 import { canManageSectionContent, canTeachSection } from "../../lib/section-roles";
 import type { SectionRole } from "../../lib/section-roles";
 import { skeletonWave } from "../../lib/skeleton-wave";
+import { useIsMobileApp } from "../../lib/mobile-bridge";
 import {
   CHANNELS_WITHOUT_SENDER,
   CHANNEL_LABELS,
@@ -1012,6 +1013,35 @@ export function SettingsSkeleton({ user }: { user: User }) {
 
 // Implements: REQ-EVAL-01
 export function GradesSkeleton() {
+  const mobile = useIsMobileApp();
+
+  if (mobile)
+    return (
+      <section
+        aria-busy="true"
+        aria-label="Cargando la ponderación del ramo…"
+        className="grades-view"
+        ref={skeletonWave}
+        role="status"
+      >
+        <div className="sheet-list">
+          {[0, 1, 2].map((row) => (
+            <div className="sheet-row" key={row}>
+              <span>
+                <Line w={`${8 + ((row * 3) % 6)}em`} />
+                <small>
+                  <Line quiet w="9em" />
+                </small>
+              </span>
+              <span className="grade-mobile-score">
+                <Line w="2.4em" />
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+
   return (
     <section
       aria-busy="true"
@@ -1193,7 +1223,7 @@ export function GradeHistorySkeleton() {
       ref={skeletonWave}
       role="status"
     >
-      <div className="overflow-x-auto">
+      <div>
         <table className="w-full table-fixed border-collapse text-left text-sm num">
           <thead>
             <tr>

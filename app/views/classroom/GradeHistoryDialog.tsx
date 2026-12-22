@@ -31,7 +31,13 @@ function changeOf(previous: number | null, next: number | null) {
 
 export function DiffTable({ items }: { items: GradeHistoryEntry[] }) {
   return (
-    <div className={styles.changes}>
+    <div
+      aria-label="Cambios de la nota"
+      className={styles.changes}
+      role="region"
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- La tabla desplazable necesita foco para usar las flechas del teclado.
+      tabIndex={0}
+    >
       <table>
         <thead>
           <tr>
