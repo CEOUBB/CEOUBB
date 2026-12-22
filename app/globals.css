@@ -702,6 +702,15 @@ a:hover > .animated-underline::after {
   --shield-red-deep: var(--danger);
   --focus-outline: 2px solid var(--color-primary);
 
+  --type-caption: 0.8125rem;
+  --type-ui: 0.875rem;
+  --type-text: 0.9375rem;
+  --type-body: 1rem;
+  --type-heading: 1.125rem;
+  --type-section: 1.3125rem;
+  --type-title: 1.875rem;
+  --type-display: 2.25rem;
+
   --radius-xs: 5px;
   --radius-sm: 7px;
   --radius-md: 9px;
@@ -1082,17 +1091,7 @@ mark {
 
 html[data-input="keyboard"] {
   scroll-behavior: auto;
-  &
-    :is(
-      button,
-      a,
-      summary,
-      .app-sidebar,
-      .mobile-nav-icon,
-      .page-section-caret,
-      .agenda-summary svg,
-      .agenda-remaining svg
-    ) {
+  & :is(button, a, summary, .app-sidebar, .mobile-nav-icon, .page-section-caret) {
     transition: none;
   }
 }

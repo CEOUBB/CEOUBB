@@ -162,26 +162,9 @@
 
   /* El código del ramo se metía debajo del título en cuanto el nombre ocupaba
      dos líneas: en columna cada cosa tiene su renglón. */
-  .classroom-top {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-xs);
-  }
-  .classroom-meta {
-    justify-content: flex-start;
-  }
 
   /* Las pestañas del ramo se desplazan hasta el borde real de la pantalla: si el
      carril termina antes, «Notas» parece el final de la lista y no lo es. */
-  .course-tabs {
-    margin-inline: calc(-1 * var(--space-md));
-    padding-inline: var(--space-md);
-    scroll-padding-inline: var(--space-md);
-  }
-
-  .course-tabs button {
-    padding-inline: 12px;
-  }
 
   /* ── Diálogo de bloque ──────────────────────────────────── */
 
@@ -261,9 +244,7 @@
   todos los estados de reposo y la respuesta pasa al momento del toque.
 */
 @media (hover: none) {
-  .course-card:hover,
   .next-eval-action:hover,
-  .course-tabs button:hover,
   .sheet-row:hover,
   .palette-item:hover,
   .icon-button:hover:not(:disabled),
@@ -273,13 +254,6 @@
     background: none;
     border-color: var(--border-hairline);
     box-shadow: none;
-  }
-
-  .course-card:hover {
-    border-color: var(--border-hairline);
-  }
-  .course-card:hover .course-action svg {
-    transform: none;
   }
   .header-search:hover {
     background: var(--canvas-soft);
@@ -295,15 +269,12 @@
     touch-action: manipulation;
   }
 
-  .course-card:active,
   .sheet-row:active,
-  .palette-item:active,
-  .course-tabs button:active {
+  .palette-item:active {
     background: var(--canvas-soft);
   }
 
   .next-eval-action:active,
-  .sheet-cta:active,
   .planner-dialog-save:active {
     transform: scale(0.985);
   }
@@ -311,7 +282,6 @@
   /* El cromo no se selecciona con una pulsación larga: en una app nativa
      no existe el cursor de texto sobre una pestaña. */
   .mobile-nav,
-  .course-tabs,
   .planner-strip,
   .app-header {
     user-select: none;
@@ -546,22 +516,6 @@
   font-family: var(--font-mono);
   font-size: 12px;
   color: var(--text-faint);
-}
-
-.sheet-cta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 48px;
-  margin-top: var(--space-md);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
 }
 
 .sheet-field {

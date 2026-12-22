@@ -419,8 +419,6 @@ input[role="combobox"]:focus-visible {
 /* Firma institucional: serif académica en títulos de página y nombres de ramo. */
 .page-head h1,
 .section-title h2,
-.classroom-top h1,
-.course-card h3,
 .next-eval-title {
   font-family: var(--font-display);
   font-weight: 700;
@@ -555,8 +553,6 @@ input[role="combobox"]:focus-visible {
 .course-action:focus-visible .animated-underline::after,
 .next-eval-action:hover .animated-underline::after,
 .next-eval-action:focus-visible .animated-underline::after,
-.agenda-open:hover .animated-underline::after,
-.agenda-open:focus-visible .animated-underline::after,
 .group:hover .animated-underline::after {
   transform: scaleX(1);
   transform-origin: left;
@@ -1564,10 +1560,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
 
 /* Secciones del área personal: el rótulo y su contenido son un mismo bloque,
    más separado de la sección vecina que de lo que él mismo encabeza. */
-.dashboard-section {
-  display: grid;
-  gap: var(--space-md);
-}
 
 /*
   Ficha de cartelera: la próxima evaluación del periodo.
@@ -1718,15 +1710,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   align-items: stretch;
 }
 
-.course-card {
-  position: relative;
-  overflow: hidden;
-}
-.course-meta span {
-  color: var(--text-muted);
-  font-variant-numeric: var(--num);
-}
-
 .course-action {
   align-self: flex-start;
   margin: 10px 0 0;
@@ -1748,103 +1731,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
 
 .course-empty-state {
   margin-bottom: var(--space-lg);
-}
-
-.archived-courses {
-  color: var(--text-secondary);
-}
-
-.archived-courses > summary {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-md);
-  min-height: 56px;
-  padding: 12px 18px;
-  cursor: pointer;
-  color: var(--text-secondary);
-  font-family: var(--font-core);
-  list-style-position: inside;
-}
-
-.archived-courses > summary span {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-xs);
-}
-
-.archived-courses > summary svg {
-  color: var(--text-muted);
-}
-
-.archived-courses > summary small {
-  color: var(--text-muted);
-}
-
-.archived-course-list {
-  background: var(--surface-card);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-1);
-}
-
-.archived-course-row {
-  display: grid;
-  grid-template-columns: 4px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-md);
-  min-height: 68px;
-  padding: 10px 18px;
-  content-visibility: auto;
-  contain-intrinsic-size: auto 68px;
-}
-
-.archived-course-tone {
-  align-self: stretch;
-  width: 4px;
-  min-height: 38px;
-  background: var(--course-tone);
-  border-radius: var(--radius-full);
-  opacity: 0.65;
-}
-
-.archived-course-row div {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.archived-course-row div > strong {
-  color: var(--text-body);
-  font-size: 15px;
-}
-
-.archived-course-row small {
-  overflow: hidden;
-  color: var(--text-muted);
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.archived-course-row button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 6px 10px;
-  border-radius: var(--radius-md);
-  color: var(--color-primary);
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.archived-course-row button:hover {
-  background: var(--color-primary-wash);
-}
-
-.archived-load-more {
-  margin: var(--space-md) 18px;
 }
 
 /* ── Bloque institucional oscuro ──────────────────────────── */
@@ -1940,100 +1826,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   padding: var(--space-xl) var(--container-pad) var(--space-4xl);
 }
 
-.classroom-archive-notice {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-sm);
-  margin-bottom: var(--space-md);
-  padding: 12px 16px;
-  background: var(--fill-quiet);
-  border: 0;
-  border-radius: var(--radius-md);
-  color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.classroom-archive-notice svg {
-  flex: 0 0 auto;
-  margin-top: 1px;
-  color: var(--state-pending);
-}
-
-.classroom-archive-notice strong {
-  color: var(--text-body);
-}
-
-.course-tabs {
-  display: flex;
-  gap: 2px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  border-bottom: 1px solid var(--border-hairline);
-}
-
-.course-tabs::-webkit-scrollbar {
-  display: none;
-}
-
-.course-tabs > button {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 46px;
-  padding: 8px 16px;
-  margin-bottom: -1px;
-  border-bottom: 3px solid transparent;
-  font-size: 15px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  transition:
-    color var(--transition-fast),
-    border-color var(--transition-fast),
-    background var(--transition-fast);
-}
-
-.course-tabs > button svg {
-  color: var(--text-faint);
-  transition: color var(--transition-fast);
-}
-.course-tabs button:hover {
-  background: var(--canvas-soft);
-  color: var(--text-body);
-}
-.course-tabs button:hover svg {
-  color: var(--text-secondary);
-}
-.course-tabs > button.active {
-  color: var(--color-primary);
-  font-weight: 600;
-  border-bottom-color: transparent;
-}
-.course-tabs > button.active svg {
-  color: var(--color-primary);
-}
-
-.course-tab-indicator {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  height: 3px;
-  border-radius: 2px 2px 0 0;
-  background: var(--color-primary);
-  pointer-events: none;
-}
-
-.breadcrumb button {
-  font: inherit;
-  color: var(--text-muted);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.breadcrumb button:hover {
-  color: var(--color-primary);
-}
-
 .classroom-main {
   min-width: 0;
   display: flex;
@@ -2041,62 +1833,15 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   gap: var(--space-xl);
 }
 
-.classroom-main > div:not(.course-tabs) {
+.classroom-main > div {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-xl);
 }
-
-.classroom-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-lg);
-  flex-wrap: wrap;
-}
 /* Sólo el bloque del título apila; las acciones son una fila. */
-.classroom-heading {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-.classroom-top h1 {
-  font-size: clamp(28px, 3.2vw, 40px);
-  line-height: 1.08;
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
 /* La identidad académica va bajo el título: el h1 nombra el ramo y esta línea
    dice de qué sección y período se trata sin robarle jerarquía. */
-.classroom-identity {
-  color: var(--text-secondary);
-  font-size: 14px;
-  line-height: 1.4;
-  font-variant-numeric: var(--num);
-}
-.classroom-imports {
-  position: relative;
-}
-
-.classroom-imports summary {
-  min-height: 44px;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: var(--radius-md);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.classroom-imports summary:hover,
-.classroom-imports[open] summary {
-  background: var(--color-primary-wash);
-}
-
-.classroom-imports summary:active {
-  background: var(--canvas-soft);
-}
 
 .classroom-import-actions {
   position: absolute;
@@ -2120,47 +1865,11 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   -webkit-appearance: none;
 }
 
-.classroom-meta {
-  display: flex;
-  flex-wrap: wrap;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-xs);
-  flex: 0 0 auto;
-  max-width: 100%;
-}
-
 /* Las tres acciones comparten geometría para leerse como un grupo, y el peso
    visual declara el orden: publicar es la acción del día, corregir la sigue e
    importar desde Moodle se hace una vez por semestre. */
-.classroom-meta > .review-cta,
-.classroom-meta > .moodle-import-trigger,
-.classroom-meta > .publication-cta {
-  height: 42px;
-  min-height: 0;
-  padding-block: 0;
-  border-radius: var(--radius-full);
-  font-size: 14px;
-  font-weight: 600;
-  white-space: nowrap;
-}
 
 /* Importar Moodle deja de competir: sin relleno ni borde, es una utilidad. */
-.classroom-meta > .moodle-import-trigger {
-  padding-inline: 14px;
-  background: transparent;
-  border: 0;
-  box-shadow: none;
-  color: var(--text-secondary);
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
-}
-.classroom-meta > .moodle-import-trigger:hover {
-  background: var(--canvas-soft);
-  color: var(--text-body);
-}
 
 /* El código deja de ser un botón con aspecto de chip técnico: la referencia se
    lee como dato y el gesto de copiar queda a su derecha, en tipografía de
@@ -2296,11 +2005,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   height: 0 !important;
 }
 
-.breadcrumb {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
 /* ── Aula · portada ───────────────────────────────────────── */
 
 .classroom-columns {
@@ -2309,61 +2013,13 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   gap: var(--space-lg);
   align-items: start;
 }
-.classroom-columns > section:not(.live-class-banner) {
+.classroom-columns > section {
   display: flex;
   flex-direction: column;
   gap: var(--space-md);
 }
 
 /* ── Aula · clase en vivo ─────────────────────────────────── */
-
-.live-class-banner {
-  position: relative;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-md);
-  overflow: hidden;
-  padding: var(--space-md) var(--space-lg);
-  background: var(--surface-card);
-  border: 1px solid color-mix(in srgb, var(--course-tone) 34%, var(--border-hairline));
-  border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-1);
-}
-
-.live-class-icon {
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-lg);
-  background: color-mix(in srgb, var(--course-tone) 13%, var(--surface-card));
-  color: color-mix(in srgb, var(--course-tone) 46%, var(--text-body));
-}
-
-.live-class-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.live-class-copy strong {
-  font-family: var(--font-display);
-  font-size: 21px;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-.live-class-copy small {
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.4;
-  text-wrap: pretty;
-}
-.live-class-join {
-  min-height: 44px;
-  white-space: nowrap;
-}
 
 /* ── Aula · tarjetas plegables del riel ───────────────────── */
 
@@ -2475,51 +2131,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
 }
 .live-class-editor .tool-status:empty {
   display: none;
-}
-
-.course-rail {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-}
-
-.course-facts {
-  background: var(--surface-card);
-  border: 0;
-  border-radius: var(--radius-lg);
-}
-
-.course-facts dl {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-md);
-  margin: 0;
-  padding: 18px 20px;
-}
-.course-facts dl > div {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.course-facts dt {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-.course-facts dd {
-  margin: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.course-facts dd b {
-  font-size: 15px;
-  font-weight: 600;
-}
-.course-facts dd small {
-  font-size: 13px;
-  color: var(--text-muted);
 }
 
 /* ── Aula · avisos ────────────────────────────────────────── */
@@ -8959,30 +8570,6 @@ div.editor-latex-token {
     padding: var(--space-md) var(--space-md) var(--space-xxl);
   }
   /* Las utilidades docentes envuelven según su ancho legible. */
-  .classroom-meta {
-    width: 100%;
-    flex-wrap: wrap;
-  }
-  .classroom-meta > .publication-cta {
-    order: -1;
-    flex: 1 0 100%;
-  }
-  .classroom-meta > .review-cta,
-  .classroom-meta > .classroom-imports,
-  .classroom-meta > .moodle-import-trigger {
-    flex: 1 1 160px;
-    min-width: 0;
-    padding-inline: 10px;
-    justify-content: center;
-  }
-  .live-class-banner {
-    grid-template-columns: auto minmax(0, 1fr);
-    padding: var(--space-md);
-  }
-  .live-class-join {
-    grid-column: 1 / -1;
-    width: 100%;
-  }
   .live-class-actions {
     flex-direction: column;
     align-items: stretch;
@@ -9338,15 +8925,6 @@ div.editor-latex-token {
 }
 
 @media (max-width: 600px) {
-  .archived-course-row {
-    grid-template-columns: 4px minmax(0, 1fr);
-  }
-
-  .archived-course-row button {
-    grid-column: 2;
-    justify-self: start;
-  }
-
   .admin-period-list article {
     grid-template-columns: minmax(0, 1fr) auto;
   }
@@ -10373,16 +9951,6 @@ div.editor-latex-token {
 }
 
 @media (max-width: 600px) {
-  .classroom-meta {
-    width: 100%;
-    justify-content: flex-start;
-  }
-
-  .classroom-meta > button {
-    flex: 1 1 auto;
-    justify-content: center;
-  }
-
   .moodle-import-dialog {
     width: calc(100vw - 16px);
     max-height: calc(100dvh - 16px);

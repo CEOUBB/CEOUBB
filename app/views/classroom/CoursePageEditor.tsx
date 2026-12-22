@@ -593,7 +593,7 @@ const EditableItem = memo(function EditableItem({
           />
         ) : (
           <>
-            <PageItemContent item={item} openAttachment={openAttachment} />
+            <PageItemContent expanded item={item} openAttachment={openAttachment} />
             <VisibilityNote hidden={item.hidden} noun="elemento" publishAt={item.publishAt} />
           </>
         )}

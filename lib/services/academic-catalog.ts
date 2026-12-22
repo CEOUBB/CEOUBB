@@ -7,8 +7,10 @@ import {
   matriculas,
   periodos,
   secciones,
+  sectionProfiles,
   users,
 } from "../../db/schema.ts";
+import { courseToneValue } from "../course-management.ts";
 import { SECTION_ROLES, type SectionMembership, type SectionRole } from "../section-roles.ts";
 import { emptyParticipantCounts, type ParticipantRoleCounts } from "../participants.ts";
 
@@ -114,6 +116,31 @@ export async function listUserSections(
     .orderBy(asc(secciones.id))
     .limit(limit + 1);
   return paginate(rows, limit, (row) => row.seccionId);
+}
+
+export async function withCourseTones<T extends { seccionId: string }>(
+  sections: T[]
+): Promise<(T & { tono: string | null })[]> {
+  const profiles = sections.length
+    ? await getDb()
+        .select({ seccionId: sectionProfiles.seccionId, tone: sectionProfiles.tone })
+        .from(sectionProfiles)
+        .where(
+          inArray(
+            sectionProfiles.seccionId,
+            sections.map((section) => section.seccionId)
+          )
+        )
+        .limit(sections.length)
+        .catch((toneError) => {
+          console.error("[Course Tones]:", toneError);
+          return [];
+        })
+    : [];
+  const tones = new Map(
+    profiles.map((profile) => [profile.seccionId, courseToneValue(profile.tone)])
+  );
+  return sections.map((section) => ({ ...section, tono: tones.get(section.seccionId) ?? null }));
 }
 
 /** Identificadores de sección que alimentan las escuchas de Firestore. */

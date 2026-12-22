@@ -1,12 +1,10 @@
 "use client";
 
-import { memo, useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { memo, useCallback, useDeferredValue, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   ArrowRight,
   CaretDown,
-  FolderOpen,
-  FolderSimple,
   MagnifyingGlass,
   SquaresFour,
   WarningCircle,
@@ -16,10 +14,12 @@ import type { Course } from "../../../lib/courses";
 import type { ClassroomState } from "../../../lib/firebase-classroom-client";
 import {
   PAGE_POSTS_LIMIT,
+  currentSectionId,
   sectionAnchor,
   type CoursePage as CoursePageModel,
   type PageSectionView,
 } from "../../../lib/course-page";
+import { getSantiagoDateISO } from "../../../lib/portal-utils";
 import { CoursePageSkeleton } from "../ViewSkeletons";
 import { EmptyState } from "./EmptyState";
 import { filterPostsByQuery, normalizeSearchText } from "./classroom-utils";
@@ -33,25 +33,27 @@ const CoursePageEditor = dynamic(
 
 export type ComposeSeed = { title: string; body: string };
 
-const SEARCH_THRESHOLD = 4;
+const SEARCH_THRESHOLD = 10;
 
-function collapsedKey(courseId: string) {
-  return `ceoubb:page-collapsed:${courseId}`;
+function openSectionsKey(courseId: string) {
+  return `ceoubb:page-open:${courseId}`;
 }
 
-function readCollapsed(courseId: string): Set<string> {
+function readOpenSections(courseId: string, sections: readonly PageSectionView[]): Set<string> {
+  let stored: unknown;
   try {
-    const raw = window.localStorage.getItem(collapsedKey(courseId));
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : []);
+    stored = JSON.parse(window.sessionStorage.getItem(openSectionsKey(courseId)) ?? "null");
   } catch {
-    return new Set();
+    stored = null;
   }
+
+  if (Array.isArray(stored)) return new Set(stored.filter((id) => typeof id === "string"));
+  return new Set([currentSectionId(sections, getSantiagoDateISO())]);
 }
 
-function storeCollapsed(courseId: string, ids: ReadonlySet<string>) {
+function storeOpenSections(courseId: string, ids: ReadonlySet<string>) {
   try {
-    window.localStorage.setItem(collapsedKey(courseId), JSON.stringify([...ids]));
+    window.sessionStorage.setItem(openSectionsKey(courseId), JSON.stringify([...ids]));
   } catch {
     return;
   }
@@ -88,26 +90,8 @@ const PageSectionBlock = memo(function PageSectionBlock({
             onClick={() => onToggle?.(section.id)}
             type="button"
           >
-            {collapsed ? (
-              <FolderSimple
-                aria-hidden="true"
-                className="page-section-folder"
-                size={22}
-                weight="duotone"
-              />
-            ) : (
-              <FolderOpen
-                aria-hidden="true"
-                className="page-section-folder"
-                size={22}
-                weight="duotone"
-              />
-            )}
             <span className="page-section-title">{section.title}</span>
-            <span aria-hidden={!collapsed} className="page-section-count num">
-              {section.items.length} {section.items.length === 1 ? "elemento" : "elementos"}
-            </span>
-            {onToggle && <CaretDown aria-hidden="true" className="page-section-caret" size={16} />}
+            {onToggle && <CaretDown aria-hidden="true" className="page-section-caret" size={18} />}
           </button>
         </h2>
         <VisibilityNote hidden={section.hidden} noun="sección" publishAt={section.publishAt} />
@@ -124,7 +108,11 @@ const PageSectionBlock = memo(function PageSectionBlock({
                 data-type={item.itemType}
                 key={item.id}
               >
-                <PageItemContent item={item} openAttachment={openAttachment} />
+                <PageItemContent
+                  item={item}
+                  open={section.items.length === 1}
+                  openAttachment={openAttachment}
+                />
                 <VisibilityNote hidden={item.hidden} noun="elemento" publishAt={item.publishAt} />
               </div>
             ))
@@ -144,8 +132,7 @@ export function PageSectionsView({
   sections: readonly PageSectionView[];
   openAttachment: OpenAttachment;
 }) {
-  const [collapsed, setCollapsed] = useState(() => readCollapsed(courseId));
-  const persistedCourseRef = useRef(courseId);
+  const [open, setOpen] = useState(() => readOpenSections(courseId, sections));
 
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query.trim());
@@ -163,31 +150,24 @@ export function PageSectionsView({
       .filter((section) => section.items.length > 0);
   }, [deferredQuery, sections]);
 
-  useEffect(() => {
-    if (persistedCourseRef.current !== courseId) {
-      persistedCourseRef.current = courseId;
-      return;
-    }
+  const updateOpen = useCallback(
+    (next: Set<string>) => {
+      setOpen(next);
+      storeOpenSections(courseId, next);
+    },
+    [courseId]
+  );
 
-    storeCollapsed(courseId, collapsed);
-  }, [collapsed, courseId]);
+  const toggle = useCallback(
+    (sectionId: string) => updateOpen(open.symmetricDifference(new Set([sectionId]))),
+    [open, updateOpen]
+  );
 
-  const toggle = useCallback((sectionId: string) => {
-    setCollapsed((previous) => {
-      const next = new Set(previous);
-
-      if (next.has(sectionId)) next.delete(sectionId);
-      else next.add(sectionId);
-      return next;
-    });
-  }, []);
-
-  const allClosed = sections.every((section) => collapsed.has(section.id));
+  const allOpen = sections.every((section) => open.has(section.id));
 
   return (
     <>
       <div className="course-content-tools">
-        <h2>Contenido del ramo</h2>
         {itemCount >= SEARCH_THRESHOLD && (
           <search className="classroom-search-box">
             <MagnifyingGlass aria-hidden="true" size={16} />
@@ -213,12 +193,13 @@ export function PageSectionsView({
 
         {sections.length > 1 && !deferredQuery && (
           <button
-            type="button"
+            className="text-link"
             onClick={() =>
-              setCollapsed(new Set(allClosed ? [] : sections.map((section) => section.id)))
+              updateOpen(new Set(allOpen ? [] : sections.map((section) => section.id)))
             }
+            type="button"
           >
-            {allClosed ? "Expandir todo" : "Contraer todo"}
+            {allOpen ? "Contraer todo" : "Expandir todo"}
           </button>
         )}
       </div>
@@ -238,7 +219,7 @@ export function PageSectionsView({
         <div className="page-sections">
           {visibleSections.map((section) => (
             <PageSectionBlock
-              collapsed={!deferredQuery && collapsed.has(section.id)}
+              collapsed={!deferredQuery && !open.has(section.id)}
               key={section.id}
               onToggle={deferredQuery ? undefined : toggle}
               openAttachment={openAttachment}

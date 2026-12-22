@@ -78,7 +78,6 @@ const classroom = [
   "app/views/classroom/ClassroomView.tsx",
   "app/views/classroom/CoursePage.tsx",
   "app/views/classroom/AnnouncementsPanel.tsx",
-  "app/views/classroom/CourseNavigation.tsx",
   "app/views/classroom/CourseRail.tsx",
 ];
 const coursePage = [
