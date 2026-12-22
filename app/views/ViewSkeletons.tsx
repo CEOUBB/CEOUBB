@@ -1092,27 +1092,38 @@ export function GradebookEditorSkeleton() {
   return (
     <div aria-busy="true" aria-label="Cargando la ponderación del ramo…" role="status">
       <fieldset className="grades-editor" inert ref={skeletonWave}>
+        <div aria-hidden="true" className="grades-editor-row grades-editor-head">
+          <span>Evaluación</span>
+          <span>Pondera %</span>
+          <span>Fecha</span>
+          <span>Entrega</span>
+        </div>
         {[0, 1, 2].map((row) => (
           <div className="grades-editor-row" key={row}>
             <label>
-              Evaluación
+              <span>Evaluación</span>
               <input readOnly tabIndex={-1} />
             </label>
             <label>
-              Pondera %
+              <span>Pondera %</span>
               <input readOnly tabIndex={-1} type="number" />
             </label>
             <label>
-              Fecha
+              <span>Fecha</span>
               <input readOnly tabIndex={-1} type="date" />
             </label>
             <label>
-              Entrega
+              <span>Entrega</span>
               <select tabIndex={-1}>
                 <option />
               </select>
             </label>
-            <button className="remove-row" tabIndex={-1} type="button">
+            <button
+              aria-label="Quitar evaluación"
+              className="remove-row"
+              tabIndex={-1}
+              type="button"
+            >
               <Trash aria-hidden="true" size={17} />
             </button>
           </div>
