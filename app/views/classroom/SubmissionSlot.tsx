@@ -624,23 +624,21 @@ export function useSubmissionUpload(
 */
 // Implements: REQ-TEAM-03, REQ-TEAM-04
 function SubmissionReceiptDetails({ receipt }: { receipt: StudentSubmission }) {
-  const isTeam = receipt.memberIds.length > 1;
   const uploader = receipt.submittedByName?.trim() ?? "";
-  if (!isTeam && !receipt.sha256) return null;
   return (
-    <small className="grades-receipt-trace mt-0.5">
-      {isTeam && (
+    <details className="grades-receipt-trace num">
+      <summary>{formatDay(receipt.createdAt.slice(0, 10))}</summary>
+      <span>{formatBytes(receipt.size)}</span>
+      {receipt.memberIds.length > 1 && (
         <span>
-          Equipo de <span className="num">{receipt.memberIds.length}</span>
+          Equipo de {receipt.memberIds.length}
           {uploader ? ` · entregó ${uploader}` : ""}
         </span>
       )}
       {receipt.sha256 && (
-        <code className="num" title={`SHA-256: ${receipt.sha256}`}>
-          {receipt.sha256.slice(0, 12)}
-        </code>
+        <code title={`SHA-256: ${receipt.sha256}`}>{receipt.sha256.slice(0, 12)}</code>
       )}
-    </small>
+    </details>
   );
 }
 
@@ -759,18 +757,14 @@ export function SubmissionSlot({
             {receipt.fileName}
           </span>
         </div>
-        <small className="num text-xs text-[var(--text-muted)]">
-          {formatBytes(receipt.size)} · {formatDay(receipt.createdAt.slice(0, 10))}
-        </small>
         <SubmissionReceiptDetails receipt={receipt} />
         {!readOnly && (
           <button
             aria-label={`Reemplazar la entrega ${teamLabel} de ${item.name}`.replace("  ", " ")}
-            className="grades-attach mt-1 inline-flex items-center gap-1 text-xs font-medium text-[var(--color-primary)] hover:underline"
+            className="grades-replace"
             onClick={() => onPick(item)}
             type="button"
           >
-            <ArrowClockwise aria-hidden="true" className="h-3.5 w-3.5" />
             Reemplazar
           </button>
         )}

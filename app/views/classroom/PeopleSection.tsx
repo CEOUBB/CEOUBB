@@ -457,14 +457,7 @@ export function PeopleSection({
       aria-labelledby="participants-title"
       className="participants-directory"
     >
-      {canTeach && (
-        <EnrollmentImport
-          sectionId={course.id}
-          sectionLabel={`${course.code} · Sección ${course.section}`}
-        />
-      )}
-
-      <div className="participants-toolbar">
+      <header className="participants-head">
         <h2 id="participants-title">Directorio del ramo</h2>
         <button
           aria-label={copiedCourseReference ? "Código copiado" : `Copiar código ${courseReference}`}
@@ -484,6 +477,8 @@ export function PeopleSection({
             </span>
           </span>
         </button>
+      </header>
+      <div className="participants-toolbar">
         <div className="participant-search">
           <label className="sr-only" htmlFor="participant-search-input">
             Buscar participantes
@@ -614,6 +609,8 @@ export function PeopleSection({
           {loadingMore ? "Cargando…" : "Cargar más participantes"}
         </button>
       )}
+
+      {canTeach && <EnrollmentImport sectionId={course.id} />}
 
       <AnimatePresence>
         {selectedIds.size > 0 && (

@@ -172,7 +172,7 @@
   font-weight: 700;
 }
 .app-header .account-copy small {
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--text-muted);
 }
 
@@ -279,7 +279,7 @@
   }
   .side-note {
     padding: 0 16px 14px 12px;
-    font-size: 12.5px;
+    font-size: var(--type-caption);
     line-height: 1.45;
     color: var(--navigation-muted);
     text-wrap: pretty;
@@ -304,10 +304,6 @@
 .portal-main,
 .classroom-layout:not(.classroom-layout-studio) {
   padding-top: 28px;
-}
-.app-shell .publish-bar {
-  border-bottom-color: transparent;
-  box-shadow: 0 0.5px 0 var(--hairline);
 }
 .portal-main {
   gap: 24px;
@@ -427,7 +423,7 @@
     .rail-card,
     .post-list article,
     .publish-inspector,
-    .enrollment-import,
+    .fold,
     .people-grid article,
     .participant-list,
     .planner-frame,
@@ -472,7 +468,7 @@
 .palette {
   border-radius: var(--radius-xl);
 }
-.app-shell .planner-dialog::backdrop,
+.app-shell :is(.planner-dialog, .moodle-import-dialog)::backdrop,
 .palette::backdrop {
   background: oklch(0.2 0.02 265 / 0.32);
 }
@@ -517,10 +513,39 @@
   color: var(--text-faint);
   opacity: 1;
 }
+.app-shell .publish-title-field input:is(*, :hover, :focus-visible) {
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-family: var(--font-display);
+}
 .app-shell .classroom-search-box input:is(*, :hover, :focus-visible) {
   border: 0;
   background: transparent;
   box-shadow: none;
+}
+:is(.academic-prose, .rich-text, .rich-editor-preview, .editor-visual-canvas)
+  :is(table, th, td, .academic-table-scroll, .rich-table-scroll),
+:is(.academic-table-scroll, .rich-table-scroll) {
+  --border-hairline: var(--hairline);
+}
+.app-shell
+  :is(
+    .publish-attach-btn,
+    .review-guide-toggle,
+    .review-doc-download:not(.is-pending),
+    .review-guide-files button
+  ) {
+  background: var(--fill-quiet);
+  &:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--fill-quiet-strong);
+    box-shadow: none;
+  }
+}
+.app-shell .publish-dropzone .publish-attach-btn {
+  background: var(--surface-card);
+  box-shadow: var(--shadow-control);
 }
 .app-shell :is(.content-actions button, .pagination-btn, .admin-page-btn, .participant-load-more) {
   border-color: transparent;
@@ -1666,23 +1691,186 @@ div.page-text {
     }
   }
 }
+.fold {
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  & > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 60px;
+    padding: 14px 20px;
+    border-radius: inherit;
+    cursor: pointer;
+    list-style: none;
+    transition: background-color var(--transition-fast);
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &:focus-visible {
+      outline: var(--focus-outline);
+      outline-offset: -2px;
+    }
+    & > span {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 2px 12px;
+      min-width: 0;
+    }
+    h2 {
+      font-size: var(--type-heading);
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+    }
+    small {
+      color: var(--text-muted);
+      font-size: var(--type-caption);
+    }
+  }
+  &[open] > summary {
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .fold > summary:hover {
+    background: var(--fill-quiet);
+  }
+}
+.fold-caret {
+  flex: none;
+  color: var(--text-muted);
+  transition: transform var(--transition-fast);
+  .fold[open] > summary & {
+    transform: rotate(90deg);
+  }
+}
+.fold-body {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 4px 20px 20px;
+  .app-shell & > :is(.grades-editor, .quiz-builder, .final-grade-records) {
+    min-width: 0;
+    padding: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
 .app-shell .grades-teacher {
-  .grades-editor {
-    padding: 20px;
-    gap: 18px;
-  }
-  .grades-editor-row {
-    align-items: end;
-  }
-  .grades-matrix :is(.grade-cell, .grade-column) {
-    font-variant-numeric: var(--num);
-  }
+  gap: 16px;
   .grades-matrix-head {
+    padding-block: 14px;
+    background: var(--surface-card);
+    font-size: var(--type-caption);
     font-weight: 600;
-    font-size: 13px;
   }
   .grades-matrix-row {
-    padding-block: 16px;
+    padding-block: 12px;
+  }
+  :is(.grades-matrix-head, .grades-matrix-row) {
+    padding-inline: 20px;
+    & > span:first-child {
+      flex-grow: 1;
+    }
+    & > span:last-child {
+      flex-basis: 72px;
+      text-align: end;
+    }
+  }
+  .grade-cell {
+    position: relative;
+    grid-template-columns: 68px 32px 32px;
+    gap: 2px;
+    input {
+      text-align: center;
+    }
+  }
+  .grades-matrix-head > .grade-column,
+  .grades-matrix-row > .grade-cell {
+    flex-basis: 148px;
+    font-variant-numeric: var(--num);
+  }
+  .grade-cell[data-cell-status="error"] {
+    align-content: start;
+  }
+  .grade-save-status {
+    min-height: 0;
+  }
+  .grade-cell:not([data-cell-status="error"]) .grade-save-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.app-shell .grade-cell > button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    opacity var(--transition-fast),
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+  &.has-feedback {
+    color: var(--color-primary);
+  }
+  &:focus-visible {
+    outline: var(--focus-outline);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:not(.has-feedback) {
+      opacity: 0;
+    }
+    .grade-cell:is(:hover, :focus-within) > & {
+      opacity: 1;
+    }
+    .grade-cell:is(:hover, :focus-within) > &:disabled {
+      opacity: 0.4;
+    }
+    &:hover:not(:disabled) {
+      background: var(--color-primary-wash);
+      color: var(--color-primary);
+    }
+  }
+}
+.grades-receipt-trace {
+  font-size: var(--type-caption);
+  color: var(--text-muted);
+  summary {
+    cursor: pointer;
+    min-height: 24px;
+    align-content: center;
+  }
+  span {
+    display: block;
+    margin-bottom: 4px;
+  }
+}
+.grades-replace {
+  min-height: 32px;
+  color: var(--color-primary);
+  font-size: var(--type-caption);
+  font-weight: 700;
+  cursor: pointer;
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+  &:focus-visible {
+    outline: var(--focus-outline);
+    outline-offset: 2px;
   }
 }
 .quiz-intro {
@@ -1727,32 +1915,47 @@ div.page-text {
       font-weight: 500;
     }
     @media (max-width: 700px) {
-      grid-template-columns: 34px minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
       padding: 16px 10px;
-      gap: 14px 10px;
-      align-items: start;
-      .quiz-sequence {
-        width: 34px;
-        height: 34px;
-      }
+      gap: 14px;
       button {
-        grid-column: 1/-1;
         width: 100%;
       }
     }
   }
 }
+.app-shell .quiz-workspace {
+  display: grid;
+  gap: 16px;
+}
 .app-shell .quiz-catalog {
+  gap: 0;
+  padding: 6px;
   .quiz-card {
+    align-items: center;
+    padding: 14px;
+    border-radius: var(--radius-md);
     overflow-wrap: anywhere;
+    h3 {
+      margin: 0 0 2px;
+    }
+    p {
+      font-size: var(--type-caption);
+    }
   }
-  .quiz-card dl {
-    grid-column: 1/-1;
-    gap: 8px 16px;
+}
+.quiz-format-note {
+  margin: 0;
+  font-size: var(--type-caption);
+  summary {
+    width: fit-content;
+    color: var(--color-primary);
+    font-weight: 600;
+    cursor: pointer;
   }
-  .quiz-card dt,
-  .quiz-card dd {
-    font-size: 13px;
+  p {
+    max-width: 75ch;
+    margin-top: 8px;
   }
 }
 .app-shell .quiz-runner {
@@ -1781,11 +1984,20 @@ div.page-text {
     background: var(--surface-card);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-1);
+  }
+  .participants-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
     h2 {
-      flex-basis: 100%;
-      font-size: 19px;
-      font-weight: 650;
-      padding-inline: 4px;
+      font-size: var(--type-section);
+      font-weight: 700;
+    }
+    .course-reference {
+      flex: none;
+      align-self: center;
+      margin: 0;
     }
   }
   .participant-identity strong {
@@ -1832,9 +2044,6 @@ div.page-text {
     color: var(--color-primary);
   }
   @media (max-width: 700px) {
-    .participants-toolbar h2 {
-      flex-basis: auto;
-    }
     .participant-row,
     .participant-row.has-checkbox {
       padding: 12px 6px;
@@ -1976,13 +2185,36 @@ div.page-text {
   font-size: 14px;
 }
 .app-shell .grades-editor .remove-row {
+  display: grid;
+  place-items: center;
+  width: 38px;
   min-height: 38px;
+  padding: 0;
   border: 0;
   background: transparent;
-  color: var(--danger);
+  color: var(--text-muted);
   &:hover {
     background: var(--danger-wash);
     color: var(--danger);
+  }
+}
+.app-shell .grades-editor-row.grades-editor-head {
+  display: none;
+  color: var(--text-muted);
+  font-size: var(--type-caption);
+  font-weight: 600;
+}
+@container (width >= 52rem) {
+  .classroom-layout .grades-editor-row.grades-editor-head {
+    display: grid;
+    padding-inline-end: 38px;
+  }
+  .classroom-layout .grades-editor-row > label > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 }
 
@@ -2267,7 +2499,7 @@ html[data-input="keyboard"] .settings-switch-track {
 .app-shell .site-footer-note {
   max-width: 82ch;
   text-wrap: pretty;
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--text-muted);
 }
 
@@ -2309,14 +2541,25 @@ html[data-input="keyboard"] .settings-switch-track {
 .app-shell .res-group {
   scroll-margin-top: calc(var(--header-offset) + 24px);
 }
+@media (max-width: 767px) {
+  .app-shell .page-head.communications-heading {
+    align-items: stretch;
+  }
+}
 .app-shell .admin-head {
-  font-size: 12px;
+  padding-block: 14px 6px;
+  background: none;
+  font-size: var(--type-caption);
   letter-spacing: 0;
   text-transform: none;
-  padding-block: 14px;
 }
 .app-shell .admin-row {
-  padding-block: 16px;
+  padding-block: 10px;
+}
+@media (hover: none) {
+  .review-shortcut-hint {
+    display: none;
+  }
 }
 @media (max-width: 900px) {
   .app-shell {
@@ -2621,9 +2864,9 @@ html[data-input="keyboard"] .settings-switch-track {
 :is(.planner-side, .planner-picker) h2 {
   margin: 0 0 6px;
   padding-inline: 8px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
+  font-size: var(--type-ui);
+  font-weight: 700;
+  color: var(--text-body);
 }
 .planner-side-empty {
   margin: 0;
@@ -2745,17 +2988,6 @@ html[data-input="keyboard"] .settings-switch-track {
   padding: 0;
   list-style: none;
 }
-.planner-upcoming ul {
-  padding: 4px;
-  border-radius: var(--radius-lg);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-1);
-  .planner-picker & {
-    padding: 0;
-    background: none;
-    box-shadow: none;
-  }
-}
 .planner-upcoming li {
   display: flex;
   align-items: flex-start;
@@ -2770,8 +3002,8 @@ html[data-input="keyboard"] .settings-switch-track {
   flex: 1;
   grid-template-columns: 16px minmax(0, 1fr) auto;
   grid-template-areas:
-    "mark title when"
-    ". meta meta";
+    "mark title title"
+    ". meta when";
   align-items: center;
   gap: 3px 10px;
   min-width: 0;
@@ -2786,38 +3018,21 @@ html[data-input="keyboard"] .settings-switch-track {
     grid-area: mark;
   }
   & strong {
-    display: -webkit-box;
     grid-area: title;
     overflow: hidden;
-    font-size: 14px;
+    font-size: var(--type-ui);
     font-weight: 650;
     line-height: 1.35;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    -webkit-box-orient: vertical;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   & small {
-    display: grid;
-    grid-template-columns: 12px minmax(0, 1fr);
     grid-area: meta;
-    align-items: center;
-    gap: 2px 5px;
-    min-width: 0;
-    font-size: 12px;
+    overflow: hidden;
+    font-size: var(--type-caption);
     color: var(--text-muted);
-    & svg {
-      flex-shrink: 0;
-      color: var(--tone-ink);
-    }
-    & span:first-of-type {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    & .num {
-      grid-column: 1 / -1;
-      overflow-wrap: anywhere;
-    }
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 .planner-upcoming-when {
@@ -4277,7 +4492,7 @@ button.planner-headday {
   .planner-range {
     flex: 1 1 0;
     order: -1;
-    font-size: 21px;
+    font-size: var(--type-heading);
     font-weight: 700;
     & button {
       padding-inline: 0;
@@ -4637,13 +4852,6 @@ button.planner-headday {
     outline-offset: 2px;
   }
 }
-.page-section-mark {
-  flex: none;
-  width: 5px;
-  height: 21px;
-  border-radius: 2px;
-  background: var(--course-tone, var(--text-muted));
-}
 .page-section-title {
   flex: 1 1 auto;
   min-width: 0;
@@ -4661,10 +4869,6 @@ button.planner-headday {
 .page-section[data-hidden="true"] {
   & .page-section-title {
     color: var(--text-muted);
-  }
-  & .page-section-mark {
-    background: transparent;
-    box-shadow: inset 0 0 0 1.5px var(--course-tone, var(--text-muted));
   }
 }
 .page-section-body {
@@ -4775,7 +4979,7 @@ button.planner-headday {
   align-items: center;
   gap: 6px;
   margin-top: 6px;
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   font-weight: 500;
   color: var(--text-muted);
 }
@@ -5385,7 +5589,7 @@ button.planner-headday {
     overflow-wrap: anywhere;
   }
   & small {
-    font-size: 12.5px;
+    font-size: var(--type-caption);
     color: var(--text-muted);
   }
 }

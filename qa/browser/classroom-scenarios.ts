@@ -21,6 +21,11 @@ async function openAnnouncements(page: Page) {
   await expect(page.getByRole("dialog", { name: "Avisos del ramo" })).toBeVisible();
 }
 
+async function openNewQuiz(page: Page) {
+  await page.locator(".fold > summary").filter({ hasText: "Nuevo cuestionario" }).click();
+  await expect(page.getByLabel("Nombre del cuestionario")).toBeVisible();
+}
+
 async function expectPageItem(page: Page, title: string) {
   const closed = page.locator('.page-section-toggle[aria-expanded="false"]');
   await expect(async () => {
@@ -390,9 +395,7 @@ export async function classroomScenario(
             .first()
         ).toBeVisible();
       } else if (id === "grades.records") {
-        await page
-          .getByRole("heading", { name: "Cierre de actas", exact: true })
-          .scrollIntoViewIfNeeded();
+        await page.locator(".fold > summary").filter({ hasText: "Cierre de actas" }).click();
         await expect(page.locator(".final-grade-table")).toBeVisible();
       } else if (id === "grades.persistence") {
         const score = page.getByLabel("Informe individual QA de Estudiante QA", { exact: true });
@@ -539,8 +542,7 @@ export async function classroomScenario(
           .filter({ hasText: "Cuestionario de práctica QA" })
       ).toBeVisible();
 
-      if (id === "quizzes.teacher-loading")
-        await expect(page.getByLabel("Nombre del cuestionario")).toBeVisible();
+      if (id === "quizzes.teacher-loading") await openNewQuiz(page);
       return true;
     }
     await classroomTab(page, "Cuestionarios");
@@ -550,7 +552,7 @@ export async function classroomScenario(
         page.getByText("No hay cuestionarios disponibles", { exact: true })
       ).toBeVisible();
     else if (["quizzes.teacher", "quizzes.import"].includes(id)) {
-      await expect(page.getByLabel("Nombre del cuestionario")).toBeVisible();
+      await openNewQuiz(page);
 
       if (id === "quizzes.import") {
         await page.locator('.quiz-dropzone input[type="file"]').setInputFiles(QA_ASSETS.questions);

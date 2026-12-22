@@ -680,6 +680,7 @@ a:hover > .animated-underline::after {
   --navigation-muted: oklch(0.42 0.05 260);
   --navigation-hover: oklch(0.35 0.06 80 / 0.08);
   --hairline: oklch(0.35 0.06 75 / 0.13);
+  --border-hairline: transparent;
 
   --ink-900: oklch(0.24 0.075 260);
   --ink-700: oklch(0.38 0.05 260);
@@ -2098,10 +2099,11 @@ html[data-reduced-motion="true"] {
   filter: drop-shadow(0 0 0.5px oklch(0.2 0.01 265 / 0.24))
     drop-shadow(0 6px 14px oklch(0.2 0.01 265 / 0.08));
   & h1 {
+    font-family: var(--font-display);
     font-size: 30px;
     font-weight: 700;
     line-height: 1.15;
-    letter-spacing: -0.024em;
+    letter-spacing: -0.02em;
   }
   & p {
     font-size: 16px;

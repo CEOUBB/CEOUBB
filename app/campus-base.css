@@ -274,7 +274,7 @@ input[role="combobox"]:focus-visible {
 .academic-prose :where(hr) {
   margin-block: var(--space-xl);
   border: 0;
-  border-block-start: 1px solid var(--border-hairline);
+  border-block-start: 1px solid var(--hairline);
 }
 
 .academic-prose :where(a) {
@@ -787,21 +787,8 @@ input[role="combobox"]:focus-visible {
 }
 
 /* Implements: REQ-CAP-09 */
-/* El velo del ::backdrop cubre el viewport entero: desenfocarlo obliga al compositor
-   a rasterizar la pantalla completa justo cuando la paleta entra con animación. En
-   móvil nos quedamos con el tinte plano — subido a .45 de opacidad para que el
-   contraste del diálogo sobre el contenido no dependa del blur que ya no existe. */
 .palette::backdrop {
-  background: rgba(15, 23, 42, 0.45);
   animation: palette-veil 200ms ease-out;
-}
-
-@media (min-width: 768px) {
-  .palette::backdrop {
-    background: rgba(15, 23, 42, 0.3);
-    -webkit-backdrop-filter: blur(3px);
-    backdrop-filter: blur(3px);
-  }
 }
 
 .palette-field {
@@ -859,7 +846,7 @@ input[role="combobox"]:focus-visible {
 
 .palette-group {
   padding: 12px 10px 4px;
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
   color: var(--text-faint);
 }
@@ -899,7 +886,7 @@ input[role="combobox"]:focus-visible {
   margin-left: auto;
   flex: 0 0 auto;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 400;
   color: var(--text-faint);
 }
@@ -1042,7 +1029,7 @@ input[role="combobox"]:focus-visible {
 }
 .side-label small {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 400;
   letter-spacing: 0.2px;
   color: var(--text-faint);
@@ -1171,7 +1158,7 @@ input[role="combobox"]:focus-visible {
   color: var(--text-body);
 }
 .account-copy small {
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--text-muted);
 }
 
@@ -1329,7 +1316,7 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   display: block;
   padding: 10px 12px 6px;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 
@@ -1392,7 +1379,7 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
 .notification-time {
   padding-top: 2px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
   white-space: nowrap;
 }
 
@@ -1606,7 +1593,7 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   font-variant-numeric: var(--num);
 }
 .next-eval-month {
-  font-size: 11.5px;
+  font-size: var(--type-caption);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1856,9 +1843,14 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   background: var(--surface-card);
 }
 
-.classroom-import-actions > button {
+.app-shell .classroom-import-actions > button {
   min-height: 44px;
   justify-content: flex-start;
+  background: none;
+  box-shadow: none;
+  &:hover {
+    background: var(--fill-quiet);
+  }
 }
 
 .admin-search-input::-webkit-search-cancel-button {
@@ -2089,7 +2081,7 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
 
 .rail-card-help {
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   line-height: 1.45;
 }
 
@@ -2548,7 +2540,7 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
 
 .rich-editor-heading span {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
@@ -2590,7 +2582,7 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
 
 .rich-editor-preview > strong {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 
@@ -2703,7 +2695,7 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   flex: 0 0 1px;
   align-self: stretch;
   margin: 3px 2px;
-  background: var(--border-hairline);
+  background: var(--hairline);
 }
 
 .editor-toolbar button {
@@ -2816,7 +2808,7 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
 .editor-slash-menu > p {
   padding: 6px 10px 4px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 700;
 }
 
@@ -2853,7 +2845,7 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
 
 .editor-slash-menu small {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
   line-height: 1.35;
 }
 
@@ -2861,7 +2853,7 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   height: 1px;
   margin: 18px 0;
   border: 0;
-  background: var(--border-hairline);
+  background: var(--hairline);
 }
 
 .editor-visual-canvas p,
@@ -3008,7 +3000,7 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   height: 1px;
   margin: var(--space-lg) 0;
   border: 0;
-  background: var(--border-hairline);
+  background: var(--hairline);
 }
 
 .editor-latex-token {
@@ -3131,13 +3123,13 @@ div.editor-latex-token {
 
 .editor-preview-heading strong {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 650;
 }
 
 .editor-preview-heading span {
   color: var(--text-faint);
-  font-size: 11px;
+  font-size: var(--type-caption);
 }
 
 .rich-editor textarea.editor-form-value {
@@ -3394,7 +3386,10 @@ div.editor-latex-token {
   }
 
   .editor-toolbar {
+    flex-wrap: nowrap;
     padding-inline: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .editor-toolbar button {
@@ -3526,7 +3521,7 @@ div.editor-latex-token {
 .editor-replace-btn {
   height: 32px;
   padding: 0 12px;
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   font-weight: 550;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
@@ -3865,8 +3860,7 @@ div.editor-latex-token {
   padding: 10px var(--container-pad);
   /* Opaca a propósito: el presupuesto móvil (REQ-CAP-09) prohíbe el desenfoque
      y el lienzo se lee mejor sin el texto del documento asomando bajo la barra. */
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--border-hairline);
+  background: var(--paper);
 }
 
 .publish-bar-context {
@@ -3886,7 +3880,7 @@ div.editor-latex-token {
 
 .publish-bar-context small {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .publish-autosave {
@@ -3918,7 +3912,7 @@ div.editor-latex-token {
   padding: 0 20px;
   background: var(--color-primary);
   color: var(--color-on-primary);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);
   font-size: 14px;
   font-weight: 600;
   transition:
@@ -3951,7 +3945,6 @@ div.editor-latex-token {
   margin: var(--space-md) var(--container-pad) 0;
   padding: 10px 14px;
   background: color-mix(in srgb, var(--academic-teal) 9%, white);
-  border: 1px solid color-mix(in srgb, var(--academic-teal) 30%, var(--border-hairline));
   border-radius: var(--radius-md);
   color: var(--text-secondary);
   font-size: 14px;
@@ -4018,24 +4011,18 @@ div.editor-latex-token {
   padding: 6px 0;
   background: none;
   border: 0;
-  border-bottom: 2px solid transparent;
   color: var(--text-body);
   font-family: var(--font-display);
   font-size: clamp(26px, 3vw, 34px);
   font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
-  transition: border-bottom-color 150ms cubic-bezier(0.2, 0, 0, 1);
+  caret-color: var(--color-primary);
 }
 
 .publish-title-field input::placeholder {
   color: var(--text-faint);
   transition: color var(--transition-fast);
-}
-
-.publish-title-field input:focus {
-  outline: 0;
-  border-bottom-color: var(--color-primary);
 }
 
 .publish-reading {
@@ -4068,8 +4055,7 @@ div.editor-latex-token {
 }
 
 .publish-inspector > * + * {
-  padding-top: var(--space-md);
-  border-top: 1px solid var(--border-hairline);
+  padding-top: var(--space-xs);
 }
 
 .publish-inspector h2 {
@@ -4077,13 +4063,9 @@ div.editor-latex-token {
   align-items: center;
   gap: 7px;
   font-family: var(--font-core);
-  font-size: 13px;
+  font-size: var(--type-text);
   font-weight: 700;
-  color: var(--text-muted);
-}
-
-.publish-inspector h2 svg {
-  color: var(--text-faint);
+  color: var(--text-body);
 }
 
 .publish-inspector h2 small {
@@ -4132,21 +4114,16 @@ div.editor-latex-token {
   gap: 6px;
   padding: var(--space-md);
   text-align: center;
-  background: var(--canvas-soft);
-  border: 1px dashed color-mix(in srgb, var(--text-faint) 55%, transparent);
+  background: var(--fill-quiet);
   border-radius: var(--radius-md);
   transition:
-    border-color var(--transition-fast),
     background-color var(--transition-fast),
-    box-shadow var(--transition-fast),
-    transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow var(--transition-fast);
 }
 
 .publish-dropzone.is-dragging {
-  border-color: var(--color-primary);
   background: var(--color-primary-wash);
-  transform: scale(1.01);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
+  box-shadow: 0 0 0 2px var(--color-primary);
 }
 
 .publish-dropzone p {
@@ -4156,7 +4133,7 @@ div.editor-latex-token {
 
 .publish-dropzone small {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--type-caption);
   line-height: 1.4;
 }
 
@@ -4235,7 +4212,7 @@ div.editor-latex-token {
 
 .publish-attachments small {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .publish-attachments li > button {
@@ -4255,7 +4232,6 @@ div.editor-latex-token {
   .publish-attachments li > button:hover {
     background: color-mix(in srgb, var(--shield-red) 12%, transparent);
     color: var(--shield-red-deep);
-    transform: scale(1.06);
   }
 }
 
@@ -4274,8 +4250,8 @@ div.editor-latex-token {
 
 .publish-alerts legend {
   margin-bottom: var(--space-xs);
-  color: var(--text-muted);
-  font-size: 13px;
+  color: var(--text-body);
+  font-size: var(--type-text);
   font-weight: 700;
 }
 
@@ -4285,21 +4261,16 @@ div.editor-latex-token {
   align-items: start;
   gap: var(--space-xs);
   padding: 10px 12px;
-  background: var(--canvas-soft);
-  border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
   cursor: pointer;
   transition:
-    border-color var(--transition-fast),
     background-color var(--transition-fast),
-    box-shadow var(--transition-fast),
     transform 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 @media (hover: hover) and (pointer: fine) {
   .publish-alerts > label:hover {
-    border-color: color-mix(in srgb, var(--color-primary) 32%, var(--border-hairline));
-    transform: translateY(-0.5px);
+    background: var(--fill-quiet);
   }
 }
 
@@ -4309,14 +4280,12 @@ div.editor-latex-token {
 
 .publish-alerts > label:has(input:checked),
 .publish-alerts > label[data-checked="true"] {
-  border-color: var(--color-primary);
   background: var(--color-primary-wash);
 }
 
 .publish-alerts > label:has(input:checked) svg,
 .publish-alerts > label[data-checked="true"] svg {
   color: var(--color-primary);
-  transform: scale(1.05);
 }
 
 .publish-alerts > label:has(input:focus-visible) {
@@ -4448,72 +4417,6 @@ div.editor-latex-token {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
-}
-
-.enrollment-import {
-  background: var(--surface-card);
-  border: 0;
-  border-radius: var(--radius-lg);
-}
-
-.enrollment-import > summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  padding: var(--space-sm) var(--space-md);
-  list-style: none;
-  cursor: pointer;
-  border-radius: var(--radius-lg);
-  transition: background var(--transition-fast);
-}
-
-.enrollment-import > summary::-webkit-details-marker {
-  display: none;
-}
-
-.enrollment-import > summary:hover {
-  background: var(--canvas-soft);
-}
-
-.enrollment-import > summary:focus-visible {
-  outline: var(--focus-outline);
-  outline-offset: -2px;
-}
-
-.enrollment-import-title {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.enrollment-import-title strong {
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.enrollment-import-title small {
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.enrollment-import-caret {
-  flex: 0 0 auto;
-  margin-left: auto;
-  color: var(--text-faint);
-  transition: transform var(--transition-fast);
-}
-
-.enrollment-import[open] > summary {
-  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
-}
-
-.enrollment-import[open] .enrollment-import-caret {
-  transform: rotate(180deg);
-}
-
-.enrollment-import > *:not(summary) {
-  margin: var(--space-md);
 }
 
 /* ── Aula · Listas grandes y paginación ──────────────────── */
@@ -4684,18 +4587,6 @@ div.editor-latex-token {
   margin-right: auto;
 }
 
-.enrollment-import-icon {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  flex: 0 0 36px;
-  color: var(--tone-ink, var(--text-secondary));
-  background: var(--tone-wash, var(--fill-quiet));
-  border: 0;
-  border-radius: var(--radius-md);
-}
-
 .enrollment-file-field p {
   margin: 4px 0 0;
   color: var(--text-muted);
@@ -4845,7 +4736,7 @@ div.editor-latex-token {
 
 .enrollment-summary dt {
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 
@@ -4884,7 +4775,7 @@ div.editor-latex-token {
 .enrollment-table th {
   color: var(--text-muted);
   background: var(--canvas-soft);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 700;
 }
 
@@ -4917,7 +4808,7 @@ div.editor-latex-token {
 .enrollment-table td small {
   margin-top: 2px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--type-caption);
   overflow-wrap: anywhere;
 }
 
@@ -5096,7 +4987,7 @@ div.editor-latex-token {
       outline-offset: 2px;
     }
     & .num {
-      font-size: 12px;
+      font-size: var(--type-caption);
       font-weight: 500;
     }
   }
@@ -5247,7 +5138,7 @@ div.editor-latex-token {
 .participant-you {
   flex: 0 0 auto;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   font-weight: 500;
 }
 
@@ -5261,7 +5152,7 @@ div.editor-latex-token {
 
 .participant-role {
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -5450,19 +5341,6 @@ div.editor-latex-token {
 }
 
 /* Implements: REQ-CAP-09 */
-/* Mismo criterio que `.palette::backdrop`: en móvil el velo del planificador es un
-   tinte opaco sin blur (.5 en vez de .4 para compensar la pérdida de separación). */
-.planner-dialog::backdrop {
-  background: rgba(15, 23, 42, 0.5);
-}
-
-@media (min-width: 768px) {
-  .planner-dialog::backdrop {
-    background: rgba(15, 23, 42, 0.4);
-    backdrop-filter: blur(2px);
-  }
-}
-
 /* Implements: REQ-MOTION-08 */
 @media (min-width: 768px) {
   html:not([data-input="keyboard"]) .planner-dialog[open] {
@@ -5578,9 +5456,9 @@ div.editor-latex-token {
 .planner-dialog footer button {
   height: 36px;
   padding: 0 16px;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-md);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition:
     background var(--transition-fast),
@@ -5627,7 +5505,7 @@ div.editor-latex-token {
 }
 
 .field-hint {
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 400;
   line-height: 1.4;
   color: var(--text-faint);
@@ -5687,7 +5565,7 @@ div.editor-latex-token {
   font-weight: 600;
 }
 .mobile-strip-text small {
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   line-height: 1.45;
   color: var(--text-muted);
 }
@@ -5822,14 +5700,14 @@ div.editor-latex-token {
   white-space: nowrap;
 }
 .res-body small {
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   line-height: 1.45;
   color: var(--text-muted);
 }
 .res-body small.res-host {
   overflow: hidden;
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -5838,7 +5716,7 @@ div.editor-latex-token {
    en portales, donde la condición es la misma para los cinco, no hay. */
 .res-tag {
   flex: none;
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -5859,7 +5737,7 @@ div.editor-latex-token {
 .res-notes li,
 .res-disclaimer {
   max-width: 76ch;
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   line-height: 1.55;
   color: var(--text-muted);
 }
@@ -5869,7 +5747,7 @@ div.editor-latex-token {
 .admin-head,
 .admin-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 200px 220px;
+  grid-template-columns: minmax(0, 1fr) 200px;
   gap: var(--space-md);
   align-items: center;
   padding: var(--space-sm) var(--space-md);
@@ -5914,8 +5792,7 @@ div.editor-latex-token {
 }
 
 .admin-periods > div:first-child {
-  padding: var(--space-md);
-  border-bottom: 1px solid var(--border-hairline);
+  padding: var(--space-md) var(--space-md) var(--space-xs);
 }
 
 .admin-periods h2 {
@@ -5933,16 +5810,11 @@ div.editor-latex-token {
 
 .admin-period-list article {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(150px, auto);
+  grid-template-columns: minmax(0, 1fr) auto 112px;
   align-items: center;
   gap: var(--space-md);
-  min-height: 68px;
+  min-height: 64px;
   padding: 10px var(--space-md);
-  border-bottom: 1px solid var(--border-hairline);
-}
-
-.admin-period-list article:last-child {
-  border-bottom: 0;
 }
 
 .admin-period-list article > span:first-child {
@@ -5981,17 +5853,6 @@ div.editor-latex-token {
 
 .period-state.cerrado {
   color: var(--state-pending);
-}
-
-.period-archived-label {
-  display: inline-flex;
-  align-items: center;
-  justify-self: end;
-  gap: 6px;
-  min-height: 40px;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
 }
 
 .admin-toolbar {
@@ -6057,7 +5918,7 @@ div.editor-latex-token {
 }
 
 .admin-search-clear:hover {
-  background: var(--border-hairline);
+  background: var(--hairline);
   color: var(--text-body);
 }
 
@@ -6140,7 +6001,7 @@ div.editor-latex-token {
   border: 0;
   &:nth-child(even),
   [data-index]:nth-child(even) > & {
-    background: var(--fill-quiet);
+    background: var(--canvas-soft);
   }
   &:is(:hover, :focus-within) {
     background: var(--color-primary-wash);
@@ -6207,7 +6068,7 @@ div.editor-latex-token {
 .grade-save-status {
   grid-column: 1 / -1;
   min-height: 18px;
-  font-size: 12px;
+  font-size: var(--type-caption);
   line-height: 1.5;
   color: var(--text-muted);
 }
@@ -6330,7 +6191,7 @@ div.editor-latex-token {
   color: color-mix(in srgb, var(--academic-emerald) 30%, var(--ink-900));
 }
 .grades-receipt small {
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--text-faint);
 }
 
@@ -6355,7 +6216,7 @@ div.editor-latex-token {
   transition: transform var(--transition-base);
 }
 .grades-upload small {
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--text-muted);
 }
 
@@ -6422,7 +6283,7 @@ div.editor-latex-token {
   border-top: 0;
 }
 .grades-target dt {
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -6496,7 +6357,7 @@ div.editor-latex-token {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -6692,7 +6553,7 @@ div.editor-latex-token {
   flex-direction: column;
   gap: 6px;
   max-width: 320px;
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
   color: var(--text-muted);
 }
@@ -6730,7 +6591,7 @@ div.editor-latex-token {
   font-weight: 500;
 }
 .team-picker-list label small {
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--text-faint);
 }
 .team-picker-list input:disabled ~ b,
@@ -6757,7 +6618,7 @@ div.editor-latex-token {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--text-faint);
 }
 .grades-receipt-trace span,
@@ -6861,35 +6722,6 @@ div.editor-latex-token {
   opacity: 0.45;
 }
 
-.grade-history-action {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 30px;
-  border-radius: var(--radius-md);
-  color: var(--text-muted);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.grade-history-action:hover {
-  background: var(--canvas-soft);
-  color: var(--text-body);
-}
-
-.grade-history-action:focus-visible {
-  outline: var(--focus-outline);
-  outline-offset: 2px;
-}
-
-@media (hover: none) {
-  .grade-history-action {
-    min-height: 44px;
-  }
-}
-
 .grade-feedback-context {
   display: flex;
   flex-direction: column;
@@ -6939,7 +6771,7 @@ div.editor-latex-token {
   font-weight: 500;
 }
 .grades-matrix-row small {
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--text-faint);
   overflow-wrap: anywhere;
 }
@@ -6954,49 +6786,20 @@ div.editor-latex-token {
   box-shadow: var(--shadow-1);
 }
 
-.final-grade-records-head,
-.final-grade-records-head > div,
 .final-grade-record-actions,
 .final-grade-roster-error {
   display: flex;
   align-items: center;
 }
 
-.final-grade-records-head {
-  justify-content: space-between;
-  gap: var(--space-lg);
-}
-
-.final-grade-records-head > div,
 .final-grade-record-actions {
   gap: var(--space-sm);
 }
 
-.final-grade-records-head h2,
-.final-grade-records-head p,
 .final-grade-records-copy,
 .final-grade-roster-status,
 .final-grade-roster-error p {
   margin: 0;
-}
-
-.final-grade-records-head h2 {
-  color: var(--text-body);
-  font-family: var(--font-display);
-  font-size: 19px;
-  font-weight: 650;
-  line-height: 1.3;
-  letter-spacing: -0.015em;
-}
-
-.final-grade-records-icon {
-  display: grid;
-  flex: 0 0 40px;
-  height: 40px;
-  place-items: center;
-  border-radius: var(--radius-md);
-  background: var(--tone-wash, var(--color-primary-wash));
-  color: var(--tone-ink, var(--color-primary));
 }
 
 .final-grade-records-copy {
@@ -7042,14 +6845,11 @@ div.editor-latex-token {
 .final-grade-statistics > div {
   display: grid;
   gap: 2px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: var(--fill-quiet);
 }
 
 .final-grade-statistics dt {
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 
@@ -7064,8 +6864,6 @@ div.editor-latex-token {
 
 .final-grade-table-wrap {
   overflow-x: auto;
-  border-radius: var(--radius-md);
-  box-shadow: 0 0 0 1px var(--border-hairline);
 }
 
 .final-grade-table {
@@ -7078,22 +6876,20 @@ div.editor-latex-token {
 
 .final-grade-table th,
 .final-grade-table td {
-  padding: 11px var(--space-md);
-  border-bottom: 1px solid var(--border-hairline);
+  padding: 12px var(--space-sm);
   text-align: left;
   vertical-align: middle;
 }
 
-.final-grade-table thead th {
+.final-grade-table tbody tr:nth-child(odd) {
   background: var(--canvas-soft);
-  color: var(--text-muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
-.final-grade-table tbody tr:last-child > * {
-  border-bottom: 0;
+.final-grade-table thead th {
+  color: var(--text-muted);
+  font-size: var(--type-caption);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .final-grade-table tbody th {
@@ -7136,7 +6932,6 @@ div.editor-latex-token {
 }
 
 @media (max-width: 760px) {
-  .final-grade-records-head,
   .final-grade-roster-error {
     align-items: stretch;
     flex-direction: column;
@@ -7170,16 +6965,8 @@ div.editor-latex-token {
 }
 .communications-heading {
   padding-bottom: 0;
-  & > div:first-child {
-    flex: 1 1 360px;
-    min-width: 0;
-  }
   & > .communications-summary {
     flex-shrink: 0;
-  }
-  & p {
-    max-width: 64ch;
-    text-wrap: pretty;
   }
 }
 
@@ -7434,7 +7221,7 @@ div.editor-latex-token {
   & > time {
     padding-top: 2px;
     color: var(--text-muted);
-    font-size: 12.5px;
+    font-size: var(--type-caption);
     white-space: nowrap;
   }
 }
@@ -7502,7 +7289,7 @@ div.editor-latex-token {
 .pending-beyond {
   padding: 4px 10px 8px 58px;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: var(--type-caption);
 }
 
 .pending-toggle {
@@ -7629,11 +7416,10 @@ div.editor-latex-token {
   position: sticky;
   top: var(--header-offset);
   z-index: 1;
-  padding: 10px 14px;
-  border-radius: var(--radius-sm);
-  background: var(--paper);
+  padding: 10px 12px 4px;
+  background: var(--surface-card);
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 .communications-day + .communications-day,
@@ -7717,7 +7503,7 @@ div.editor-latex-token {
 .row-time {
   padding-top: 2px;
   color: var(--text-muted);
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   white-space: nowrap;
 }
 .row-flag {
@@ -7900,7 +7686,7 @@ div.editor-latex-token {
     align-items: center;
     gap: 5px;
     color: var(--text-muted);
-    font-size: 12.5px;
+    font-size: var(--type-caption);
     line-height: 1.4;
     & svg {
       flex-shrink: 0;
@@ -7963,7 +7749,7 @@ div.editor-latex-token {
     border-radius: var(--radius-full);
     background: var(--paper);
     color: var(--text-secondary);
-    font-size: 12px;
+    font-size: var(--type-caption);
     font-weight: 600;
   }
 }
@@ -7971,7 +7757,7 @@ div.editor-latex-token {
   align-self: center;
   margin: 12px 0 2px;
   color: var(--color-primary);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 650;
 }
 
@@ -8009,7 +7795,7 @@ div.editor-latex-token {
 .message-author {
   padding: 0 12px 1px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 
@@ -8057,7 +7843,7 @@ div.editor-latex-token {
 .message-time {
   padding: 0 6px;
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: var(--type-caption);
 }
 
 .message-composer {
@@ -8169,7 +7955,7 @@ div.editor-latex-token {
 .message-hint {
   padding: 0 16px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
   line-height: 1.4;
   &[data-tone="tip"] {
     display: none;
@@ -8227,9 +8013,6 @@ div.editor-latex-token {
     flex-direction: column;
     align-items: stretch;
     gap: 14px;
-    & > div:first-child {
-      flex: initial;
-    }
   }
   .communications-read-all {
     align-self: flex-start;
@@ -8509,10 +8292,6 @@ div.editor-latex-token {
   .people-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .enrollment-import {
-    padding: var(--space-md);
-  }
-  .enrollment-import-head,
   .enrollment-import-actions {
     align-items: stretch;
     flex-direction: column;
@@ -8555,18 +8334,11 @@ div.editor-latex-token {
   .admin-row {
     grid-template-columns: minmax(0, 1fr) auto;
   }
-
-  .admin-head span:last-child {
-    display: none;
-  }
-  .admin-row span:last-child {
-    grid-column: 1 / -1;
-  }
 }
 
 @media (max-width: 520px) {
   .portal-main,
-  .classroom-layout {
+  .classroom-layout:not(.classroom-layout-studio) {
     padding: var(--space-md) var(--space-md) var(--space-xxl);
   }
   /* Las utilidades docentes envuelven según su ancho legible. */
@@ -8927,12 +8699,15 @@ div.editor-latex-token {
 @media (max-width: 600px) {
   .admin-period-list article {
     grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 2px;
   }
 
-  .admin-period-list .secondary-button,
-  .period-archived-label {
-    grid-column: 1 / -1;
-    justify-self: start;
+  .admin-period-list article > .period-state {
+    grid-row: 2;
+  }
+
+  .admin-period-list .secondary-button {
+    grid-area: 1 / 2 / span 2;
   }
 }
 
@@ -9083,7 +8858,7 @@ div.editor-latex-token {
 
   & small {
     color: var(--text-muted);
-    font-size: 12.5px;
+    font-size: var(--type-caption);
     font-variant-numeric: lining-nums proportional-nums;
   }
 }
@@ -9175,7 +8950,7 @@ div.editor-latex-token {
     }
 
     &.active::after {
-      background: var(--course-tone);
+      background: var(--course-ink);
     }
   }
 }
@@ -9442,7 +9217,7 @@ div.editor-latex-token {
 
   & small {
     color: var(--text-muted);
-    font-size: 12.5px;
+    font-size: var(--type-caption);
   }
 }
 
@@ -9685,10 +9460,6 @@ div.editor-latex-token {
   }
 }
 
-.moodle-import-dialog::backdrop {
-  background: rgb(0 43 92 / 36%);
-}
-
 .moodle-import-dialog__header,
 .moodle-import-dialog__footer {
   padding: var(--space-lg);
@@ -9699,7 +9470,7 @@ div.editor-latex-token {
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-md);
-  border-block-end: 1px solid var(--border-hairline);
+  padding-block-end: 0;
 }
 
 .moodle-import-dialog__header h2,
@@ -9708,7 +9479,9 @@ div.editor-latex-token {
 }
 
 .moodle-import-dialog__header h2 {
-  margin-block: var(--space-xxs);
+  margin-block: 0 var(--space-xxs);
+  font-size: var(--type-section);
+  line-height: 1.25;
 }
 
 .moodle-import-disclaimer {
@@ -9730,8 +9503,11 @@ div.editor-latex-token {
   min-height: 44px;
   place-items: center;
   border: 0;
-  border-radius: 12px;
-  background: var(--canvas-soft);
+  border-radius: var(--radius-md);
+  background: none;
+  &:hover {
+    background: var(--fill-quiet);
+  }
 }
 
 .moodle-import-dialog__body {
@@ -9752,10 +9528,13 @@ div.editor-latex-token {
   gap: var(--space-md);
   min-height: 96px;
   padding: var(--space-lg);
-  border: 1px dashed var(--ubb-royal-blue);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--ubb-royal-blue) 5%, var(--surface-card));
+  border-radius: var(--radius-lg);
+  background: var(--fill-quiet);
   cursor: pointer;
+  transition: background-color var(--transition-fast);
+  &:hover {
+    background: var(--fill-quiet-strong);
+  }
 }
 
 .moodle-import-file span,
@@ -9943,7 +9722,7 @@ div.editor-latex-token {
 .moodle-import-dialog__footer {
   flex-wrap: wrap;
   justify-content: flex-end;
-  border-block-start: 1px solid var(--border-hairline);
+  padding-block-start: 0;
 }
 
 .moodle-import-dialog__footer button {
@@ -10185,7 +9964,7 @@ div.editor-latex-token {
   height: 24px;
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-full);
-  background: color-mix(in srgb, var(--border-hairline) 70%, var(--canvas-soft));
+  background: color-mix(in srgb, var(--hairline) 70%, var(--canvas-soft));
   pointer-events: none;
   transition:
     background var(--transition-fast),
@@ -10289,7 +10068,7 @@ div.editor-latex-token {
 }
 
 .settings-facts dt {
-  font-size: 12px;
+  font-size: var(--type-caption);
   letter-spacing: 0.01em;
   font-weight: 600;
   color: var(--text-muted);
@@ -10357,7 +10136,7 @@ div.editor-latex-token {
   border-radius: var(--radius-full);
   background: var(--color-primary-wash);
   color: var(--color-primary);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 
@@ -10434,13 +10213,6 @@ div.editor-latex-token {
   gap: var(--space-lg);
 }
 
-.quiz-teacher-grid {
-  display: grid;
-  grid-template-columns: minmax(360px, 0.82fr) minmax(0, 1.18fr);
-  gap: var(--space-lg);
-  align-items: start;
-}
-
 .quiz-builder,
 .quiz-catalog,
 .quiz-student-card,
@@ -10458,16 +10230,6 @@ div.editor-latex-token {
   display: grid;
   gap: var(--space-md);
   padding: var(--space-lg);
-}
-
-.quiz-limit,
-.quiz-count {
-  display: inline-flex;
-  align-items: center;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 500;
-  font-variant-numeric: var(--num);
 }
 
 .quiz-builder-fields {
@@ -10537,7 +10299,7 @@ div.editor-latex-token {
   top: 50%;
   right: 12px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
   transform: translateY(-50%);
 }
@@ -10606,7 +10368,7 @@ div.editor-latex-token {
 
 .quiz-dropzone small {
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 500;
 }
 
@@ -10620,7 +10382,7 @@ div.editor-latex-token {
 .quiz-format-note {
   margin: -4px 0 0;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
   line-height: 1.5;
 }
 
@@ -10639,7 +10401,7 @@ div.editor-latex-token {
   border-radius: var(--radius-md);
   background: var(--fill-quiet);
   color: var(--text-secondary);
-  font-size: 12.5px;
+  font-size: var(--type-caption);
 }
 
 .quiz-import-warnings summary {
@@ -10727,7 +10489,7 @@ div.editor-latex-token {
 
 .quiz-import-preview li small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
 }
 
 .quiz-import-preview li button,
@@ -10837,7 +10599,7 @@ div.editor-latex-token {
 .quiz-card dt,
 .quiz-card dd {
   margin: 0;
-  font-size: 12.5px;
+  font-size: var(--type-caption);
 }
 
 .quiz-card dt {
@@ -10878,23 +10640,10 @@ div.editor-latex-token {
 
 .quiz-student-card {
   display: grid;
-  grid-template-columns: 54px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--space-md);
   align-items: center;
   padding: var(--space-lg);
-}
-
-.quiz-sequence {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: var(--radius-md);
-  background: var(--tone-wash, var(--fill-quiet));
-  color: var(--tone-ink, var(--text-secondary));
-  font-size: 16px;
-  font-weight: 650;
-  font-variant-numeric: var(--num);
 }
 
 .quiz-card-facts {
@@ -10909,7 +10658,7 @@ div.editor-latex-token {
   align-items: center;
   gap: 5px;
   color: var(--text-secondary);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 600;
   font-variant-numeric: var(--num);
 }
@@ -10975,7 +10724,7 @@ div.editor-latex-token {
   height: 5px;
   overflow: hidden;
   border-radius: var(--radius-full);
-  background: var(--border-hairline);
+  background: var(--hairline);
 }
 
 .quiz-runner-progress span {
@@ -11018,7 +10767,7 @@ div.editor-latex-token {
   border-radius: var(--radius-full);
   background: var(--color-primary-wash);
   color: var(--color-primary);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 800;
   font-variant-numeric: var(--num);
 }
@@ -11036,7 +10785,7 @@ div.editor-latex-token {
 
 .quiz-question legend small {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
 }
 
 .quiz-question > p {
@@ -11053,7 +10802,7 @@ div.editor-latex-token {
   gap: 4px;
   min-width: 74px;
   color: var(--text-faint);
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 
@@ -11132,7 +10881,7 @@ div.editor-latex-token {
 
 .quiz-submit-bar span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
 }
 
 .quiz-submit-error {
@@ -11166,7 +10915,7 @@ div.editor-latex-token {
 
 .quiz-grade-seal span,
 .quiz-grade-seal small {
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 700;
 }
 
@@ -11198,7 +10947,7 @@ div.editor-latex-token {
 
 .quiz-corrections article > div:nth-child(2) > span {
   color: var(--text-muted);
-  font-size: 11px;
+  font-size: var(--type-caption);
   font-weight: 700;
 }
 
@@ -11243,10 +10992,6 @@ div.editor-latex-token {
 }
 
 @media (max-width: 920px) {
-  .quiz-teacher-grid {
-    grid-template-columns: 1fr;
-  }
-
   .quiz-student-card {
     grid-template-columns: 46px minmax(0, 1fr);
   }
@@ -11331,10 +11076,6 @@ div.editor-latex-token {
     grid-template-columns: 1fr;
   }
 
-  .quiz-sequence {
-    font-size: 16px;
-  }
-
   .quiz-student-card > button {
     grid-column: 1;
     width: 100%;
@@ -11390,8 +11131,7 @@ div.editor-latex-token {
   align-items: center;
   gap: var(--space-sm);
   padding: 10px var(--container-pad);
-  background: var(--surface-card);
-  border-bottom: 1px solid var(--border-hairline);
+  background: var(--paper);
 }
 
 .review-bar-context {
@@ -11408,9 +11148,10 @@ div.editor-latex-token {
 
 .review-bar-context p {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 0 var(--space-sm);
   min-width: 0;
-  line-height: 1.3;
+  line-height: 1.4;
 }
 
 .review-bar-context span {
@@ -11419,12 +11160,6 @@ div.editor-latex-token {
   font-size: 14px;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.review-bar-context small {
-  color: var(--text-faint);
-  font-size: 12px;
-  font-variant-numeric: var(--num);
 }
 
 .review-evaluation select,
@@ -11533,7 +11268,6 @@ div.editor-latex-token {
 
 .review-queue-row[aria-current="true"] {
   background: var(--color-primary-wash);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-primary) 32%, transparent);
 }
 
 .review-queue-name {
@@ -11553,7 +11287,7 @@ div.editor-latex-token {
 
 .review-queue-name small {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-variant-numeric: var(--num);
 }
 
@@ -11568,7 +11302,7 @@ div.editor-latex-token {
 
 .review-state {
   justify-self: start;
-  font-size: 12.5px;
+  font-size: var(--type-caption);
   font-weight: 600;
 }
 
@@ -11607,7 +11341,7 @@ div.editor-latex-token {
   padding-top: 6px;
   border-top: 1px solid var(--border-hairline);
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .review-stage {
@@ -11680,7 +11414,7 @@ div.editor-latex-token {
 
 .review-doc-file small {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-variant-numeric: var(--num);
 }
 
@@ -11741,7 +11475,7 @@ div.editor-latex-token {
   align-items: center;
   gap: 2px;
   color: var(--text-muted);
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .review-doc-zoom button {
@@ -11925,7 +11659,7 @@ div.editor-latex-token {
 .review-student small {
   overflow: hidden;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--type-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -11940,7 +11674,7 @@ div.editor-latex-token {
   justify-content: space-between;
   gap: 6px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-variant-numeric: var(--num);
 }
 
@@ -11974,7 +11708,7 @@ div.editor-latex-token {
 .review-grade-field small,
 .review-feedback-field small {
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--type-caption);
   font-weight: 400;
 }
 
@@ -12038,7 +11772,7 @@ div.editor-latex-token {
   min-height: 20px;
   margin-top: 6px;
   color: var(--text-faint);
-  font-size: 12px;
+  font-size: var(--type-caption);
 }
 
 .review-save-state[data-state="saved"] {

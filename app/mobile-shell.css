@@ -303,7 +303,7 @@
     padding: var(--space-lg) var(--space-md) var(--space-xl);
     gap: var(--space-md);
   }
-  .classroom-layout {
+  .classroom-layout:not(.classroom-layout-studio) {
     padding: var(--space-lg) var(--space-md) var(--space-xl);
   }
   .page-head.lead {
@@ -364,7 +364,7 @@
     letter-spacing: 0;
   }
   .next-eval-month {
-    font-size: 11.5px;
+    font-size: var(--type-caption);
   }
 
   /* El asunto de la evaluación es lo que se viene a leer: a ancho completo y
@@ -514,7 +514,7 @@
 .sheet-row small {
   display: block;
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--text-faint);
 }
 

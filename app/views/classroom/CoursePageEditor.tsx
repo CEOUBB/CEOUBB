@@ -1495,7 +1495,6 @@ const EditableSection = memo(function EditableSection({
                 onClick={() => onStartRename(section.id)}
                 type="button"
               >
-                <span aria-hidden="true" className="page-section-mark" />
                 <span className="page-section-title">{section.title}</span>
                 <PencilSimple aria-hidden="true" className="page-section-pencil" size={15} />
                 <span className="sr-only">Cambiar nombre</span>

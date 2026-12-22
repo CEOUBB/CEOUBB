@@ -636,7 +636,7 @@ export function PortalMainView({
               </Deferred>
             )}
             {screen === "notifications" && (
-              <Deferred fallback={<CommunicationsSkeleton teaching={user.role !== "student"} />}>
+              <Deferred fallback={<CommunicationsSkeleton />}>
                 <CommunicationsCenter
                   activity={activity}
                   connectionError={communicationError}

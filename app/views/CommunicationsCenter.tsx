@@ -1222,14 +1222,7 @@ export function CommunicationsCenter({
       <div className="communications-layout" data-conversation-open={Boolean(activeTarget)}>
         <div className="communications-stream" inert={phone && Boolean(activeTarget)}>
           <header className="page-head communications-heading">
-            <div>
-              <h1>Avisos y mensajes</h1>
-              <p>
-                {teaching
-                  ? "Lo nuevo de tus secciones y las consultas privadas de tus estudiantes."
-                  : "Lo nuevo de tus ramos y tus conversaciones privadas con el equipo docente."}
-              </p>
-            </div>
+            <h1>Avisos y mensajes</h1>
             <div className="communications-summary">
               <p
                 className="sr-only"

@@ -2,7 +2,7 @@
 
 // Implements: REQ-PUB-09, REQ-QMD-07
 import { useEffect, useRef, useState, type DragEvent, type RefObject } from "react";
-import { CheckCircle, FolderSimple, Trash, X, XCircle } from "@phosphor-icons/react";
+import { CheckCircle, Trash, X, XCircle } from "@phosphor-icons/react";
 import {
   MAX_POST_ATTACHMENTS,
   releaseUploadedFiles,
@@ -102,7 +102,6 @@ export function AttachmentField({
   return (
     <section>
       <h2>
-        <FolderSimple aria-hidden="true" size={17} />
         Adjuntos
         <small className="num">
           {attachments.length} de {MAX_POST_ATTACHMENTS}

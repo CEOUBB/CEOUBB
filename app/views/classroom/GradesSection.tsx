@@ -13,6 +13,7 @@ import {
   MagnifyingGlass,
   X,
 } from "@phosphor-icons/react";
+import { Fold } from "../../../components/Fold";
 import { Course } from "../../../lib/courses";
 import { formatChileanInteger } from "../../../lib/format-numbers";
 import {
@@ -69,6 +70,7 @@ const GradeHistoryLookup = dynamic(
   { ssr: false }
 );
 
+const FILTERABLE_ROSTER = 10;
 const EMPTY_SCORES: GradeScores = {};
 const EMPTY_FEEDBACK: GradeFeedback = {};
 
@@ -343,7 +345,7 @@ function StudentGrades({
                 <dd className="num">
                   {isValidGrade(officialScores[detail.id])
                     ? formatGrade(officialScores[detail.id])
-                    : "sin nota"}
+                    : "Sin nota"}
                 </dd>
               </div>
             </dl>
@@ -411,11 +413,11 @@ function StudentGrades({
             >
               {isValidGrade(officialScores[item.id])
                 ? formatGrade(officialScores[item.id])
-                : "sin nota"}
+                : "Sin nota"}
             </span>
             <span>
               {isValidGrade(officialScores[item.id]) ? (
-                <small>No aplica</small>
+                <span className="sr-only">No aplica</span>
               ) : (
                 simulationField(item)
               )}
@@ -499,9 +501,7 @@ function StudentGradesSummary({
       <div className="grades-average">
         <div>
           <h3>{official.complete ? "Nota final" : "Promedio de lo evaluado"}</h3>
-          <p className="num">
-            {official.gradedWeight}% de {official.totalWeight}% con nota oficial
-          </p>
+          <p className="num">{official.gradedWeight}% del ramo evaluado</p>
         </div>
         <strong className="num">
           {official.average === null ? "Sin nota" : formatGrade(official.average)}
@@ -518,7 +518,7 @@ function StudentGradesSummary({
         <div className="grades-simulation" role="status">
           <div>
             <h3>Promedio simulado</h3>
-            <p>Incluye las notas que ingresaste.</p>
+            <p>Solo tú lo ves.</p>
           </div>
           <strong className="num">
             {summary.average === null ? "Sin nota" : formatGrade(summary.average)}
@@ -529,12 +529,12 @@ function StudentGradesSummary({
         <TargetLine label={`Para aprobar con ${formatGrade(PASSING_GRADE)}`} target={passing} />
         <TargetLine label={`Para eximirte con ${formatGrade(exemptionTarget)}`} target={exempt} />
       </dl>
-      <p className="grades-note">
-        Solo tú ves la simulación. Las metas se actualizan con cada nota que ingresas.
-        {withSubmissionNote
-          ? ` Cada entrega admite hasta ${formatBytes(MAX_SUBMISSION_BYTES)} y sólo la ve el equipo docente del ramo.`
-          : ""}
-      </p>
+      {withSubmissionNote && (
+        <p className="grades-note">
+          Cada entrega admite hasta {formatBytes(MAX_SUBMISSION_BYTES)} y solo la ve el equipo
+          docente.
+        </p>
+      )}
       {status.text && (
         <p className={`tool-status ${status.tone}`} role="status">
           {status.text}
@@ -559,7 +559,7 @@ function TargetLine({
         ? "Objetivo alcanzado con los valores de esta simulación."
         : target.state === "impossible"
           ? `Ya no es alcanzable: necesitarías ${formatGrade(target.grade)}.`
-          : `Necesitas ${formatGrade(target.grade)} en promedio en lo que queda.`;
+          : `Necesitas ${formatGrade(target.grade)} en lo que queda.`;
   return (
     <div className={`grades-target ${target.state}`}>
       <dt>{label}</dt>
@@ -883,29 +883,17 @@ function TeacherGrades({
 
   return (
     <section className="grades-teacher">
-      <div className="section-title compact-title">
-        <h2>Ponderación del ramo</h2>
-      </div>
-      <GradebookSettingsEditor
-        disabled={readOnly || classroom.gradebookStatus !== "ready"}
-        courseId={course.id}
-        exemption={exemption}
-        gradebook={gradebook}
-        students={students}
-      />
-      <div className="section-title compact-title">
-        <h2>Notas oficiales</h2>
-      </div>
+      <h2 className="sr-only">Notas oficiales</h2>
       {gradebook.length === 0 && (
         <EmptyState
           icon={GraduationCap}
-          title="Guarda primero la ponderación"
-          description="Las columnas de notas aparecen cuando el ramo tiene evaluaciones definidas."
+          title="Define primero las evaluaciones"
+          description="Cada evaluación que guardes abajo será una columna de notas."
         />
       )}
       {gradebook.length > 0 && (
         <>
-          {students.length > 0 && (
+          {students.length > FILTERABLE_ROSTER && (
             <TeacherGradesSearchToolbar
               onPageSizeChange={handlePageSizeChange}
               onQueryChange={handleQueryChange}
@@ -927,7 +915,7 @@ function TeacherGrades({
             readOnly={readOnly}
             students={students}
           />
-          {filteredStudents.length > 0 && (
+          {(paginated.totalPages > 1 || (deferredQuery && filteredStudents.length > 0)) && (
             <nav aria-label="Paginación de libro de notas" className="classroom-pagination">
               <span className="pagination-summary num">
                 Mostrando {paginated.startIndex}–{paginated.endIndex} de {paginated.totalItems}{" "}
@@ -941,14 +929,33 @@ function TeacherGrades({
               />
             </nav>
           )}
-          <FinalGradeRecordsPanel
-            classScores={classScores}
-            course={course}
-            gradebook={gradebook}
-            note={note}
-            readOnly={readOnly}
-          />
         </>
+      )}
+      <Fold
+        hint={
+          gradebook.length > 0
+            ? `${gradebook.length} ${gradebook.length === 1 ? "evaluación" : "evaluaciones"}`
+            : undefined
+        }
+        open={gradebook.length === 0}
+        title="Ponderación del ramo"
+      >
+        <GradebookSettingsEditor
+          disabled={readOnly || classroom.gradebookStatus !== "ready"}
+          courseId={course.id}
+          exemption={exemption}
+          gradebook={gradebook}
+          students={students}
+        />
+      </Fold>
+      {gradebook.length > 0 && (
+        <FinalGradeRecordsPanel
+          classScores={classScores}
+          course={course}
+          gradebook={gradebook}
+          note={note}
+          readOnly={readOnly}
+        />
       )}
       {feedbackEditor && (
         <FeedbackDialog
@@ -1073,7 +1080,7 @@ const TeacherStudentRow = React.memo(function TeacherStudentRow({
                   event.currentTarget.blur();
                 }
               }}
-              placeholder="Ej: 5,5"
+              placeholder="–"
               type="text"
             />
             <button
@@ -1098,12 +1105,12 @@ const TeacherStudentRow = React.memo(function TeacherStudentRow({
             </button>
             <button
               className="grade-history-action"
+              title="Ver historial"
               type="button"
               aria-label={`Ver historial de ${item.name} para ${student.name}`}
               onClick={() => onViewHistory(student, item)}
             >
-              <ClockCounterClockwise aria-hidden="true" size={15} />
-              Historial
+              <ClockCounterClockwise aria-hidden="true" size={16} />
             </button>
             <span
               className="grade-save-status"
@@ -1122,7 +1129,7 @@ const TeacherStudentRow = React.memo(function TeacherStudentRow({
         );
       })}
       <span className="grades-official num">
-        {summary.average === null ? "sin nota" : formatGrade(summary.average)}
+        {summary.average === null ? "–" : formatGrade(summary.average)}
       </span>
     </div>
   );

@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowClockwise, FilePdf, FileXls, SealCheck, WarningCircle } from "@phosphor-icons/react";
+import { ArrowClockwise, FilePdf, FileXls, WarningCircle } from "@phosphor-icons/react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { Fold } from "../../../components/Fold";
 import type { Course } from "../../../lib/courses";
 import { formatChileanInteger } from "../../../lib/format-numbers";
 import {
@@ -336,23 +337,52 @@ export function FinalGradeRecordsPanel({
   };
 
   return (
-    <section
-      aria-labelledby="final-grade-records-title"
-      className="final-grade-records"
-      onFocusCapture={() => setActivated(true)}
-      ref={panelRef}
-    >
-      <header className="final-grade-records-head">
-        <div>
-          <span className="final-grade-records-icon" aria-hidden="true">
-            <SealCheck size={22} weight="duotone" />
-          </span>
-          <div>
-            <h2 id="final-grade-records-title">Cierre de actas</h2>
-            <p className="eyebrow">DUE 5420/2023</p>
+    <Fold hint="Excel y PDF para Intranet" title="Cierre de actas">
+      <section
+        aria-label="Cierre de actas"
+        className="final-grade-records"
+        onFocusCapture={() => setActivated(true)}
+        ref={panelRef}
+      >
+        <p className="final-grade-records-copy">
+          Aplica la regla 60/40 del DUE 5420/2023. Estos archivos no sustituyen el acta oficial que
+          custodia Registro Académico UBB.
+        </p>
+
+        {!rosterReady && (
+          <p aria-live="polite" className="final-grade-roster-status">
+            Cargando la nómina activa completa antes de habilitar las exportaciones…
+          </p>
+        )}
+
+        {rosterReady && roster.error && (
+          <div className="final-grade-roster-error" role="alert">
+            <WarningCircle aria-hidden="true" size={20} />
+            <div>
+              <strong>No se generará una acta parcial.</strong>
+              <p>{roster.error}</p>
+            </div>
+            <button
+              className="secondary-button"
+              onClick={() => setRetry((value) => value + 1)}
+              type="button"
+            >
+              <ArrowClockwise aria-hidden="true" size={16} />
+              Reintentar
+            </button>
           </div>
-        </div>
-        <div className="final-grade-record-actions">
+        )}
+
+        {rosterReady && !roster.error && (
+          <FinalGradeRecordTable
+            onSaveIntegrative={saveIntegrative}
+            readOnly={readOnly}
+            records={records}
+            savingStudentId={savingStudentId}
+            statistics={statistics}
+          />
+        )}
+        <footer className="final-grade-record-actions">
           <button
             className="secondary-button"
             disabled={!canExport}
@@ -371,48 +401,8 @@ export function FinalGradeRecordsPanel({
             <FilePdf aria-hidden="true" size={17} />
             {exporting === "pdf" ? "Certificando…" : "Descargar PDF"}
           </button>
-        </div>
-      </header>
-
-      <p className="final-grade-records-copy">
-        Calcula la regla 60/40, prepara la carga para Intranet y deja una huella SHA-256 de la
-        instantánea. CEOUBB sigue siendo independiente: estos archivos no sustituyen el acta oficial
-        custodiada por Registro Académico UBB.
-      </p>
-
-      {!rosterReady && (
-        <p aria-live="polite" className="final-grade-roster-status">
-          Cargando la nómina activa completa antes de habilitar las exportaciones…
-        </p>
-      )}
-
-      {rosterReady && roster.error && (
-        <div className="final-grade-roster-error" role="alert">
-          <WarningCircle aria-hidden="true" size={20} />
-          <div>
-            <strong>No se generará una acta parcial.</strong>
-            <p>{roster.error}</p>
-          </div>
-          <button
-            className="secondary-button"
-            onClick={() => setRetry((value) => value + 1)}
-            type="button"
-          >
-            <ArrowClockwise aria-hidden="true" size={16} />
-            Reintentar
-          </button>
-        </div>
-      )}
-
-      {rosterReady && !roster.error && (
-        <FinalGradeRecordTable
-          onSaveIntegrative={saveIntegrative}
-          readOnly={readOnly}
-          records={records}
-          savingStudentId={savingStudentId}
-          statistics={statistics}
-        />
-      )}
-    </section>
+        </footer>
+      </section>
+    </Fold>
   );
 }
