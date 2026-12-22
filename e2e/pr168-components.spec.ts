@@ -32,10 +32,6 @@ for (const width of [1440, 390]) {
     await page.keyboard.press("Control+k");
     await search.fill("Termodinámica");
     await search.press("Enter");
-    if (width <= 767) {
-      const mobileEnter = page.getByRole("button", { name: "Entrar al aula", exact: true });
-      if (await mobileEnter.isVisible()) await mobileEnter.click();
-    }
 
     const tabs = page.getByRole("tablist", { name: "Secciones del aula" });
     await expect(tabs).toBeVisible();
@@ -54,6 +50,7 @@ for (const width of [1440, 390]) {
     await page.keyboard.press("ArrowRight");
     await expect(tabs.getByRole("tab", { name: "Notas", exact: true })).toBeFocused();
     await page.keyboard.press("ArrowLeft");
+    await tabs.getByRole("tab", { name: "Participantes", exact: true }).click();
     const copy = page.getByRole("button", { name: /^Copiar código/ });
     await expect(copy).toBeVisible();
     const before = await copy.boundingBox();

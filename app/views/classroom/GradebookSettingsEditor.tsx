@@ -100,12 +100,20 @@ export function GradebookSettingsEditor({
   return (
     <fieldset className="grades-editor" disabled={disabled || saving}>
       {items.length === 0 && <p className="empty-row">Agrega la primera evaluación del ramo.</p>}
+      {items.length > 0 && (
+        <div aria-hidden="true" className="grades-editor-row grades-editor-head">
+          <span>Evaluación</span>
+          <span>Pondera %</span>
+          <span>Fecha</span>
+          <span>Entrega</span>
+        </div>
+      )}
       {items.map((item) => {
         const mode = submissionModeOf(item);
         return (
           <div className="grades-editor-row" key={item.id}>
             <label>
-              Evaluación
+              <span>Evaluación</span>
               <input
                 maxLength={120}
                 onChange={(event) => patchItem(item.id, { name: event.target.value })}
@@ -113,7 +121,7 @@ export function GradebookSettingsEditor({
               />
             </label>
             <label>
-              Pondera %
+              <span>Pondera %</span>
               <input
                 max={100}
                 min={0}
@@ -126,7 +134,7 @@ export function GradebookSettingsEditor({
               />
             </label>
             <label>
-              Fecha
+              <span>Fecha</span>
               <input
                 onChange={(event) => patchItem(item.id, { date: event.target.value })}
                 type="date"
@@ -135,7 +143,7 @@ export function GradebookSettingsEditor({
             </label>
             {/* Implements: REQ-TEAM-01 */}
             <label>
-              Entrega
+              <span>Entrega</span>
               <select
                 onChange={(event) => {
                   const next = event.target.value as SubmissionMode;
@@ -158,11 +166,11 @@ export function GradebookSettingsEditor({
             <button
               aria-label={`Quitar ${item.name || "evaluación"}`}
               className="remove-row"
+              title="Quitar evaluación"
               onClick={() => setItems((current) => current.filter((row) => row.id !== item.id))}
               type="button"
             >
-              <Trash aria-hidden="true" size={15} />
-              Quitar
+              <Trash aria-hidden="true" size={17} />
             </button>
             {mode === "team_fixed" && (
               <EvaluationTeamsEditor
@@ -191,7 +199,7 @@ export function GradebookSettingsEditor({
           />
         </label>
         <span className={totalWeight === 100 ? "weight-total ok num" : "weight-total num"}>
-          Suma {totalWeight}%
+          {totalWeight === 100 ? "Suma 100%" : `Suma ${totalWeight}% de 100%`}
         </span>
         <button className="secondary-button" onClick={addItem} type="button">
           <Plus aria-hidden="true" size={16} />

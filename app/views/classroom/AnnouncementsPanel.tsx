@@ -1,87 +1,38 @@
 "use client";
 
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
-import {
-  ArrowCounterClockwise,
-  ArrowRight,
-  MagnifyingGlass,
-  Megaphone,
-  Plus,
-  X,
-} from "@phosphor-icons/react";
+import { ArrowCounterClockwise, MagnifyingGlass, Megaphone, Plus, X } from "@phosphor-icons/react";
 import type { CoursePost } from "../../../lib/firebase-classroom-client";
-import { filesOf, plainExcerpt } from "../../../lib/course-page";
+import { filesOf } from "../../../lib/course-page";
 import { formatDate } from "../../../lib/portal-utils";
 import { filterPostsByQuery, paginateList } from "./classroom-utils";
 import { FileList, LinkRow, type OpenAttachment } from "./CoursePageItems";
 import { PaginationActions } from "./PaginationActions";
 import { PageDialog } from "./PageDialog";
 import { RichText } from "./RichText";
-import { Line } from "../skeleton-bones";
 
-const RAIL_ANNOUNCEMENTS = 3;
 const READER_PAGE_SIZE = 20;
 
 // Implements: REQ-PAGE-09
-export function AnnouncementsPanel({
+export function LatestAnnouncement({
   announcements,
-  loading,
   onOpen,
 }: {
-  announcements: CoursePost[];
-  loading: boolean;
-  onOpen: (postId?: string) => void;
+  announcements: readonly CoursePost[];
+  onOpen: (postId: string) => void;
 }) {
+  const [latest] = announcements;
+  if (!latest) return null;
+
   return (
-    <section aria-labelledby="rail-announcements-title" className="rail-announcements">
-      <div className="section-title compact-title">
-        <h2 id="rail-announcements-title">
-          <Megaphone aria-hidden="true" size={19} weight="fill" />
-          Avisos
-        </h2>
-        {announcements.length > 0 && (
-          <span className="section-count num">{announcements.length}</span>
-        )}
-      </div>
-      <div className="course-notices-card">
-        {loading ? (
-          <div aria-hidden="true" className="course-notices-list">
-            {[0, 1].map((row) => (
-              <span className="course-notice-row" key={row}>
-                <Line w={`${62 + row * 18}%`} />
-                <Line w="92%" quiet />
-              </span>
-            ))}
-          </div>
-        ) : announcements.length === 0 ? (
-          <p className="course-notices-empty">No hay avisos publicados.</p>
-        ) : (
-          <ul className="course-notices-list">
-            {announcements.slice(0, RAIL_ANNOUNCEMENTS).map((post) => (
-              <li key={post.id}>
-                <button className="course-notice-row" onClick={() => onOpen(post.id)} type="button">
-                  <span className="course-notice-head">
-                    <strong>{post.title}</strong>
-                    <time className="num" dateTime={post.createdAt}>
-                      {formatDate(post.createdAt)}
-                    </time>
-                  </span>
-                  {post.body && (
-                    <span className="course-notice-excerpt">{plainExcerpt(post.body, 140)}</span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        {announcements.length > RAIL_ANNOUNCEMENTS && (
-          <button className="course-notices-more" onClick={() => onOpen()} type="button">
-            Ver los <span className="num">{announcements.length}</span> avisos
-            <ArrowRight aria-hidden="true" size={14} />
-          </button>
-        )}
-      </div>
-    </section>
+    <button className="course-announcement" onClick={() => onOpen(latest.id)} type="button">
+      <Megaphone aria-hidden="true" size={22} />
+      <strong>{latest.title}</strong>
+      <time dateTime={latest.createdAt}>{formatDate(latest.createdAt)}</time>
+      <span>
+        {announcements.length === 1 ? "Leer aviso" : `Ver los ${announcements.length} avisos`}
+      </span>
+    </button>
   );
 }
 

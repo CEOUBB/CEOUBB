@@ -46,6 +46,7 @@ export type AcademicSectionSummary = {
   docenteId: string;
   docenteNombre: string;
   rolSeccion: SectionRole;
+  tono?: string | null;
 };
 
 export const PERIOD = "2026-2";
@@ -215,13 +216,16 @@ export function parseAcademicSections(value: unknown): AcademicSectionSummary[] 
   return [...sections.values()];
 }
 
+const HEX_TONE = /^#[0-9a-f]{6}$/i;
+
 export function courseFromAcademicSection(section: AcademicSectionSummary): Course {
   const template = COURSES.find(
     (course) =>
       course.id === section.seccionId ||
       course.code.toLocaleLowerCase("es-CL") === section.asignaturaCodigo.toLocaleLowerCase("es-CL")
   );
-  const tone = template?.tone ?? courseTone(section.asignaturaCodigo);
+  const chosenTone = HEX_TONE.test(section.tono ?? "") ? section.tono : null;
+  const tone = chosenTone ?? template?.tone ?? courseTone(section.asignaturaCodigo);
   const readOnly = section.periodoEstado !== "abierto";
   return {
     id: section.seccionId,
@@ -257,10 +261,31 @@ export function partitionAcademicCourses(sections: readonly AcademicSectionSumma
   return { current, archived };
 }
 
-export function coursePattern(code: string) {
+const COVER_FRAMES = [
+  [0, 10.2, 205],
+  [62, 15.5, 150],
+  [100, 18.6, 190],
+  [80, 50.2, 170],
+  [45, 55.6, 190],
+  [100, 74.1, 200],
+  [28, 64.8, 200],
+  [50, 88.9, 230],
+  [0, 97.2, 210],
+  [88, 90.7, 230],
+  [30, 24, 210],
+  [70, 35, 240],
+] as const;
+
+export function courseCover(code: string) {
   let hash = 0;
   for (const character of code) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
-  return hash % 6;
+  const [x, y, zoom] = COVER_FRAMES[hash % COVER_FRAMES.length];
+  return {
+    "--cover-x": `${x}%`,
+    "--cover-y": `${y}%`,
+    "--cover-zoom": `${zoom}%`,
+    "--cover-flip": Math.floor(hash / COVER_FRAMES.length) % 2 ? "-1" : "1",
+  };
 }
 
 function courseTone(code: string): string {

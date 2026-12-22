@@ -30,7 +30,6 @@ export interface NavState {
   screen: Screen;
   course: Course | null;
   coursesSheet: boolean;
-  preview: Course | null;
   /*
     Clave `courseId:threadId` de la conversación que el centro de comunicaciones
     debe abrir al montarse. Es estado de navegación, no de datos: lo escribe el
@@ -43,7 +42,6 @@ export type NavAction =
   | { type: "SET_SCREEN"; screen: Screen }
   | { type: "OPEN_THREAD"; key: string }
   | { type: "ENTER_COURSE"; course: Course }
-  | { type: "SET_PREVIEW"; preview: Course | null }
   | { type: "SET_COURSES_SHEET"; open: boolean }
   | { type: "LOGOUT" };
 
@@ -69,12 +67,9 @@ export function navReducer(state: NavState, action: NavAction): NavState {
         ...state,
         screen: "course",
         course: action.course,
-        preview: null,
         coursesSheet: false,
         focusThread: "",
       };
-    case "SET_PREVIEW":
-      return { ...state, preview: action.preview };
     case "SET_COURSES_SHEET":
       return { ...state, coursesSheet: action.open };
     case "LOGOUT":
@@ -82,7 +77,6 @@ export function navReducer(state: NavState, action: NavAction): NavState {
         ...state,
         screen: "courses",
         course: null,
-        preview: null,
         coursesSheet: false,
         focusThread: "",
       };

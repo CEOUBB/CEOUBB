@@ -26,6 +26,7 @@ const config: CapacitorConfig = {
   },
   android: {
     allowMixedContent: false,
+    backgroundColor: "#fde8c6",
   },
   plugins: {
     PushNotifications: {

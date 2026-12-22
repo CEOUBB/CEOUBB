@@ -35,6 +35,7 @@ export async function portalScenario(
       "public.privacy": "/privacidad",
       "public.terms": "/terminos",
       "public.accessibility": "/accesibilidad",
+      "public.delete-account": "/eliminar-cuenta",
       "public.preview": "/preview/docente",
       "public.not-found": "/qa-missing-page",
     };
@@ -67,8 +68,10 @@ export async function portalScenario(
     expect(session.status()).toBe(200);
     expect((await session.json()).user.id).toBe("firebase:qa-student");
     await page.reload();
-    await expect(page.getByRole("heading", { name: /^Hola,/ })).toBeVisible();
-    await expect(page.getByText("5 publicaciones", { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Próximas entregas", exact: true })
+    ).toBeVisible();
+    await expect(page.getByText("5 publicaciones nuevas", { exact: true })).toBeVisible();
     return true;
   }
   if (id === "auth.logout") {
@@ -155,24 +158,19 @@ export async function portalScenario(
         ).toBeVisible();
         await navigate(page, "Área personal");
       }
-      await expect(page.getByRole("heading", { name: "En tu agenda" })).toBeVisible();
-      await expect(page.locator(".agenda-next h3")).toBeVisible();
       const agenda = page.locator(".dashboard-agenda");
+      await expect(agenda.getByRole("heading", { name: "Próximas entregas" })).toBeVisible();
+      await expect(agenda.getByRole("listitem")).not.toHaveCount(0);
       await expect(agenda.getByText("Informe individual QA", { exact: true })).toHaveCount(1);
-      const firstDate = agenda.locator(".agenda-next summary");
-      await expect(agenda.locator(".agenda-next .agenda-detail")).toBeHidden();
-      await firstDate.click();
-      await expect(agenda.getByText("Entrega", { exact: true })).toBeVisible();
-      await expect(agenda.getByText("40% de la nota", { exact: true })).toBeVisible();
-      await expect(agenda.getByRole("button", { name: "Ir al ramo QA Aula activa" })).toBeVisible();
-      await firstDate.click();
-      const remaining = agenda.locator(".agenda-remaining > summary");
-      if (await remaining.isVisible()) {
-        await remaining.click();
-        await expect(agenda.locator(".agenda-later")).toBeVisible();
-        await remaining.click();
-        await expect(agenda.locator(".agenda-later")).toBeHidden();
-      }
+      const first = agenda.getByRole("listitem").first();
+      await expect(first.locator(".agenda-due")).toHaveText("En 2 días");
+      await expect(first.locator(".agenda-due")).toHaveAttribute("data-urgency", "soon");
+      await first.getByRole("button").click();
+      await expect(
+        page.getByRole("heading", { name: "QA Aula activa", exact: true, level: 1 })
+      ).toBeVisible();
+      await navigate(page, "Área personal");
+      await expect(agenda.getByRole("listitem")).not.toHaveCount(0);
     } else
       await expect(
         page.getByRole("button", { name: "Entrar al aula de QA Aula activa" })
@@ -232,9 +230,10 @@ export async function portalScenario(
   if (id.startsWith("calendar.")) {
     await navigate(page, "Calendario");
     await expect(page.getByRole("heading", { name: "Calendario", exact: true })).toBeVisible();
-    if (id === "calendar.week")
+    if (id === "calendar.week") {
+      await page.getByRole("button", { name: "Semana", exact: true }).click();
       await expect(page.getByRole("region", { name: "Horario semanal" })).toBeVisible();
-    else if (id === "calendar.month") {
+    } else if (id === "calendar.month") {
       await page.getByRole("button", { name: "Mes", exact: true }).click();
       await expect(page.locator(".planner-month")).toBeVisible();
     } else if (id === "calendar.day") {
@@ -246,7 +245,7 @@ export async function portalScenario(
           .locator(".planner-upcoming-open")
           .filter({ hasText: "Informe individual QA" });
         await expect(report).toHaveCount(1);
-        await expect(report).toContainText("Entrega · 40% de la nota");
+        await expect(report).toHaveAttribute("aria-label", /Entrega · 40% de la nota/);
       }
     } else if (id === "calendar.agenda") {
       await page.getByRole("button", { name: "Agenda", exact: true }).click();

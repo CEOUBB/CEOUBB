@@ -1,12 +1,13 @@
 "use client";
 
-import { Archive, CaretLeft, CaretRight, MagnifyingGlass, X } from "@phosphor-icons/react";
+import { CaretLeft, CaretRight, MagnifyingGlass, X } from "@phosphor-icons/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryState, parseAsInteger, parseAsString } from "nuqs";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { toast } from "../../lib/toast";
 import {
   archiveAcademicPeriod,
+  formatDay,
   loadAcademicPeriods,
   loadAdminUsers,
   roleLabel,
@@ -30,7 +31,7 @@ function AdminPeriodsSection({
     <section className="admin-periods" aria-labelledby="admin-periods-title">
       <div>
         <h2 id="admin-periods-title">Períodos académicos</h2>
-        <p>El cierre conserva todos los ramos y los mueve al historial de solo lectura.</p>
+        <p>Al archivar, los ramos pasan a solo lectura.</p>
       </div>
       {!periodsLoading && periods.length === 0 && (
         <p className="empty-row">Todavía no hay períodos académicos registrados.</p>
@@ -44,15 +45,11 @@ function AdminPeriodsSection({
               <span>
                 <strong>{period.nombre}</strong>
                 <small className="num">
-                  {period.fechaInicio} al {period.fechaFin}
+                  {formatDay(period.fechaInicio)} al {formatDay(period.fechaFin)}
                 </small>
               </span>
               <span className={`period-state ${period.estado}`}>{period.estado}</span>
-              {period.estado === "archivado" ? (
-                <span className="period-archived-label">
-                  <Archive aria-hidden="true" size={16} /> Solo lectura
-                </span>
-              ) : (
+              {period.estado !== "archivado" && (
                 <button
                   aria-label={`Archivar el período ${period.nombre}`}
                   className="secondary-button"
@@ -60,8 +57,7 @@ function AdminPeriodsSection({
                   onClick={() => onArchivePeriod(period)}
                   type="button"
                 >
-                  <Archive aria-hidden="true" size={16} />
-                  {archivingPeriod === period.id ? "Archivando…" : "Archivar período"}
+                  {archivingPeriod === period.id ? "Archivando…" : "Archivar"}
                 </button>
               )}
             </article>
@@ -96,7 +92,6 @@ function AdminAccountsTable({
       <div className="admin-head">
         <span>Cuenta</span>
         <span>Rango</span>
-        <span>Acción</span>
       </div>
       {accounts.length === 0 && loading && <AccountRowsSkeleton />}
       {accounts.length === 0 && !loading && (
@@ -143,21 +138,20 @@ function AdminAccountsTable({
                       <b>{account.name}</b>
                       <small>{account.email}</small>
                     </span>
-                    <span className={`role-chip ${account.role}`}>{roleLabel(account.role)}</span>
-                    <span>
-                      {account.role !== "owner" && (
-                        <select
-                          aria-label={`Cambiar rango de ${account.name}`}
-                          value={account.role}
-                          onChange={(event) =>
-                            onChangeRole(account.id, event.target.value as "teacher" | "student")
-                          }
-                        >
-                          <option value="student">Estudiante</option>
-                          <option value="teacher">Profesor UBB</option>
-                        </select>
-                      )}
-                    </span>
+                    {account.role === "owner" ? (
+                      <span className="role-chip">{roleLabel(account.role)}</span>
+                    ) : (
+                      <select
+                        aria-label={`Cambiar rango de ${account.name}`}
+                        value={account.role}
+                        onChange={(event) =>
+                          onChangeRole(account.id, event.target.value as "teacher" | "student")
+                        }
+                      >
+                        <option value="student">Estudiante</option>
+                        <option value="teacher">Profesor UBB</option>
+                      </select>
+                    )}
                   </div>
                 </div>
               );
@@ -368,8 +362,6 @@ export function AdminView() {
               {searchQuery.trim() ? " (filtradas)" : ""}
             </span>
           )}
-          <span>·</span>
-          <span>el rango se asigna por dominio institucional</span>
         </p>
       </div>
 

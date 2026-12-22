@@ -310,7 +310,7 @@ export function formatDateTime(value: string): string {
 export function formatBytes(value: number): string {
   if (!Number.isFinite(value) || value <= 0) return "0 KB";
   if (value < 1024 * 1024) return `${Math.max(1, Math.round(value / 1024))} KB`;
-  return `${(value / 1024 / 1024).toFixed(1)} MB`;
+  return `${(value / 1024 / 1024).toLocaleString("es-CL", { maximumFractionDigits: 1 })} MB`;
 }
 
 export type SessionState = {

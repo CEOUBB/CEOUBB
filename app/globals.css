@@ -666,38 +666,36 @@ a:hover > .animated-underline::after {
 }
 
 /*
-  Sistema «Separadores». Se activa con el campus y las páginas públicas; el
-  acceso no los monta y conserva su sistema visual.
+  Sistema «Lámina». Lleva al campus y a las páginas públicas el papel, la tinta y
+  las letras del acceso, que conserva su propia composición.
 */
 :root:has(.app-shell, .policy-page, .public-page) {
-  --font-core:
-    var(--font-inter, "Inter"), -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
-    Arial, sans-serif;
-  --font-display: var(--font-core);
+  --ubb-royal-blue: oklch(0.47 0.17 257);
+  --ubb-royal-blue-active: oklch(0.39 0.15 258);
+  --ubb-midnight-navy: oklch(0.24 0.075 260);
+  --paper: oklch(0.978 0.011 82);
+  --surface-card: oklch(0.996 0.003 85);
+  --navigation: oklch(0.937 0.051 80);
+  --navigation-text: oklch(0.36 0.06 260);
+  --navigation-muted: oklch(0.42 0.05 260);
+  --navigation-hover: oklch(0.35 0.06 80 / 0.08);
+  --hairline: oklch(0.35 0.06 75 / 0.13);
+  --border-hairline: transparent;
 
-  --ubb-royal-blue: oklch(0.5 0.19 258);
-  --ubb-royal-blue-active: oklch(0.43 0.17 258);
-  --ubb-midnight-navy: oklch(0.27 0.07 260);
-  --paper: oklch(0.971 0.006 252);
-  --navigation: oklch(0.265 0.061 256);
-  --navigation-text: oklch(0.93 0.02 251);
-  --navigation-muted: oklch(0.81 0.035 251);
-  --navigation-hover: oklch(1 0 0 / 0.09);
-  --hairline: oklch(0.2 0.01 265 / 0.09);
+  --ink-900: oklch(0.24 0.075 260);
+  --ink-700: oklch(0.38 0.05 260);
+  --ink-500: oklch(0.46 0.038 261);
+  --ink-400: oklch(0.495 0.033 262);
 
-  --ink-900: oklch(0.245 0.045 257);
-  --ink-700: oklch(0.385 0.037 257);
-  --ink-500: oklch(0.48 0.031 257);
-  --ink-400: oklch(0.517 0.026 257);
+  --color-primary-wash: oklch(0.47 0.17 257 / 0.08);
+  --color-primary-tint: oklch(0.47 0.17 257 / 0.14);
+  --border-control: oklch(0.6 0.035 75);
 
-  --color-primary-wash: oklch(0.5 0.19 258 / 0.08);
-  --color-primary-tint: oklch(0.5 0.19 258 / 0.13);
-  --border-control: oklch(0.64 0.01 265);
-
-  --fill-quiet: oklch(0.2 0.01 265 / 0.05);
-  --fill-quiet-strong: oklch(0.2 0.01 265 / 0.09);
-  --danger: oklch(0.52 0.2 27);
-  --danger-wash: oklch(0.52 0.2 27 / 0.09);
+  --fill-quiet: oklch(0.35 0.06 80 / 0.07);
+  --fill-quiet-strong: oklch(0.35 0.06 80 / 0.125);
+  --danger: oklch(0.52 0.19 32);
+  --danger-wash: oklch(0.52 0.19 32 / 0.09);
+  --signal: oklch(0.67 0.21 40);
   --state-ok: oklch(0.42 0.11 155);
   --state-pending: oklch(0.47 0.11 65);
   --academic-emerald-deep: var(--state-ok);
@@ -705,25 +703,30 @@ a:hover > .animated-underline::after {
   --shield-red-deep: var(--danger);
   --focus-outline: 2px solid var(--color-primary);
 
+  --type-caption: 0.8125rem;
+  --text-xs: var(--type-caption);
+  --type-ui: 0.875rem;
+  --type-text: 0.9375rem;
+  --type-body: 1rem;
+  --type-heading: 1.125rem;
+  --type-section: 1.3125rem;
+  --type-title: 1.875rem;
+  --type-display: 2.25rem;
+
   --radius-xs: 5px;
   --radius-sm: 7px;
-  --radius-md: 8px;
+  --radius-md: 9px;
   --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-xl: 14px;
 
-  --shadow-1:
-    0 0 0 0.5px oklch(0.2 0.01 265 / 0.09), 0 1px 2px oklch(0.2 0.01 265 / 0.06),
-    0 6px 16px -6px oklch(0.2 0.01 265 / 0.12);
-  --shadow-lift:
-    0 0 0 0.5px oklch(0.2 0.01 265 / 0.09), 0 2px 4px oklch(0.2 0.01 265 / 0.05),
-    0 10px 24px -6px oklch(0.2 0.01 265 / 0.12);
-  --shadow-2:
-    0 0 0 0.5px oklch(0.2 0.01 265 / 0.1), 0 6px 14px oklch(0.2 0.01 265 / 0.07),
-    0 24px 56px -12px oklch(0.2 0.01 265 / 0.24);
-  --shadow-control: 0 0 0 0.5px oklch(0.2 0.01 265 / 0.16), 0 1px 1.5px oklch(0.2 0.01 265 / 0.08);
-  --shadow-focus: 0 0 0 4px oklch(0.5 0.19 258 / 0.22);
+  --shadow-1: 0 1px 2px oklch(0.4 0.06 70 / 0.1), 0 8px 20px -10px oklch(0.4 0.06 70 / 0.22);
+  --shadow-lift: 0 1px 3px oklch(0.4 0.06 70 / 0.14), 0 12px 26px -10px oklch(0.4 0.06 70 / 0.3);
+  --shadow-2: 0 4px 12px oklch(0.35 0.06 70 / 0.1), 0 24px 52px -12px oklch(0.35 0.06 70 / 0.32);
+  --shadow-control: 0 0 0 1px oklch(0.4 0.05 75 / 0.17), 0 1px 1.5px oklch(0.4 0.05 75 / 0.08);
+  --shadow-focus: 0 0 0 4px oklch(0.47 0.17 257 / 0.2);
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --transition-fast: 140ms var(--ease-out-quint);
   --transition-base: 150ms var(--ease-out-quint);
   --transition-slow: 150ms var(--ease-out-quint);
@@ -943,7 +946,7 @@ a:hover > .animated-underline::after {
   numerado, las listas y la rejilla término/regla existen para que "¿cuánto duran
   mis datos?" se encuentre de un vistazo y se pueda citar por número.
 */
-.policy-page ul {
+.policy-page :is(ul, ol) {
   display: flex;
   flex-direction: column;
   gap: var(--space-xs);
@@ -952,6 +955,9 @@ a:hover > .animated-underline::after {
   font-size: 16px;
   line-height: 1.5;
   color: var(--text-secondary);
+}
+.policy-page ol {
+  list-style: decimal;
 }
 .policy-page li::marker {
   color: var(--text-faint);
@@ -1089,20 +1095,25 @@ mark {
   }
 }
 
+/* Implements: REQ-MOTION-02 */
+html:has(.app-shell) {
+  scrollbar-gutter: stable;
+  & body[data-scroll-locked] {
+    margin-right: 0 !important;
+    overflow: clip !important;
+  }
+}
+
+/* Implements: REQ-MOTION-01 */
 html[data-input="keyboard"] {
   scroll-behavior: auto;
-  &
-    :is(
-      button,
-      a,
-      summary,
-      .app-sidebar,
-      .mobile-nav-icon,
-      .page-section-caret,
-      .agenda-summary svg,
-      .agenda-remaining svg
-    ) {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+  :is(.sheet-content, .sheet-overlay, [data-entering], [data-entering] *) {
+    animation-duration: 0s !important;
   }
 }
 html[data-reduced-motion="true"] {
@@ -1668,10 +1679,20 @@ html[data-reduced-motion="true"] {
   view-transition-name: mobile-nav;
 }
 
+::view-transition-old(app-header),
+::view-transition-old(mobile-nav) {
+  display: none;
+}
+
+::view-transition-new(app-header),
+::view-transition-new(mobile-nav) {
+  animation: none;
+}
+
 ::view-transition-old(.screen-exit),
 ::view-transition-old(.tab-exit-forward),
 ::view-transition-old(.tab-exit-back) {
-  animation: vt-leave 80ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: vt-leave 80ms var(--ease-out-quint, ease-out) both;
 }
 
 ::view-transition-new(.screen-enter) {
@@ -1759,7 +1780,7 @@ html[data-reduced-motion="true"] {
   color: oklch(0.42 0.2 25);
 }
 
-/* Páginas públicas en el sistema «Separadores»: documento legible sobre el escritorio. */
+/* Páginas públicas en el sistema «Lámina»: documento legible sobre el escritorio. */
 .policy-page {
   max-width: 964px;
   padding-top: 24px;
@@ -1772,22 +1793,18 @@ html[data-reduced-motion="true"] {
         background: var(--navigation-hover);
       }
       strong {
-        color: var(--white);
         font-size: 17px;
         white-space: normal;
       }
     }
-    & :focus-visible {
-      outline-color: var(--white);
-    }
   }
   .policy-back {
-    background: var(--navigation-hover);
-    color: var(--white);
+    background: var(--surface-card);
+    color: var(--text-body);
     box-shadow: none;
     min-height: 44px;
     &:hover {
-      background: var(--color-primary);
+      box-shadow: var(--shadow-control);
     }
   }
   & > article {
@@ -1797,8 +1814,12 @@ html[data-reduced-motion="true"] {
     text-wrap: pretty;
   }
   h1 {
-    font-size: clamp(28px, 3vw, 40px);
-    letter-spacing: -0.035em;
+    font-size: clamp(28px, 3vw, 38px);
+    letter-spacing: -0.02em;
+  }
+  h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
   }
   @media (max-width: 560px) {
     .policy-head {
@@ -2108,40 +2129,17 @@ html[data-reduced-motion="true"] {
   filter: drop-shadow(0 0 0.5px oklch(0.2 0.01 265 / 0.24))
     drop-shadow(0 6px 14px oklch(0.2 0.01 265 / 0.08));
   & h1 {
+    font-family: var(--font-display);
     font-size: 30px;
     font-weight: 700;
     line-height: 1.15;
-    letter-spacing: -0.024em;
+    letter-spacing: -0.02em;
   }
   & p {
     font-size: 16px;
     line-height: 1.6;
     color: var(--text-secondary);
     text-wrap: pretty;
-  }
-}
-.public-status-tab {
-  position: absolute;
-  bottom: 100%;
-  left: 0;
-  display: inline-flex;
-  align-items: center;
-  height: 28px;
-  padding: 0 14px;
-  border-radius: 10px 10px 0 0;
-  background: var(--surface-card);
-  color: var(--text-muted);
-  font-size: 12px;
-  font-weight: 650;
-  letter-spacing: 0.02em;
-  &::after {
-    content: "";
-    position: absolute;
-    left: 100%;
-    bottom: 0;
-    width: 12px;
-    height: 12px;
-    background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--surface-card) 12px);
   }
 }
 .public-status-code {
