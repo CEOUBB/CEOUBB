@@ -4,7 +4,7 @@
 name-template: "v$RESOLVED_VERSION"
 tag-template: "v$RESOLVED_VERSION"
 
-change-template: "- $TITLE (@$AUTHOR) en #$NUMBER"
+change-template: "- $CHANGE_TITLE (@$CHANGE_AUTHOR) en $CHANGE_REFERENCE"
 change-title-escapes: '\<*_&'
 
 version-resolver:
