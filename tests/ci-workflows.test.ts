@@ -49,20 +49,20 @@ test("REQ-CICD-08: All required GitHub Actions workflows exist and are non-empty
 
     // Invariante de versiones oficiales válidas de GitHub Actions
     assert.ok(
-      !content.includes("actions/checkout@v7"),
-      `${workflowPath} debe usar actions/checkout@v4`
+      !content.includes("actions/checkout@v4"),
+      `${workflowPath} debe usar actions/checkout@v7`
     );
     assert.ok(
-      !content.includes("actions/setup-node@v7"),
-      `${workflowPath} debe usar actions/setup-node@v4`
+      !content.includes("actions/setup-node@v4"),
+      `${workflowPath} debe usar actions/setup-node@v7`
     );
     assert.ok(
-      !content.includes("actions/github-script@v9"),
-      `${workflowPath} debe usar actions/github-script@v7`
+      !content.includes("actions/github-script@v7"),
+      `${workflowPath} debe usar actions/github-script@v9`
     );
     assert.ok(
-      !content.includes("pnpm/action-setup@v6"),
-      `${workflowPath} debe usar pnpm/action-setup@v4`
+      !content.includes("pnpm/action-setup@v4"),
+      `${workflowPath} debe usar pnpm/action-setup@v6`
     );
   }
 });
@@ -99,7 +99,7 @@ test("REQ-CICD-07: .github/labeler.yml and .github/workflows/labeler.yml are pro
 
   const labelerWorkflow = await readText(".github/workflows/labeler.yml");
   assert.match(labelerWorkflow, /pull_request_target/);
-  assert.match(labelerWorkflow, /actions\/labeler@v5/);
+  assert.match(labelerWorkflow, /actions\/labeler@v7/);
   assert.match(labelerWorkflow, /pull-requests:\s*write/);
 });
 
@@ -107,7 +107,7 @@ test("REQ-CICD-05, REQ-CICD-06: Semantic PR workflow enforces Conventional Commi
   const semanticPrContent = await readText(".github/workflows/semantic-pr.yml");
 
   assert.match(semanticPrContent, /pull_request_target/);
-  assert.match(semanticPrContent, /amannn\/action-semantic-pull-request@v5/);
+  assert.match(semanticPrContent, /amannn\/action-semantic-pull-request@v6/);
   assert.match(semanticPrContent, /pull-requests:\s*read/);
   assert.match(semanticPrContent, /statuses:\s*write/);
 
@@ -138,10 +138,10 @@ test("REQ-CICD-05, REQ-CICD-06: Semantic PR workflow enforces Conventional Commi
 test("REQ-CICD-01, REQ-CICD-02: Android CI workflow compiles Capacitor target", async () => {
   const androidCiContent = await readText(".github/workflows/android-ci.yml");
 
-  assert.match(androidCiContent, /actions\/setup-java@v4/);
+  assert.match(androidCiContent, /actions\/setup-java@v6/);
   assert.match(androidCiContent, /distribution:\s*['"]temurin['"]/);
   assert.match(androidCiContent, /java-version:\s*['"]21['"]/);
-  assert.match(androidCiContent, /gradle\/actions\/setup-gradle@v4/);
+  assert.match(androidCiContent, /gradle\/actions\/setup-gradle@v6/);
   assert.match(androidCiContent, /cap sync android/);
   assert.match(androidCiContent, /chmod \+x android\/gradlew/);
   assert.match(androidCiContent, /assembleDebug lintDebug/);

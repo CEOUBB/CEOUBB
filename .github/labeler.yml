@@ -1,5 +1,5 @@
 # Implements: REQ-CICD-07
-# Configuration for actions/labeler@v5
+# Configuration for actions/labeler@v7
 
 "📱 mobile / android":
   - changed-files:
