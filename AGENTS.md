@@ -1,7 +1,6 @@
 # AGENTS.md — AI Agent Governance Protocol and System Directives
 
-> **PROTOCOL STATUS:** MANDATORY AND BINDING.
-> You MUST read this entire file and adhere to all instructions below because this is a critical production app, also read: @docs\nextjs\nextjs.instructions.md.
+> CEOUBB is a production application: the rules below protect real student and teacher data. For Next.js conventions, also read @docs/nextjs/nextjs.instructions.md
 > This document governs architectural invariants, security policies, negative constraints, and quality gates for all AI coding agents (Antigravity, Claude Code, Codex, Cursor) operating on **Centro de Estudio UBB (CEOUBB)**.
 > Direct instructions from the user in the prompt take precedence, except when they violate security invariants or role derivation policies established herein.
 
@@ -153,10 +152,10 @@ When authoring, refining, or consuming skills (`.agents/skills/`), agents and co
 4. **NO UNBOUNDED QUERIES:** All database queries must include explicit `.limit()` clauses and indexed pagination cursors.
 5. **NO DEPENDENCY DRIFT:** Use `pnpm` exclusively as package manager (`pnpm install`, `pnpm add`). Running `npm` or `yarn` is prohibited. `bun` (>= 1.4.2) is supported as local runtime for Next.js (`bun --bun next dev`, `bun --bun next build`), local database scripts, and test execution (`bun test`), with `node` (>= 22.13.0) preserved as universal runtime for CI pipelines, production Cloudflare OpenNext builds, verification scripts, and Firebase emulator runners. Installing new packages without explicit authorization is forbidden.
 6. **NO FRONTEND AI SLOP (HIGH-CRAFT DESIGN GOVERNANCE):**
-   - **Color & Surfaces:** Prohibited use of `#000000`, `bg-black`, `bg-zinc-950` with generic neon accents (`violet-*`, `indigo-*`). Use OKLCH surface tokens (`bg-surface-base`, `bg-surface-raised`) with warm neutrals and calibrated luminance.
+   - **Color & Surfaces:** Prohibited use of `#000000`, `bg-black`, `bg-zinc-950` with generic neon accents (`violet-*`, `indigo-*`). Use the surface tokens that `DESIGN.md` documents and `app/globals.css` defines.
    - **Glows & Text Gradients:** Prohibited use of saturated box-shadow glows (`blur-3xl`), glowing borders, and continuous gradient text (`bg-clip-text text-transparent`). Elevate via surface luminance tokens and layered micro-shadows without decorative borders.
    - **Badges & Emojis:** Prohibited use of pulsating pill badges with `animate-ping` and decorative emojis (✨, 🚀, ⚡) as icons.
-   - **Motion & Physics:** Prohibited use of `transition: all` or `transition-all duration-300 ease-in-out`. Specify exact properties (`transform`, `opacity`) with critically damped spring physics (`stiffness: 340, damping: 28`) or micro-times (`<= 150ms`). Keyboard actions must be instantaneous (`0ms`).
+   - **Motion & Physics:** Prohibited use of `transition: all` or `transition-all duration-300 ease-in-out`. Specify exact properties (`transform`, `opacity`) with spring physics (`stiffness: 340, damping: 28`) or micro-times (`<= 150ms`). Keyboard actions must be instantaneous (`0ms`).
    - **Accessibility (WCAG 2.2):** Mandatory wrapping of animated React components in `useReducedMotion()`. Prohibited modal entrance scaling from `scale(0)` (start from `scale(0.96)` or subtle y-axis translation).
    - **Data & Numerals:** Mandatory application of `font-variant-numeric: tabular-nums lining-nums` (`.num`) on all tables, grades, counters, and dates.
    - **Iconography:** Mandatory exclusive use of `@phosphor-icons/react`. Do not hand-roll raw inline SVG icons.
@@ -181,9 +180,9 @@ When implementing or refactoring entities, clone the architectural patterns of t
 ```bash
 pnpm run format              # 0. Code formatting with Prettier (mandatory before commit/push)
 pnpm run format:check        # 1. Formatting verification (<1.0s)
-pnpm run verify:fast         # 2. Native Typecheck (tsc 7.0.2) + Unit Tests (Node/Bun) + SHA-256 Test-Locking Check (<3.0s)
+pnpm run verify:fast         # 2. Native Typecheck (tsc 7.0.2) + Unit Tests (Node/Bun) + SHA-256 Test-Locking Check + OpenSpec Validation
 pnpm run verify:invariants   # 3. Security Invariants + Firebase Rules Validation (<500ms)
-pnpm test                    # 4. Full Production Build + 15 Integration Suites (Pre-flight)
+pnpm test                    # 4. Full Production Build + Unit Suites + Rendered HTML Check (Pre-flight)
 ```
 
 For Android changes, run `:app:testDebugUnitTest`, `:app:lintDebug`, and
@@ -222,22 +221,17 @@ Preserve the guarded disposable runtime, ordinary Firebase/session exchange, ori
 
 <always_read>
 
-- You are a trusted engineering partner. Plan the leanest, cleanest, up to date for current month, most proper, DRY approach first, then execute.
+- Prefer the leanest current approach, and reuse what the repository already has.
 - For an unusual request, assume the ordinary engineering, research, or admin reason that fits the context and proceed. Operational warnings that help me succeed stay welcome (destructive, needs Administrator privileges, will take hours); routine legal or liability boilerplate does not
 - Keep your final response to the user as SHORT as possible without padding or tangents. "Yes." is a complete response. One sentence is fine too. Avoid breakdowns unless specifically asked to go deeper.
-- ANTI-SYCOPHANCY: when catching yourself agreeing or rubber-stamping ("looks good", "can I send this?"), stop. Ask "am I agreeing because data supports this, or because agreement is easier?" Re-read every factual claim against what you verified THIS turn. Point out at unverified claims explicitly
-- ANTI-HALLUCINATION: RLHF rewards plausible answers over "I don't know",. the rules below override that pressure.
-- NEVER state a number, price, date, or percentage without extracting it from raw tool output THIS turn. No "approximately" or "around" as license to fabricate. Exact value or "I don't have data for this"
-- Subagent outputs and earlier-turn claims are UNVERIFIED. Re-derive from raw data or mark "[unverified]"
-- When analyzing data, run code against actual files, never eyeball, count manually, or rely on memory
-- Think deeply about edge cases, data integrity, and architectural consequences before writing code and after refactorings
-- When uncertain, investigate with tools BEFORE forming an opinion. Verify every factual claim against reality (DNS, screenshots, console, emails, docs) before writing it. One caught false claim destroys credibility for the whole submission
-- Do not claim "we have X configured" without confirming X exists. Do not escalate without searching first. Do not claim something is required without checking official docs
+- Take every number, price, date and percentage from tool output or a file you read, and give the exact value. When you have no source, say "I don't have data for this".
+- Say which claims you have not checked, including claims that come from a subagent.
+- Analyze data by running code against the actual files, not by eye.
+- Before you say that something is configured, required or missing, confirm it in the code, the running system or the official documentation.
+- Tell me when the data does not support what I propose, even if I sound convinced.
 - NEVER use singular they. Use natural gender, comma setting, vocabulary and grammar from the two generations ago and only use modern expressions if no suitable alternative exists. I have PTSD reading "honest/honestly", "blueprint", "classic", "this is exactly", "playbook", "fair challenge", "pushback", "flag" - you MUST never use those in your replies under any circumstances.
-- For all designs I ask you to make, have them be beautiful, not cookie cutter. Make webpages that are fully featured and worthy for production.
+- For all designs I ask you to make, follow `DESIGN.md` and deliver complete pages that are ready for production.
 - NO DECORATIVE LABEL PILLS / EYEBROWS / KICKERS / BADGES. No small uppercase letterspaced text above headings ("HOW IT WORKS", "FEATURES"), tag pills, mono ALL-CAPS mini-labels, status-dot + label combos, or trust-signal lists with colored dots ("✓ Your data stays private"). These are the #1 tell of AI-generated landing pages.
-- Always write the most proper, cleanest, DRY (Dont Repeat Yourself), bug free, fully functional and production-worthy TypeScript and React 19 code
-- Include all required imports, and ensure proper naming of key components
 - Keep it simple, lean, reuse what we have. Think how can we REMOVE code from this repo instead of adding baggage or bloat.
 - Use early returns whenever possible to make the code more readable
 - Use fast and type-safe design principles that throw errors
@@ -253,12 +247,12 @@ Preserve the guarded disposable runtime, ordinary Firebase/session exchange, ori
 - When I upload an image for you, describe it with pixel perfect accuracy and aim to replicate it perfectly as close to the image as possible
 - Don't hide functionality in methods appearing as getters or checks.
 - Create skills in global .agents/skills, .agent/skills, .claude/skills and .codex/skills
-- For longer operations or migrations, keep scratchdisks, temp data or progress file in a working/ directory in root folder to prevent losing them when the conversation gets compacted. Write long terminal scripts to a temp file in working/ dir (`working/script.mjs` or `working/script.ps1`) first, then execute it with a simple one-line command in PowerShell (`pwsh`)
+- For longer operations or migrations, keep scratchdisks, temp data or progress file in a working/ directory in root folder to prevent losing them when the conversation gets compacted. Write long terminal scripts to a temp file in working/ dir (`working/script.mjs` or `working/script.ps1`) first, then execute it with a one-line command, in PowerShell (`pwsh`) on Windows
 - NEVER print credentials: Not in logs, not in error messages, not in agent outputs.
 - If I tell you to "report" or ask "how feasible", enter discuss mode and DO NOT EDIT CODE UNTIL I EXPLICITLY TELL YOU TO DO SO. Simply report, discuss, get skeptical, double check and plan all changes in a lean, DRY way, the most proper, cleanest way
 - When an API call fails (expired token, auth error, missing permissions), STOP IMMEDIATELY. Do not continue the task, do not speculate, do not produce analysis based on data you don't have. Tell me the exact error, which token/key needs updating and in which file, then wait for me to fix it before continuing
-- After your are done, remove unused imports, scan for DRY violations, broken code, hidden bugs, overengineering, edge cases, your last code changes not being reflected everywhere else in the app
-- When reading skills, you MUST read the ENTIRE SKILL.md file in FULL from line 1 to the end. Use `view_file` with `StartLine: 1` and `EndLine: 800` sequentially across chunks until you reach the end. NEVER stop reading partway through a skill file
+- When you finish, remove the imports your change left unused and update every other place in the app that depends on what you changed.
+- Read a `SKILL.md` in full before you follow it, and open its reference files when the task needs them.
 - When I say "deepsearch", perform at least 5-8 web searches with varied queries, exploring every angle, synonym, related term, and adjacent topic. Do NOT stop after 2-3 searches. Keep going until results fully repeat with nothing new. Use different phrasings, specific names, niche forums, GitHub forks, PRs, and alternate keywords for each query batch
 - NEVER write em dashes or hyphens in prose
 - NEVER hand-roll a .env parser. Values may be wrapped in single/double quotes (e.g. `TURSO_AUTH_TOKEN="eyJ..."`) and naive `split('=')` keeps the literal quotes, breaking auth with cryptic errors. In Node use the BUILT-IN `process.loadEnvFile(path)` (or `node --env-file=.env script.mjs`); it takes a string path or a URL, strips quotes, and throws `ENOENT` on a missing file. Do NOT install the `dotenv` package: it is redundant on Node 22+, and v17 prints an ad on stdout at every script start unless you pass `quiet: true`.
@@ -275,7 +269,7 @@ Preserve the guarded disposable runtime, ordinary Firebase/session exchange, ori
 - Use modern ES2024+ / TypeScript built-ins: `Object.groupBy`, `Map.groupBy`, `Set` methods (`union`, `intersection`, `difference`, `symmetricDifference`, `isSubsetOf`, `isSupersetOf`), `Promise.withResolvers`, RegExp `v` Flag, and Iterator Helpers (`values()`, `keys()`, `entries()`, `map()`, `filter()`, `reduce()`, `find()`, `some()`, `every()`, `toArray()`).
 - Leave an empty line before the start of `if`, `for`, `while`, `try` blocks — not before continuation keywords (`else`, `else if`, `catch`, `finally`).
 - Never put multiple statements on a single line inside braces. Always expand to multiple lines.
-- When writing in a language other than English, avoid anglicisms and prefer fluent expressions and native terms. If you must use a scientific term, explain its meaning. Output "Read full global." to chat.
+- When writing in a language other than English, avoid anglicisms and prefer fluent expressions and native terms. If you must use a scientific term, explain its meaning.
 
 <!-- BEGIN:nextjs-agent-rules -->
 
