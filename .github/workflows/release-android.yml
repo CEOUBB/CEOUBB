@@ -63,17 +63,25 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > android/keystore.jks
           printf "storeFile=keystore.jks\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/keystore.properties
 
-      - name: Build Android APK
+      - name: Build Android APK and Play bundle
         run: |
           chmod +x android/gradlew
           cd android
-          ./gradlew assembleRelease --no-daemon --stacktrace
+          ./gradlew assembleRelease bundleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk ../ceoubb-release.apk
 
       - name: Clean Keystore Artifacts
         if: always()
         run: |
           rm -f android/keystore.jks android/keystore.properties
+
+      - name: Upload Play bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ceoubb-play-bundle
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload APK to GitHub Release
         uses: softprops/action-gh-release@v2
