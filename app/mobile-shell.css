@@ -48,6 +48,26 @@
        dejaría el rótulo activo ilegible sobre el feed que pasa por debajo. */
     background: var(--navigation);
     padding-inline: 6px;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 5px auto calc(5px + var(--safe-bottom)) 6px;
+      z-index: -1;
+      width: calc((100% - 12px) / var(--tabs));
+      border-radius: var(--radius-lg);
+      background: var(--paper);
+      opacity: 0;
+      translate: calc(100% * var(--tab)) 0;
+      transition:
+        opacity var(--transition-fast),
+        translate 0s 140ms;
+    }
+    &:has([data-active="true"])::before {
+      opacity: 1;
+      transition:
+        opacity var(--transition-fast),
+        translate 220ms var(--ease-out-quint);
+    }
   }
 
   .mobile-nav-item {
@@ -70,10 +90,9 @@
 
   .mobile-nav-item[data-active="true"] {
     margin-block: 5px;
-    background: var(--paper);
     color: var(--text-body);
   }
-  .mobile-nav-item:active {
+  .mobile-nav-item:not([data-active="true"]):active {
     background: var(--navigation-hover);
   }
 
@@ -121,7 +140,6 @@
     margin: 0;
     border: 0;
     border-radius: 0;
-    animation: palette-sheet-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .palette-field {
@@ -177,7 +195,6 @@
     max-height: 94dvh;
     border-radius: 18px 18px 0 0;
     border-bottom: 0;
-    animation: sheet-rise 240ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .planner-dialog form {
@@ -223,19 +240,6 @@
   }
 }
 
-@keyframes palette-sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-
-@keyframes sheet-rise {
-  from {
-    transform: translateY(14px);
-  }
-}
-
 /* ── Tacto: lo que separa una web estrecha de una app ─────── */
 
 /*
@@ -274,11 +278,6 @@
     background: var(--canvas-soft);
   }
 
-  .next-eval-action:active,
-  .planner-dialog-save:active {
-    transform: scale(0.985);
-  }
-
   /* El cromo no se selecciona con una pulsación larga: en una app nativa
      no existe el cursor de texto sobre una pestaña. */
   .mobile-nav,
@@ -303,7 +302,7 @@
     padding: var(--space-lg) var(--space-md) var(--space-xl);
     gap: var(--space-md);
   }
-  .classroom-layout {
+  .classroom-layout:not(.classroom-layout-studio) {
     padding: var(--space-lg) var(--space-md) var(--space-xl);
   }
   .page-head.lead {
@@ -364,7 +363,7 @@
     letter-spacing: 0;
   }
   .next-eval-month {
-    font-size: 11.5px;
+    font-size: var(--type-caption);
   }
 
   /* El asunto de la evaluación es lo que se viene a leer: a ancho completo y
@@ -513,8 +512,7 @@
 }
 .sheet-row small {
   display: block;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--text-faint);
 }
 

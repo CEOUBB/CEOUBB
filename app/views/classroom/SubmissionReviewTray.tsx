@@ -225,10 +225,10 @@ export function SubmissionReviewTray({
           <h1 id="review-tray-title">Bandeja de corrección</h1>
           <p>
             <span>{course.name}</span>
-            <small className="num">
+            <span className="num">
               {formatChileanInteger(progress.graded)} de {formatChileanInteger(progress.total)}{" "}
-              calificadas · {formatChileanInteger(progress.delivered)} entregas recibidas
-            </small>
+              calificadas
+            </span>
           </p>
         </div>
         {gradebook.length > 0 && (
@@ -334,7 +334,7 @@ export function SubmissionReviewTray({
                         {SUBMISSION_STATE_LABELS[row.state]}
                       </span>
                       <span className="review-queue-grade num">
-                        {row.grade === null ? "—" : formatGrade(row.grade)}
+                        {row.grade === null ? "–" : formatGrade(row.grade)}
                       </span>
                     </button>
                   </li>
@@ -342,29 +342,31 @@ export function SubmissionReviewTray({
               </ul>
             )}
 
-            <nav aria-label="Paginación de la cola" className="review-queue-pages">
-              <button
-                aria-label="Página anterior de la cola"
-                className="pagination-btn"
-                disabled={page.page <= 1}
-                onClick={() => select(filtered[(page.page - 2) * QUEUE_PAGE_SIZE])}
-                type="button"
-              >
-                <CaretLeft aria-hidden="true" size={15} />
-              </button>
-              <span className="num">
-                {page.startIndex}–{page.endIndex} de {page.totalItems}
-              </span>
-              <button
-                aria-label="Página siguiente de la cola"
-                className="pagination-btn"
-                disabled={page.page >= page.totalPages}
-                onClick={() => select(filtered[page.page * QUEUE_PAGE_SIZE])}
-                type="button"
-              >
-                <CaretRight aria-hidden="true" size={15} />
-              </button>
-            </nav>
+            {page.totalPages > 1 && (
+              <nav aria-label="Paginación de la cola" className="review-queue-pages">
+                <button
+                  aria-label="Página anterior de la cola"
+                  className="pagination-btn"
+                  disabled={page.page <= 1}
+                  onClick={() => select(filtered[(page.page - 2) * QUEUE_PAGE_SIZE])}
+                  type="button"
+                >
+                  <CaretLeft aria-hidden="true" size={15} />
+                </button>
+                <span className="num">
+                  {page.startIndex}–{page.endIndex} de {page.totalItems}
+                </span>
+                <button
+                  aria-label="Página siguiente de la cola"
+                  className="pagination-btn"
+                  disabled={page.page >= page.totalPages}
+                  onClick={() => select(filtered[page.page * QUEUE_PAGE_SIZE])}
+                  type="button"
+                >
+                  <CaretRight aria-hidden="true" size={15} />
+                </button>
+              </nav>
+            )}
           </aside>
 
           <div className="review-stage">
@@ -438,24 +440,15 @@ function DocumentPane({ row }: { row: ReviewRow | undefined }) {
         <FileText aria-hidden="true" size={18} />
         <span>
           <b>{row.fileName}</b>
-          <small className="num">
+          <small className="num" title={row.sha256 ? `SHA-256: ${row.sha256}` : undefined}>
             {formatBytes(row.size)} · {formatDateTime(row.submittedAt)}
           </small>
           {/* Implements: REQ-TEAM-03, REQ-TEAM-04 */}
-          {(row.teamSize > 1 || row.sha256) && (
+          {row.teamSize > 1 && (
             <small className="review-doc-trace">
-              {row.teamSize > 1 && (
-                <span>
-                  <UsersThree aria-hidden="true" size={13} weight="fill" />
-                  Equipo de <span className="num">{row.teamSize}</span>
-                  {row.submittedByName ? ` · subió ${row.submittedByName}` : ""}
-                </span>
-              )}
-              {row.sha256 && (
-                <code className="num" title={`SHA-256: ${row.sha256}`}>
-                  {row.sha256.slice(0, 12)}
-                </code>
-              )}
+              <UsersThree aria-hidden="true" size={13} weight="fill" />
+              Equipo de <span className="num">{row.teamSize}</span>
+              {row.submittedByName ? `, subió ${row.submittedByName}` : ""}
             </small>
           )}
         </span>
@@ -631,7 +624,7 @@ function GradingPanel({
         </button>
       </nav>
       <p className="review-shortcut-hint">
-        Con el foco fuera de los campos, <kbd>J</kbd> avanza y <kbd>K</kbd> retrocede.
+        <kbd>J</kbd> siguiente, <kbd>K</kbd> anterior
       </p>
 
       {readOnly && (
@@ -644,7 +637,7 @@ function GradingPanel({
         <label className="review-grade-field" htmlFor="review-grade">
           <span>
             Nota de {item.name}
-            <small>Escala 1,0 a 7,0</small>
+            <small className="num">1,0 a 7,0</small>
           </span>
           <input
             aria-describedby={gradeError ? "review-grade-error" : undefined}
@@ -671,8 +664,8 @@ function GradingPanel({
 
         <label className="review-feedback-field" htmlFor="review-feedback">
           <span>
-            Retroalimentación privada
-            <small>Sólo la ve este estudiante</small>
+            Retroalimentación
+            <small>Solo la ve este estudiante</small>
           </span>
           <textarea
             disabled={readOnly}
@@ -690,7 +683,7 @@ function GradingPanel({
           {state === "saved" && (
             <>
               <CheckCircle aria-hidden="true" size={15} weight="fill" />
-              Guardado en el libro auditado
+              Guardado
             </>
           )}
           {state === "error" && error}

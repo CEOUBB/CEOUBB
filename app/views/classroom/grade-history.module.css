@@ -16,7 +16,6 @@
   top: 0;
   background: var(--surface-card);
   z-index: 1;
-  border-bottom: 1px solid var(--border-hairline);
 }
 .dialog .header button {
   min-width: 44px;
@@ -34,9 +33,7 @@
   color: var(--text-body);
 }
 .context small,
-.notice,
-.order,
-.actor span {
+.notice {
   color: var(--text-muted);
   font-size: 13px;
 }
@@ -45,7 +42,6 @@
   align-items: center;
   gap: 8px;
   padding-block: 12px;
-  border-bottom: 1px solid var(--border-hairline);
 }
 .notice svg {
   flex-shrink: 0;
@@ -66,70 +62,45 @@
 .state p {
   margin: 0;
 }
-.order {
-  margin-bottom: 20px;
+.changes {
+  overflow-x: auto;
 }
-.timeline {
-  list-style: none;
-  padding: 0 0 0 14px;
-  margin: 0;
-}
-.timeline li {
-  position: relative;
-  padding: 0 0 28px 22px;
-  border-left: 1px solid var(--border-hairline);
-}
-.timeline li::before {
-  content: "";
-  position: absolute;
-  width: 9px;
-  height: 9px;
-  border: 2px solid var(--text-muted);
-  background: var(--surface-card);
-  border-radius: 50%;
-  left: -5px;
-  top: 5px;
-}
-.timeline li:last-child {
-  padding-bottom: 0;
-}
-.eventHeading {
-  display: grid;
-  gap: 4px;
-}
-.eventHeading strong {
+.changes table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
   font-size: 14px;
+  text-align: start;
+}
+.changes :is(th, td) {
+  padding: 12px 12px 12px 0;
+  text-align: start;
+  vertical-align: top;
+}
+.changes :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4)) {
+  text-align: end;
+}
+.changes :is(th, td):last-child {
+  padding-inline: 12px 0;
+}
+.changes thead th {
+  color: var(--text-muted);
+  font-size: var(--type-caption);
   font-weight: 600;
+  white-space: nowrap;
 }
-.eventHeading time {
-  font-size: 12px;
-  color: var(--text-muted);
-  overflow-wrap: anywhere;
+.changes :is(strong, time, small, span) {
+  display: block;
 }
-.values {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  padding: 14px 0;
-}
-.values dt {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-.values dd {
-  font-size: 23px;
+.changes strong {
   color: var(--text-body);
   font-weight: 600;
 }
-.values svg {
+.changes :is(time, small) {
+  margin-top: 2px;
   color: var(--text-muted);
-  flex-shrink: 0;
-}
-.actor {
-  display: grid;
-  font-size: 13px;
+  font-size: var(--type-caption);
   overflow-wrap: anywhere;
-  line-height: 1.5;
 }
 .footer {
   display: flex;
@@ -137,7 +108,6 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  border-top: 1px solid var(--border-hairline);
   background: var(--canvas-soft);
   font-size: 13px;
 }
@@ -173,7 +143,7 @@
   min-height: 44px;
   padding: 10px;
   background: var(--surface-card);
-  border: 1px solid var(--border-hairline);
+  border: 1px solid var(--border-control);
   border-radius: var(--radius-md);
   color: var(--text-body);
   font-size: 16px;
@@ -188,7 +158,6 @@
   justify-content: space-between;
   gap: 16px;
   padding: 14px 0;
-  border-bottom: 1px solid var(--border-hairline);
 }
 .students span {
   min-width: 0;
@@ -220,8 +189,5 @@
     align-items: flex-start;
     flex-direction: column;
     gap: 8px;
-  }
-  .values {
-    gap: 18px;
   }
 }
