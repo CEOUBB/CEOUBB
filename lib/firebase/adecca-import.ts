@@ -100,10 +100,14 @@ function warningSummary(warnings: AdeccaImportOmission[]) {
   };
 }
 
+const FILE_UPLOAD_CONCURRENCY = 4;
+
 async function uploadImportedFile(
   sectionId: string,
   prepared: PreparedAdeccaCourseImport,
   index: number,
+  userUid: string,
+  cloud: Awaited<ReturnType<typeof cloudStorage>>,
   onBytes: (current: number, total: number) => void,
   signal?: AbortSignal
 ): Promise<AdeccaImportPost> {
@@ -113,12 +117,8 @@ async function uploadImportedFile(
   ensureNotAborted(signal);
   await verifyAdeccaFileBytes(source, bytes);
   ensureNotAborted(signal);
-  const user = await currentUser();
-  ensureNotAborted(signal);
   const name = safeFileName(source.fileName);
-  const storagePath = `courses/${sectionId}/${user.uid}/adecca_${prepared.preview.source.sourceKey.slice(0, 12)}_${source.contentHash.slice(0, 12)}_${name}`;
-  const cloud = await cloudStorage();
-  ensureNotAborted(signal);
+  const storagePath = `courses/${sectionId}/${userUid}/adecca_${prepared.preview.source.sourceKey.slice(0, 12)}_${source.contentHash.slice(0, 12)}_${name}`;
   const reference = cloud.sdk.ref(cloud.storage, storagePath);
   let exists = false;
   try {
@@ -234,48 +234,69 @@ export async function executeAdeccaImport(
     fileSize: 0,
     contentHash: "",
   }));
-  for (let index = 0; index < preview.files.length; index += 1) {
-    const file = preview.files[index];
-    onProgress({
-      phase: "files",
-      current: completedSteps,
-      total: totalSteps,
-      message: `Subiendo ${file.fileName}`,
-    });
-    try {
-      posts.push(
-        await uploadImportedFile(
-          sectionId,
-          prepared,
-          index,
-          (current, total) =>
-            onProgress({
-              phase: "files",
-              current: completedSteps + (total ? current / total : 0),
-              total: totalSteps,
-              message: `Subiendo ${file.fileName}`,
-            }),
-          signal
-        )
-      );
-    } catch (error) {
-      ensureNotAborted(signal);
-      warnings.push({
-        category: "file-upload",
-        title: file.fileName,
-        reason: error instanceof Error ? error.message : "No fue posible subir el archivo.",
-      });
+  if (preview.files.length > 0) {
+    const [user, cloud] = await Promise.all([currentUser(), cloudStorage()]);
+    ensureNotAborted(signal);
+    const uploadedPosts: (AdeccaImportPost | null)[] = new Array(preview.files.length).fill(null);
+    let nextIndex = 0;
+
+    const worker = async () => {
+      while (nextIndex < preview.files.length) {
+        const index = nextIndex;
+        nextIndex += 1;
+        const file = preview.files[index];
+        onProgress({
+          phase: "files",
+          current: completedSteps,
+          total: totalSteps,
+          message: `Subiendo ${file.fileName}`,
+        });
+
+        try {
+          uploadedPosts[index] = await uploadImportedFile(
+            sectionId,
+            prepared,
+            index,
+            user.uid,
+            cloud,
+            (current, total) =>
+              onProgress({
+                phase: "files",
+                current: completedSteps + (total ? current / total : 0),
+                total: totalSteps,
+                message: `Subiendo ${file.fileName}`,
+              }),
+            signal
+          );
+        } catch (error) {
+          ensureNotAborted(signal);
+          warnings.push({
+            category: "file-upload",
+            title: file.fileName,
+            reason: error instanceof Error ? error.message : "No fue posible subir el archivo.",
+          });
+        }
+
+        completedSteps += 1;
+        onProgress({
+          phase: "files",
+          current: completedSteps,
+          total: totalSteps,
+          message: `${file.fileName} procesado`,
+        });
+      }
+    };
+
+    const poolSize = Math.min(FILE_UPLOAD_CONCURRENCY, preview.files.length);
+    await Promise.all(Array.from({ length: poolSize }, () => worker()));
+
+    for (const post of uploadedPosts) {
+      if (post) posts.push(post);
     }
-    completedSteps += 1;
-    onProgress({
-      phase: "files",
-      current: completedSteps,
-      total: totalSteps,
-      message: `${file.fileName} procesado`,
-    });
   }
 
   const postBatches = chunkAdeccaImportRecords(posts, 100);
+
   for (let index = 0; index < postBatches.length; index += 1) {
     const batch = postBatches[index].map((post) => ({ ...post, notifyStudents: false }));
     onProgress({
@@ -284,6 +305,7 @@ export async function executeAdeccaImport(
       total: totalSteps,
       message: "Publicando contenido histórico",
     });
+    // react-doctor-disable-next-line async-await-in-loop
     const result = await callImportApi(
       sectionId,
       {
@@ -296,9 +318,11 @@ export async function executeAdeccaImport(
       signal
     );
     counters = serverCounters(result);
+
     if (counters.status !== "running") {
       throw new Error("La ejecución ADECCA fue cerrada antes de publicar todo el contenido.");
     }
+
     completedSteps += 1;
     onProgress({
       phase: "content",
@@ -310,6 +334,7 @@ export async function executeAdeccaImport(
 
   if (includeParticipants) {
     const participantBatches = chunkAdeccaImportRecords(preview.participants, 100);
+
     for (let index = 0; index < participantBatches.length; index += 1) {
       onProgress({
         phase: "participants",
@@ -317,6 +342,7 @@ export async function executeAdeccaImport(
         total: totalSteps,
         message: "Vinculando estudiantes institucionales",
       });
+      // react-doctor-disable-next-line async-await-in-loop
       const result = await callImportApi(
         sectionId,
         {

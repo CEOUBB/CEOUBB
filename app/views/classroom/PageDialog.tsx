@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import { X } from "@phosphor-icons/react";
-import { MobileSheet } from "../../mobile-shell";
+import { afterExit } from "../../../lib/view-transition";
+import { MobileSheet } from "../../mobile-sheet";
 import { useCompactViewport } from "../calendar/calendar-constants";
 
 // Implements: REQ-PAGE-03, REQ-CAP-05
@@ -48,16 +49,13 @@ export function PageDialog({
     <dialog
       aria-labelledby={titleId}
       className={wide ? "planner-dialog page-dialog is-wide" : "planner-dialog page-dialog"}
-      onCancel={(event) => {
-        event.preventDefault();
-        onClose();
-      }}
+      onClose={(event) => afterExit(event.currentTarget, onClose)}
       ref={dialogRef}
     >
       <div className="page-dialog-inner">
         <header>
           <h2 id={titleId}>{title}</h2>
-          <button aria-label="Cerrar" onClick={onClose} type="button">
+          <button aria-label="Cerrar" onClick={() => dialogRef.current?.close()} type="button">
             <X aria-hidden="true" size={16} weight="bold" />
           </button>
         </header>

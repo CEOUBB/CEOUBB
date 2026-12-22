@@ -36,8 +36,8 @@ export type SubmissionMode = (typeof SUBMISSION_MODES)[number];
 
 export const SUBMISSION_MODE_LABELS: Record<SubmissionMode, string> = {
   individual: "Individual",
-  team_free: "En equipo, integrantes elegidos por el curso",
-  team_fixed: "En equipo, integrantes definidos por el docente",
+  team_free: "Equipo de libre elección",
+  team_fixed: "Equipo asignado por el docente",
 };
 
 /*

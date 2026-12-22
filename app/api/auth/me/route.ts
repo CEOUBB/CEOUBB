@@ -1,8 +1,11 @@
-import { eq } from "drizzle-orm";
+import { and, asc, eq, gt } from "drizzle-orm";
 import { getDb } from "../../../../db/index.ts";
 import {
+  adeccaImports,
   assistantAssignments,
   gradeAuditLogs,
+  matriculas,
+  matriculasPendientes,
   moodleImports,
   secciones,
   sessions,
@@ -10,14 +13,21 @@ import {
   users,
 } from "../../../../db/schema.ts";
 import { interopResources, interopTools } from "../../../../db/interop-schema.ts";
-import { destroySession, getSessionUser } from "../../../../lib/auth.ts";
+import { expiredSessionCookie, getSessionUser } from "../../../../lib/auth.ts";
 import {
   deleteFirebaseAccountData,
   revokeFirebaseAccess,
 } from "../../../../lib/services/firebase-revocation.ts";
 import {
+  AVATAR_CONTENT_TYPES,
+  avatarStoragePath,
+  deleteAvatarObject,
+  firebaseUid,
+} from "../../../../lib/services/user-profile.ts";
+import {
   MAX_PAGE_SIZE,
   listUserSections,
+  withCourseTones,
   listUserSectionMemberships,
 } from "../../../../lib/services/academic-catalog.ts";
 
@@ -58,11 +68,31 @@ export async function GET(request: Request) {
       user,
       sectionIds,
       memberships,
-      sections: [...current.items, ...archived.items],
+      sections: await withCourseTones([...current.items, ...archived.items]),
       archivedNextCursor: archived.nextCursor,
     },
     { headers: { "Cache-Control": "private, no-store" } }
   );
+}
+
+async function enrolledSectionIds(userId: string): Promise<string[]> {
+  const db = getDb();
+  const sectionIds: string[] = [];
+  let page: { id: string }[];
+
+  do {
+    page = await db
+      .select({ id: matriculas.seccionId })
+      .from(matriculas)
+      .where(
+        and(eq(matriculas.usuarioId, userId), gt(matriculas.seccionId, sectionIds.at(-1) ?? ""))
+      )
+      .orderBy(asc(matriculas.seccionId))
+      .limit(MAX_PAGE_SIZE);
+    sectionIds.push(...page.map(({ id }) => id));
+  } while (page.length === MAX_PAGE_SIZE);
+
+  return sectionIds;
 }
 
 // Implements: REQ-DATA-01, REQ-API-02, REQ-SEC-13, REQ-SEC-14
@@ -97,8 +127,26 @@ export async function DELETE(request: Request) {
   }
 
   try {
+    const sectionIds = await enrolledSectionIds(user.id);
     await revokeFirebaseAccess(user.id, true);
-    await deleteFirebaseAccountData(user.id);
+    await deleteFirebaseAccountData(user.id, sectionIds);
+    if (user.photoUrl && !user.id.startsWith("dev:")) {
+      try {
+        const uid = firebaseUid(user.id);
+        const results = await Promise.allSettled(
+          AVATAR_CONTENT_TYPES.map((contentType) =>
+            deleteAvatarObject(avatarStoragePath(uid, contentType))
+          )
+        );
+        for (const result of results) {
+          if (result.status === "rejected") {
+            console.warn("[DELETE /api/auth/me] Best-effort avatar cleanup failed:", result.reason);
+          }
+        }
+      } catch (avatarError) {
+        console.warn("[DELETE /api/auth/me] Best-effort avatar cleanup failed:", avatarError);
+      }
+    }
     await db.batch([
       db
         .update(solicitudesSoporte)
@@ -109,6 +157,11 @@ export async function DELETE(request: Request) {
         .set({ createdBy: null })
         .where(eq(assistantAssignments.createdBy, user.id)),
       db.update(moodleImports).set({ actorId: null }).where(eq(moodleImports.actorId, user.id)),
+      db.update(adeccaImports).set({ actorId: null }).where(eq(adeccaImports.actorId, user.id)),
+      db
+        .update(matriculasPendientes)
+        .set({ importedBy: null })
+        .where(eq(matriculasPendientes.importedBy, user.id)),
       db.update(interopTools).set({ createdBy: null }).where(eq(interopTools.createdBy, user.id)),
       db
         .update(interopResources)
@@ -119,10 +172,7 @@ export async function DELETE(request: Request) {
       db.delete(users).where(eq(users.id, user.id)),
     ]);
 
-    return Response.json(
-      { deleted: true },
-      { headers: { "Set-Cookie": await destroySession(request) } }
-    );
+    return Response.json({ deleted: true }, { headers: { "Set-Cookie": expiredSessionCookie() } });
   } catch (error) {
     console.error("[DELETE /api/auth/me] Error deleting user:", error);
     return Response.json({ error: "No fue posible eliminar la cuenta." }, { status: 500 });

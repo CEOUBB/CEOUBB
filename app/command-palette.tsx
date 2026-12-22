@@ -5,7 +5,7 @@ import { Command } from "cmdk";
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
 import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTouchCapable } from "@/lib/hooks/use-touch-capable";
-import { ClientPortal } from "./Portal";
+import { ClientPortal } from "./client-portal";
 
 export type PaletteItem = {
   id: string;
@@ -139,12 +139,9 @@ export function CommandPalette({
     if (!open) return;
     const root = document.documentElement;
     const previousRootOverflow = root.style.overflow;
-    const previousBodyOverflow = document.body.style.overflow;
     root.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
     return () => {
       root.style.overflow = previousRootOverflow;
-      document.body.style.overflow = previousBodyOverflow;
     };
   }, [open]);
 
@@ -169,15 +166,15 @@ export function CommandPalette({
         type="button"
         aria-label="Cerrar búsqueda"
         onClick={() => setOpen(false)}
-        className="pointer-events-auto fixed inset-0 z-[100] bg-[oklch(0.2_0.02_265/0.32)] md:[backdrop-filter:blur(12px)_saturate(140%)] md:[-webkit-backdrop-filter:blur(12px)_saturate(140%)]"
+        className="pointer-events-auto fixed inset-0 z-[100] bg-[oklch(0.2_0.02_265/0.32)]"
       />
       <div className="pointer-events-none fixed inset-x-4 bottom-4 top-[12vh] z-[100] flex items-start justify-center">
         <div
           role="none"
-          className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-2xl border border-(--border-hairline) bg-white shadow-2xl text-(--text-body)"
+          className="pointer-events-auto w-full max-w-xl overflow-hidden rounded-2xl bg-white shadow-2xl text-(--text-body)"
         >
           <Command label="Buscar en Centro de Estudio UBB" className="flex flex-col w-full">
-            <div className="flex items-center gap-3 border-b border-(--border-hairline) px-4">
+            <div className="flex items-center gap-3 bg-(--canvas-soft) px-4">
               <MagnifyingGlass
                 size={18}
                 aria-hidden="true"
@@ -188,17 +185,17 @@ export function CommandPalette({
                 value={query}
                 onValueChange={setQuery}
                 placeholder={placeholder}
-                className={`h-13 flex-1 border-0 bg-transparent text-sm text-(--text-body) placeholder:text-(--text-faint) caret-(--color-primary) !outline-none !ring-0 focus:border-0 focus:!outline-none focus:!ring-0 focus-visible:!outline-none focus-visible:!ring-0 shadow-none ${
+                className={`h-13 min-w-0 flex-1 border-0 bg-transparent text-sm text-(--text-body) placeholder:text-(--text-faint) caret-(--color-primary) !outline-none !ring-0 focus:border-0 focus:!outline-none focus:!ring-0 focus-visible:!outline-none focus-visible:!ring-0 shadow-none ${
                   canTouch ? "text-base" : "text-sm"
                 }`}
                 style={{ outline: "none", boxShadow: "none" }}
               />
-              <kbd className="hidden rounded border border-(--border-hairline) bg-(--canvas-soft) px-1.5 py-0.5 font-mono text-[10px] text-(--text-faint) sm:inline-block">
+              <kbd className="hidden rounded bg-(--canvas-soft) px-1.5 py-0.5 font-mono text-[10px] text-(--text-faint) sm:inline-block">
                 ESC
               </kbd>
               <button
                 aria-label="Cerrar la búsqueda"
-                className="grid size-8 place-items-center rounded-lg text-(--text-faint) hover:bg-(--canvas-soft) sm:hidden"
+                className="grid size-11 place-items-center rounded-lg text-(--text-faint) hover:bg-(--canvas-soft) sm:hidden"
                 onClick={() => setOpen(false)}
                 type="button"
               >
@@ -232,7 +229,7 @@ export function CommandPalette({
                       style={
                         it.tone ? ({ "--course-tone": it.tone } as React.CSSProperties) : undefined
                       }
-                      className="relative isolate flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors outline-none cursor-pointer data-[selected='true']:bg-(--color-primary-wash) data-[selected='true']:text-(--color-primary) data-[selected='true']:font-semibold text-(--text-secondary) hover:text-(--text-body)"
+                      className="relative isolate flex min-h-11 w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left text-sm transition-colors outline-none cursor-pointer data-[selected='true']:bg-(--color-primary-wash) data-[selected='true']:text-(--color-primary) data-[selected='true']:font-semibold text-(--text-secondary) hover:text-(--text-body)"
                     >
                       {it.icon ? (
                         <span
@@ -247,9 +244,9 @@ export function CommandPalette({
                       <span className="relative z-10 flex-1 truncate">{it.label}</span>
                       {it.badge ? <span className="relative z-10 shrink-0">{it.badge}</span> : null}
                       {it.hint ? (
-                        <kbd className="relative z-10 rounded border border-(--border-hairline) bg-(--canvas-soft) px-1.5 py-0.5 font-mono text-[11px] text-(--text-faint) font-normal">
+                        <span className="relative z-10 shrink-0 text-[13px] text-(--text-muted)">
                           {it.hint}
-                        </kbd>
+                        </span>
                       ) : null}
                     </Command.Item>
                   ))}

@@ -63,7 +63,14 @@ const shell = [
   "app/usePortalCore.tsx",
   "app/command-palette.tsx",
 ];
-const courses = ["app/views/CoursesDashboard.tsx", "app/views/CourseCard.tsx", "lib/courses.ts"];
+const courses = [
+  "app/views/CoursesDashboard.tsx",
+  "app/views/CourseCard.tsx",
+  "lib/courses.ts",
+  "lib/portal-utils.ts",
+  "lib/hooks/use-clock.ts",
+  "lib/planner.ts",
+];
 const classroom = [
   "firebase/functions/activity-projection.js",
   "firebase/firestore.rules",
@@ -71,7 +78,6 @@ const classroom = [
   "app/views/classroom/ClassroomView.tsx",
   "app/views/classroom/CoursePage.tsx",
   "app/views/classroom/AnnouncementsPanel.tsx",
-  "app/views/classroom/CourseNavigation.tsx",
   "app/views/classroom/CourseRail.tsx",
 ];
 const coursePage = [
@@ -119,6 +125,7 @@ const communications = [
   "lib/communications.ts",
 ];
 const calendar = [
+  "lib/planner.ts",
   "app/views/calendar/CalendarView.tsx",
   "app/views/calendar/CalendarMonth.tsx",
   "app/views/calendar/BlockDialog.tsx",
@@ -160,6 +167,7 @@ const admin = [
 ];
 const settings = [
   "app/views/SettingsView.tsx",
+  "app/views/settings-parts.tsx",
   "lib/user-preferences.ts",
   "lib/services/user-profile.ts",
   "app/api/profile/preferences/route.ts",
@@ -268,7 +276,11 @@ export const QA_SCENARIOS: readonly QaScenario[] = [
   scenario(
     "resources.index",
     "resources",
-    ["app/views/resources/ResourcesView.tsx", "app/views/resources/resources-data.ts"],
+    [
+      "app/views/resources/ResourcesView.tsx",
+      "app/views/resources/resources-data.ts",
+      "app/views/resources/resource-parts.tsx",
+    ],
     "student",
     "populated"
   ),
@@ -458,7 +470,13 @@ export const QA_SCENARIOS: readonly QaScenario[] = [
     "form",
     "persisted",
   ]),
-  scenario("public.faq", "public", ["app/faq/page.tsx"], "public", "default"),
+  scenario(
+    "public.faq",
+    "public",
+    ["app/faq/page.tsx", "app/faq/FaqBrowser.tsx"],
+    "public",
+    "default"
+  ),
   scenario(
     "public.contact",
     "public",
@@ -473,6 +491,14 @@ export const QA_SCENARIOS: readonly QaScenario[] = [
     "public.accessibility",
     "public",
     ["app/accesibilidad/page.tsx"],
+    "public",
+    "default",
+    true
+  ),
+  scenario(
+    "public.delete-account",
+    "public",
+    ["app/eliminar-cuenta/page.tsx"],
     "public",
     "default",
     true
@@ -512,6 +538,9 @@ export const QA_EXCLUSIVE_WRITES = [
   "submissions.uploading",
   "submissions.upload-retry",
   "public.contact-deferred",
+  "page.preview",
+  "page.trash",
+  "page.edit",
 ];
 
 export function mutatesFixtures(id: string) {

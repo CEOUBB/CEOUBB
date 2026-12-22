@@ -47,8 +47,6 @@ async function loadingSkeleton(page: Page, id: string, capture: Capture) {
         .click();
     else if (id === "classroom.loading") {
       await page.getByRole("button", { name: `Entrar al aula de ${label}` }).click();
-      const enter = page.getByRole("button", { name: "Entrar al aula", exact: true });
-      if (await enter.isVisible()) await enter.click();
     } else await page.getByRole("option").filter({ hasText: label }).first().click();
     await expect(page.getByRole("status", { name: announcement, exact: true })).toBeVisible();
     await expect(page.getByRole("status", { name: announcement, exact: true })).toHaveAttribute(
@@ -277,6 +275,30 @@ export async function stateScenario(
     return true;
   }
 
+  if (id.startsWith("settings.delete-account-")) {
+    await settings(page);
+    if (id === "settings.delete-account-error")
+      await page.route("**/api/auth/me", (route) =>
+        route.request().method() === "DELETE"
+          ? route.fulfill({
+              status: 503,
+              contentType: "application/json",
+              body: JSON.stringify({ error: "QA controlled account deletion failure" }),
+            })
+          : route.fallback()
+      );
+    await page.getByRole("button", { name: "Eliminar mi cuenta", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "¿Eliminar tu cuenta?", exact: true });
+    const submit = dialog.getByRole("button", { name: "Eliminar mi cuenta", exact: true });
+    await expect(submit).toBeDisabled();
+    if (id === "settings.delete-account-error") {
+      await dialog.getByLabel("Escribe ELIMINAR para confirmar").fill("ELIMINAR");
+      await submit.click();
+      await expect(dialog.getByRole("alert")).toContainText("QA controlled");
+    }
+    return true;
+  }
+
   if (id.startsWith("settings.sessions-") || id === "settings.session-revoke-error") {
     if (id === "settings.session-revoke-error") {
       // Create a second ordinary session; GET still reads the real local database.
@@ -304,7 +326,7 @@ export async function stateScenario(
       } else {
         if (id === "settings.session-revoke-error")
           await page
-            .getByRole("button", { name: /^Cerrar sesión iniciada el/ })
+            .getByRole("button", { name: /^Cerrar todas las sesiones, incluida la iniciada el/ })
             .first()
             .click();
         await expect(page.locator("#settings-sessions-error")).toContainText("QA controlled");
@@ -522,7 +544,7 @@ export async function stateScenario(
   }
 
   if (id === "public.global-error") {
-    // Fail the exact browser capability read synchronously by the real root's
+    // Fail the browser capability read synchronously by the lazily mounted
     // CommandPalette/useTouchCapable render; the actual Next boundary must render.
     await page.addInitScript(() => {
       const original = window.matchMedia.bind(window);
@@ -532,6 +554,7 @@ export async function stateScenario(
       };
     });
     await page.reload();
+    await page.getByRole("button", { name: "Buscar ramos y vistas" }).click();
     await expect(
       page.getByRole("heading", { name: "No pudimos abrir Centro de Estudio UBB" })
     ).toBeVisible();

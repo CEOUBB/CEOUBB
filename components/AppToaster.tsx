@@ -8,21 +8,25 @@ export function AppToaster() {
   return (
     <SonnerToaster
       position="bottom-center"
-      richColors
       closeButton
       duration={3500}
       icons={{
         success: (
-          <CheckCircle size={18} weight="fill" className="text-emerald-600" aria-hidden="true" />
+          <CheckCircle size={18} weight="fill" className="text-(--state-ok)" aria-hidden="true" />
         ),
         info: (
           <Info size={18} weight="fill" className="text-(--color-primary)" aria-hidden="true" />
         ),
         warning: (
-          <WarningCircle size={18} weight="fill" className="text-amber-600" aria-hidden="true" />
+          <WarningCircle
+            size={18}
+            weight="fill"
+            className="text-(--state-pending)"
+            aria-hidden="true"
+          />
         ),
         error: (
-          <WarningCircle size={18} weight="fill" className="text-rose-600" aria-hidden="true" />
+          <WarningCircle size={18} weight="fill" className="text-(--danger)" aria-hidden="true" />
         ),
         loading: (
           <CircleNotch
@@ -38,9 +42,10 @@ export function AppToaster() {
         style: {
           fontFamily: "var(--font-core)",
           borderRadius: "var(--radius-lg)",
-          borderColor: "var(--border-hairline)",
           boxShadow: "var(--shadow-2)",
-          "--error-text": "var(--shield-red-deep)",
+          "--normal-bg": "var(--surface-card)",
+          "--normal-border": "transparent",
+          "--normal-text": "var(--ink-900)",
         } as React.CSSProperties,
       }}
     />

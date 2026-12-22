@@ -75,6 +75,15 @@ test("google-services.json survives the regeneration untouched", async () => {
     `google-services.json must declare package_name ${APP_ID}`
   );
   assert.equal(services.project_info.project_id, "centro-de-estudio-ubb");
+
+  const hashes = services.client.flatMap(
+    (client: { oauth_client: { android_info?: { certificate_hash: string } }[] }) =>
+      client.oauth_client.flatMap((entry) => entry.android_info?.certificate_hash ?? [])
+  );
+  assert.ok(
+    hashes.includes("2a7f538065b48686f34f0a4b9ad8af6d8d1a2b5f"),
+    "the GitHub release key must stay registered, or native Google sign-in fails with [16]"
+  );
 });
 
 // REQ-CAP-13
@@ -121,11 +130,13 @@ test("the verified App Links survive in the manifest and on the web", async () =
   );
   assert.ok(android, `assetlinks.json must list ${APP_ID}`);
   assert.ok(android.relation.includes("delegate_permission/common.handle_all_urls"));
-  assert.equal(android.target.sha256_cert_fingerprints.length, 1);
-  assert.match(
-    android.target.sha256_cert_fingerprints[0],
-    /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/,
-    "the release fingerprint must be a SHA-256 in Play's format"
+  assert.deepEqual(
+    android.target.sha256_cert_fingerprints,
+    [
+      "45:53:B5:B8:35:A5:63:C9:0D:D1:4B:1B:2D:50:ED:E9:85:50:8C:A5:61:D9:99:CA:B0:BE:B7:AE:D3:38:A7:80",
+      "9B:CB:7F:5E:F0:80:97:AB:28:6A:92:4E:F2:25:FA:D3:21:0D:10:8C:BE:48:2B:81:D5:B5:93:64:10:40:04:95",
+    ],
+    "only the original key and the GitHub release key may open verified links"
   );
 });
 

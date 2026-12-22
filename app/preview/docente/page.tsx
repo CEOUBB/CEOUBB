@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { resolveQaRuntime } from "../../../lib/qa-runtime";
 import { TeacherWorkspacePreview } from "./TeacherWorkspacePreview";
 import { isTeacherPreviewEnabled } from "./teacher-preview-environment";
 import "../../campus-base.css";
@@ -16,6 +17,6 @@ export const metadata: Metadata = {
 
 // Implements: REQ-DOC-01, REQ-DOC-02, REQ-DOC-14
 export default function TeacherPreviewPage() {
-  if (!isTeacherPreviewEnabled()) notFound();
+  if (!isTeacherPreviewEnabled() && !resolveQaRuntime()) notFound();
   return <TeacherWorkspacePreview />;
 }

@@ -3,11 +3,7 @@
 import { ChangeEvent, useId, useRef, useState } from "react";
 import { DownloadSimple, FileArrowUp, X } from "@phosphor-icons/react";
 import type { Course } from "../../../lib/courses";
-import {
-  executeMoodleImport,
-  type MoodleImportProgress,
-} from "../../../lib/firebase/moodle-import";
-import { prepareCourseImport } from "../../../lib/moodle/parser";
+import type { MoodleImportProgress } from "../../../lib/firebase/moodle-import";
 import type { MoodleImportReport, PreparedCourseImport } from "../../../lib/moodle/types";
 
 function downloadReport(report: MoodleImportReport) {
@@ -43,6 +39,7 @@ export function MoodleImportDialog({ course }: { course: Course }) {
     if (!file) return;
     setAnalyzing(true);
     try {
+      const { prepareCourseImport } = await import("../../../lib/moodle/parser");
       setPrepared(await prepareCourseImport(file));
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "No fue posible leer el respaldo.");
@@ -56,6 +53,7 @@ export function MoodleImportDialog({ course }: { course: Course }) {
     setError("");
     setReport(null);
     try {
+      const { executeMoodleImport } = await import("../../../lib/firebase/moodle-import");
       setReport(await executeMoodleImport(course.id, prepared, includeParticipants, setProgress));
     } catch (reason) {
       setProgress(null);

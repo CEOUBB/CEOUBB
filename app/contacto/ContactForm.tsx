@@ -2,17 +2,20 @@
 
 // Implements: REQ-HELP-03, REQ-HELP-04, REQ-HELP-05, REQ-SUP-03, REQ-QMD-01, REQ-QMD-07, REQ-TURN-01, REQ-TURN-02, REQ-TURN-03
 import { CheckCircle, Info, PaperPlaneTilt, WarningCircle } from "@phosphor-icons/react";
+import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import { Turnstile } from "@marsidev/react-turnstile";
 import { roleForEmail } from "../../lib/access-policy.ts";
 import {
   CATEGORIAS_SOPORTE,
   CATEGORIA_ETIQUETAS,
   type CategoriaSoporte,
   type ErroresPorCampo,
-  erroresPorCampo,
-  solicitudSoporteSchema,
-} from "../../lib/support-request.ts";
+  validateSolicitudSoporte,
+} from "../../lib/support-request-client.ts";
+
+const Turnstile = dynamic(() => import("@marsidev/react-turnstile").then((mod) => mod.Turnstile), {
+  ssr: false,
+});
 
 const CORREO_INSTITUCIONAL = "contacto@ceoubb.com";
 
@@ -137,7 +140,7 @@ function EmailField({
         id="soporte-email"
         onBlur={onBlur}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="nombre@alumnos.ubiobio.cl o correo personal"
+        placeholder="nombre@correo.cl"
         type="email"
         value={value}
       />
@@ -154,7 +157,7 @@ function EmailField({
         </p>
       ) : (
         <p className="policy-field-hint" id="ayuda-email">
-          Usa tu correo institucional si puedes. Si no tienes acceso a él, cualquier otro sirve.
+          Usa tu correo institucional si tienes acceso.
         </p>
       )}
     </div>
@@ -220,7 +223,7 @@ function AsuntoField({
         id="soporte-asunto"
         maxLength={160}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="¿De qué se trata tu consulta o problema?"
+        placeholder="Motivo de tu consulta"
         type="text"
         value={value}
       />
@@ -257,7 +260,7 @@ function MensajeField({
         id="soporte-mensaje"
         maxLength={4000}
         onChange={(e) => onChange(e.target.value)}
-        placeholder="Describe con detalle lo que intentabas hacer, lo que esperabas y lo que ocurrió…"
+        placeholder="Escribe tu consulta aquí…"
         value={value}
       />
       {error ? (
@@ -321,9 +324,10 @@ export default function ContactForm() {
     if (enviandoAhora.current) return;
     enviandoAhora.current = true;
 
-    const analisis = solicitudSoporteSchema.safeParse(valores);
+    const analisis = validateSolicitudSoporte(valores);
+
     if (!analisis.success) {
-      const fallos = erroresPorCampo(analisis.error);
+      const fallos = analisis.errores;
       setErrores(fallos);
       setEstado("error");
       setMensajeEstado("");
@@ -349,6 +353,7 @@ export default function ContactForm() {
       });
 
       if (respuesta.status === 201 || respuesta.status === 202) {
+        await respuesta.json();
         setCategoriaEnviada(analisis.data.categoria);
         setEstado(respuesta.status === 201 ? "entregado" : "diferido");
         return;

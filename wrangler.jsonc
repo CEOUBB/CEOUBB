@@ -22,7 +22,7 @@
     },
   ],
   "observability": {
-    "enabled": false,
+    "enabled": true,
     "head_sampling_rate": 1,
     "logs": {
       "enabled": true,
@@ -31,14 +31,16 @@
       "invocation_logs": true,
     },
     "traces": {
-      "enabled": false,
+      "enabled": true,
       "persist": true,
-      "head_sampling_rate": 1,
+      "head_sampling_rate": 0.1,
     },
   },
   "vars": {
     "NEXT_PUBLIC_CEOUBB_ENVIRONMENT": "production",
+    "CEOUBB_ENVIRONMENT": "production",
     "FIREBASE_PROJECT_ID": "centro-de-estudio-ubb",
+    "FIREBASE_STORAGE_BUCKET": "centro-de-estudio-ubb.firebasestorage.app",
     "NEXT_PUBLIC_FIREBASE_PROJECT_ID": "centro-de-estudio-ubb",
     "NEXT_PUBLIC_FIREBASE_API_KEY": "AIzaSyDpFz07hwK_6gV7CPxmyq_P3DfkjKaAFKU",
     "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN": "centro-de-estudio-ubb.firebaseapp.com",
@@ -58,8 +60,9 @@
   "env": {
     "staging": {
       "name": "ceoubb-staging",
-      "workers_dev": true,
-      "preview_urls": true,
+      // Hardening: Desactivar workers.dev y preview_urls en staging para igualar la postura WAF de producción
+      "workers_dev": false,
+      "preview_urls": false,
       "routes": [
         {
           "pattern": "staging.ceoubb.com",
@@ -71,7 +74,12 @@
         "CEOUBB_ENVIRONMENT": "staging",
         "INTEROP_PLATFORM_ORIGIN": "https://staging.ceoubb.com",
         "FIREBASE_PROJECT_ID": "centro-de-estudio-ubb-staging",
+        "FIREBASE_STORAGE_BUCKET": "centro-de-estudio-ubb-staging.firebasestorage.app",
         "NEXT_PUBLIC_FIREBASE_PROJECT_ID": "centro-de-estudio-ubb-staging",
+        // Staging/preview Firebase Web client credentials (NEXT_PUBLIC_FIREBASE_API_KEY,
+        // NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID, NEXT_PUBLIC_FIREBASE_APP_ID) must be
+        // overridden with dedicated centro-de-estudio-ubb-staging values via Cloudflare
+        // Worker vars/secrets and GitHub Preview environment secrets.
         "NEXT_PUBLIC_FIREBASE_API_KEY": "AIzaSyDpFz07hwK_6gV7CPxmyq_P3DfkjKaAFKU",
         "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN": "centro-de-estudio-ubb-staging.firebaseapp.com",
         "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET": "centro-de-estudio-ubb-staging.firebasestorage.app",
@@ -91,7 +99,11 @@
         "CEOUBB_ENVIRONMENT": "preview",
         "INTEROP_PLATFORM_ORIGIN": "https://staging.ceoubb.com",
         "FIREBASE_PROJECT_ID": "centro-de-estudio-ubb-staging",
+        "FIREBASE_STORAGE_BUCKET": "centro-de-estudio-ubb-staging.firebasestorage.app",
         "NEXT_PUBLIC_FIREBASE_PROJECT_ID": "centro-de-estudio-ubb-staging",
+        // Override NEXT_PUBLIC_FIREBASE_API_KEY, NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
+        // and NEXT_PUBLIC_FIREBASE_APP_ID with dedicated centro-de-estudio-ubb-staging
+        // credentials in Cloudflare ceoubb-preview vars/secrets and GitHub Preview secrets.
         "NEXT_PUBLIC_FIREBASE_API_KEY": "AIzaSyDpFz07hwK_6gV7CPxmyq_P3DfkjKaAFKU",
         "NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN": "centro-de-estudio-ubb-staging.firebaseapp.com",
         "NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET": "centro-de-estudio-ubb-staging.firebasestorage.app",

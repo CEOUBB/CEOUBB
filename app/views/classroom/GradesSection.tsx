@@ -4,6 +4,7 @@ import React, { useCallback, useDeferredValue, useEffect, useMemo, useRef, useSt
 import dynamic from "next/dynamic";
 import { GradesSkeleton } from "../ViewSkeletons";
 import {
+  CaretRight,
   ChatCenteredText,
   Check,
   ClockCounterClockwise,
@@ -12,7 +13,9 @@ import {
   MagnifyingGlass,
   X,
 } from "@phosphor-icons/react";
+import { Fold } from "../../../components/Fold";
 import { Course } from "../../../lib/courses";
+import { formatChileanInteger } from "../../../lib/format-numbers";
 import {
   ClassroomState,
   ClassroomStudent,
@@ -39,17 +42,25 @@ import {
 import { hapticTap, useIsMobileApp } from "../../../lib/mobile-bridge";
 import { firebaseUidOf } from "../../../lib/section-roles";
 import { formatBytes, formatDay, type User } from "../../../lib/portal-utils";
-import { MobileSheet } from "../../mobile-shell";
+import { MobileSheet } from "../../mobile-sheet";
 import { PaginationActions } from "./PaginationActions";
 import { filterRoster, paginateList, type Note } from "./classroom-utils";
 import { EmptyState } from "./EmptyState";
-import { GradebookSettingsEditor } from "./GradebookSettingsEditor";
-import { FinalGradeRecordsPanel } from "./FinalGradeRecordsPanel";
 import { TeamSubmissionPicker } from "./TeamSubmissionPicker";
 import { SubmissionSlot, useOwnSubmissions, useSubmissionUpload } from "./SubmissionSlot";
 import type { GradeHistorySelection } from "./GradeHistoryDialog";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { toast } from "../../../lib/toast";
+import { afterExit } from "../../../lib/view-transition";
+
+const GradebookSettingsEditor = dynamic(
+  () => import("./GradebookSettingsEditor").then((module) => module.GradebookSettingsEditor),
+  { ssr: false }
+);
+const FinalGradeRecordsPanel = dynamic(
+  () => import("./FinalGradeRecordsPanel").then((module) => module.FinalGradeRecordsPanel),
+  { ssr: false }
+);
 
 const GradeHistoryDialog = dynamic(
   () => import("./GradeHistoryDialog").then((module) => module.GradeHistoryDialog),
@@ -60,6 +71,7 @@ const GradeHistoryLookup = dynamic(
   { ssr: false }
 );
 
+const FILTERABLE_ROSTER = 10;
 const EMPTY_SCORES: GradeScores = {};
 const EMPTY_FEEDBACK: GradeFeedback = {};
 
@@ -216,14 +228,19 @@ function StudentGrades({
     setTyped(update(draft));
 
   const scores: GradeScores = {};
+  let simulating = false;
   for (const item of gradebook) {
     const rawSim = draft[item.id];
     const simulated = parseChileanGradeInput(rawSim);
     if (isValidGrade(officialScores[item.id])) scores[item.id] = officialScores[item.id];
-    else if (simulated !== null && isValidGrade(simulated)) scores[item.id] = simulated;
+    else if (simulated !== null && isValidGrade(simulated)) {
+      scores[item.id] = simulated;
+      simulating = true;
+    }
   }
 
   const summary = summarize(gradebook, scores);
+  const official = simulating ? summarize(gradebook, officialScores) : summary;
   const passing = requiredGrade(gradebook, scores, PASSING_GRADE);
   const exemptionTarget = exemption ?? DEFAULT_EXEMPTION_GRADE;
   const exempt = requiredGrade(gradebook, scores, exemptionTarget);
@@ -253,11 +270,11 @@ function StudentGrades({
   const simulationField = (item: GradeItem) => (
     <input
       aria-label={`Nota simulada de ${item.name}`}
-      disabled={readOnly || isValidGrade(officialScores[item.id])}
+      disabled={readOnly}
       inputMode="decimal"
       onBlur={persist}
       onChange={(event) => setDraft((current) => ({ ...current, [item.id]: event.target.value }))}
-      placeholder="Ej: 5,5"
+      placeholder="Ej. 5,5"
       title="Escribe una nota para simular tu promedio"
       type="text"
       value={draft[item.id] ?? ""}
@@ -287,19 +304,25 @@ function StudentGrades({
               {/* Implements: REQ-DELIB-02 */}
               <span>
                 {item.name}
-                <small>
-                  <span className="num">{item.weight}%</span> ·{" "}
-                  <span className="num">
-                    {isValidGrade(scores[item.id]) ? formatGrade(scores[item.id]) : "sin nota"}
-                  </span>
+                <small className="num">
+                  {item.weight}%{item.date && " · " + formatDay(item.date)}
                   {submissions.has(item.id) ? " · entregado" : ""}
                   {officialFeedback[item.id] ? " · con retroalimentación" : ""}
                 </small>
               </span>
+              <span className="grade-mobile-score num">
+                {isValidGrade(scores[item.id]) ? formatGrade(scores[item.id]) : "Sin nota"}
+                {!isValidGrade(officialScores[item.id]) && isValidGrade(scores[item.id]) && (
+                  <small>Simulada</small>
+                )}
+              </span>
+              <CaretRight aria-hidden="true" size={16} />
             </button>
           ))}
         </div>
         <StudentGradesSummary
+          official={official}
+          simulating={simulating}
           exemptionTarget={exemptionTarget}
           exempt={exempt}
           passing={passing}
@@ -323,17 +346,14 @@ function StudentGrades({
                 <dd className="num">
                   {isValidGrade(officialScores[detail.id])
                     ? formatGrade(officialScores[detail.id])
-                    : "sin nota"}
+                    : "Sin nota"}
                 </dd>
               </div>
             </dl>
             <GradeFeedbackNote feedback={officialFeedback[detail.id]} />
-            <label className="sheet-field">
-              {isValidGrade(officialScores[detail.id])
-                ? "Simulación (bloqueada: ya hay nota oficial)"
-                : "Simulación"}
-              {simulationField(detail)}
-            </label>
+            {!isValidGrade(officialScores[detail.id]) && (
+              <label className="sheet-field">Simulación{simulationField(detail)}</label>
+            )}
             {/* Implements: REQ-EVAL-01 */}
             <div className="sheet-field">
               Entrega
@@ -376,7 +396,7 @@ function StudentGrades({
       <div className="grades-table">
         <div className="grades-head">
           <span>Evaluación</span>
-          <span>Pondera</span>
+          <span>Peso</span>
           <span>Nota oficial</span>
           <span>Simulación</span>
           <span>Entrega</span>
@@ -388,12 +408,21 @@ function StudentGrades({
               {item.date && <small>{formatDay(item.date)}</small>}
             </span>
             <span className="grades-weight num">{item.weight}%</span>
-            <span className="grades-official num">
+            <span
+              className="grades-official num"
+              data-graded={isValidGrade(officialScores[item.id])}
+            >
               {isValidGrade(officialScores[item.id])
                 ? formatGrade(officialScores[item.id])
-                : "sin nota"}
+                : "Sin nota"}
             </span>
-            <span>{simulationField(item)}</span>
+            <span>
+              {isValidGrade(officialScores[item.id]) ? (
+                <span className="sr-only">No aplica</span>
+              ) : (
+                simulationField(item)
+              )}
+            </span>
             {/* Implements: REQ-EVAL-01 */}
             <span className="grades-submission">
               <SubmissionSlot
@@ -413,6 +442,8 @@ function StudentGrades({
         ))}
       </div>
       <StudentGradesSummary
+        official={official}
+        simulating={simulating}
         exemptionTarget={exemptionTarget}
         exempt={exempt}
         passing={passing}
@@ -448,6 +479,8 @@ function StudentGrades({
   de entrega no está a la vista.
 */
 function StudentGradesSummary({
+  official,
+  simulating,
   summary,
   passing,
   exempt,
@@ -455,6 +488,8 @@ function StudentGradesSummary({
   status,
   withSubmissionNote = false,
 }: {
+  official: ReturnType<typeof summarize>;
+  simulating: boolean;
   summary: ReturnType<typeof summarize>;
   passing: ReturnType<typeof requiredGrade>;
   exempt: ReturnType<typeof requiredGrade>;
@@ -465,28 +500,42 @@ function StudentGradesSummary({
   return (
     <aside className="grades-summary">
       <div className="grades-average">
-        <strong className="num">
-          {summary.average === null ? "sin nota" : formatGrade(summary.average)}
-        </strong>
         <div>
-          <h3>{summary.complete ? "Nota final" : "Promedio de lo evaluado"}</h3>
-          <p>
-            <span className="num">{summary.gradedWeight}%</span> de{" "}
-            <span className="num">{summary.totalWeight}%</span> ya tiene nota
-          </p>
+          <h3>{official.complete ? "Nota final" : "Promedio de lo evaluado"}</h3>
+          <p className="num">{official.gradedWeight}% del ramo evaluado</p>
         </div>
+        <strong className="num">
+          {official.average === null ? "Sin nota" : formatGrade(official.average)}
+        </strong>
       </div>
-      <dl className="grades-targets">
+      {official.totalWeight > 0 && (
+        <progress
+          aria-label="Ponderación con nota oficial"
+          max={official.totalWeight}
+          value={official.gradedWeight}
+        />
+      )}
+      {simulating && (
+        <div className="grades-simulation" role="status">
+          <div>
+            <h3>Promedio simulado</h3>
+            <p>Solo tú lo ves.</p>
+          </div>
+          <strong className="num">
+            {summary.average === null ? "Sin nota" : formatGrade(summary.average)}
+          </strong>
+        </div>
+      )}
+      <dl className="grades-targets num">
         <TargetLine label={`Para aprobar con ${formatGrade(PASSING_GRADE)}`} target={passing} />
         <TargetLine label={`Para eximirte con ${formatGrade(exemptionTarget)}`} target={exempt} />
       </dl>
-      <p className="grades-note">
-        La simulación es tuya y privada. Las notas oficiales las carga el docente y no se pueden
-        editar aquí.
-        {withSubmissionNote
-          ? ` Cada entrega admite hasta ${formatBytes(MAX_SUBMISSION_BYTES)} y sólo la ve el equipo docente del ramo.`
-          : ""}
-      </p>
+      {withSubmissionNote && (
+        <p className="grades-note">
+          Cada entrega admite hasta {formatBytes(MAX_SUBMISSION_BYTES)} y solo la ve el equipo
+          docente.
+        </p>
+      )}
       {status.text && (
         <p className={`tool-status ${status.tone}`} role="status">
           {status.text}
@@ -511,7 +560,7 @@ function TargetLine({
         ? "Objetivo alcanzado con los valores de esta simulación."
         : target.state === "impossible"
           ? `Ya no es alcanzable: necesitarías ${formatGrade(target.grade)}.`
-          : `Necesitas ${formatGrade(target.grade)} en promedio en lo que queda.`;
+          : `Necesitas ${formatGrade(target.grade)} en lo que queda.`;
   return (
     <div className={`grades-target ${target.state}`}>
       <dt>{label}</dt>
@@ -624,7 +673,15 @@ function TeacherGradesMatrix({
   });
 
   return (
-    <div className="grades-matrix" id="teacher-grades-matrix">
+    <div
+      className="grades-matrix"
+      id="teacher-grades-matrix"
+      ref={parentRef}
+      role="region"
+      aria-label="Libro de notas"
+      // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- La matriz desplazable necesita foco para usar las flechas del teclado.
+      tabIndex={0}
+    >
       <div className="grades-matrix-head">
         <span>Estudiante</span>
         {gradebook.map((item) => (
@@ -646,51 +703,42 @@ function TeacherGradesMatrix({
       )}
       {paginatedItems.length > 0 && (
         <div
-          ref={parentRef}
           style={{
-            maxHeight: "680px",
-            overflowY: "auto",
+            height: `${rowVirtualizer.getTotalSize()}px`,
+            width: "100%",
             position: "relative",
           }}
         >
-          <div
-            style={{
-              height: `${rowVirtualizer.getTotalSize()}px`,
-              width: "100%",
-              position: "relative",
-            }}
-          >
-            {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-              const student = paginatedItems[virtualRow.index];
-              if (!student) return null;
-              return (
-                <div
+          {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+            const student = paginatedItems[virtualRow.index];
+            if (!student) return null;
+            return (
+              <div
+                key={student.userId}
+                data-index={virtualRow.index}
+                ref={rowVirtualizer.measureElement}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  transform: `translateY(${virtualRow.start}px)`,
+                }}
+              >
+                <TeacherStudentRow
+                  gradebook={gradebook}
+                  feedback={classFeedback[student.userId] ?? EMPTY_FEEDBACK}
                   key={student.userId}
-                  data-index={virtualRow.index}
-                  ref={rowVirtualizer.measureElement}
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    width: "100%",
-                    transform: `translateY(${virtualRow.start}px)`,
-                  }}
-                >
-                  <TeacherStudentRow
-                    gradebook={gradebook}
-                    feedback={classFeedback[student.userId] ?? EMPTY_FEEDBACK}
-                    key={student.userId}
-                    onEditFeedback={onEditFeedback}
-                    onViewHistory={onViewHistory}
-                    onSetScore={onSetScore}
-                    scores={classScores[student.userId] ?? EMPTY_SCORES}
-                    student={student}
-                    readOnly={readOnly}
-                  />
-                </div>
-              );
-            })}
-          </div>
+                  onEditFeedback={onEditFeedback}
+                  onViewHistory={onViewHistory}
+                  onSetScore={onSetScore}
+                  scores={classScores[student.userId] ?? EMPTY_SCORES}
+                  student={student}
+                  readOnly={readOnly}
+                />
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
@@ -828,29 +876,17 @@ function TeacherGrades({
 
   return (
     <section className="grades-teacher">
-      <div className="section-title compact-title">
-        <h2>Ponderación del ramo</h2>
-      </div>
-      <GradebookSettingsEditor
-        disabled={readOnly || classroom.gradebookStatus !== "ready"}
-        courseId={course.id}
-        exemption={exemption}
-        gradebook={gradebook}
-        students={students}
-      />
-      <div className="section-title compact-title">
-        <h2>Notas oficiales</h2>
-      </div>
+      <h2 className="sr-only">Notas oficiales</h2>
       {gradebook.length === 0 && (
         <EmptyState
           icon={GraduationCap}
-          title="Guarda primero la ponderación"
-          description="Las columnas de notas aparecen cuando el ramo tiene evaluaciones definidas."
+          title="Define primero las evaluaciones"
+          description="Cada evaluación que guardes abajo será una columna de notas."
         />
       )}
       {gradebook.length > 0 && (
         <>
-          {students.length > 0 && (
+          {students.length > FILTERABLE_ROSTER && (
             <TeacherGradesSearchToolbar
               onPageSizeChange={handlePageSizeChange}
               onQueryChange={handleQueryChange}
@@ -872,7 +908,7 @@ function TeacherGrades({
             readOnly={readOnly}
             students={students}
           />
-          {filteredStudents.length > 0 && (
+          {(paginated.totalPages > 1 || (deferredQuery && filteredStudents.length > 0)) && (
             <nav aria-label="Paginación de libro de notas" className="classroom-pagination">
               <span className="pagination-summary num">
                 Mostrando {paginated.startIndex}–{paginated.endIndex} de {paginated.totalItems}{" "}
@@ -886,14 +922,33 @@ function TeacherGrades({
               />
             </nav>
           )}
-          <FinalGradeRecordsPanel
-            classScores={classScores}
-            course={course}
-            gradebook={gradebook}
-            note={note}
-            readOnly={readOnly}
-          />
         </>
+      )}
+      <Fold
+        hint={
+          gradebook.length > 0
+            ? `${gradebook.length} ${gradebook.length === 1 ? "evaluación" : "evaluaciones"}`
+            : undefined
+        }
+        open={gradebook.length === 0}
+        title="Ponderación del ramo"
+      >
+        <GradebookSettingsEditor
+          disabled={readOnly || classroom.gradebookStatus !== "ready"}
+          courseId={course.id}
+          exemption={exemption}
+          gradebook={gradebook}
+          students={students}
+        />
+      </Fold>
+      {gradebook.length > 0 && (
+        <FinalGradeRecordsPanel
+          classScores={classScores}
+          course={course}
+          gradebook={gradebook}
+          note={note}
+          readOnly={readOnly}
+        />
       )}
       {feedbackEditor && (
         <FeedbackDialog
@@ -1018,7 +1073,7 @@ const TeacherStudentRow = React.memo(function TeacherStudentRow({
                   event.currentTarget.blur();
                 }
               }}
-              placeholder="Ej: 5,5"
+              placeholder="–"
               type="text"
             />
             <button
@@ -1043,12 +1098,12 @@ const TeacherStudentRow = React.memo(function TeacherStudentRow({
             </button>
             <button
               className="grade-history-action"
+              title="Ver historial"
               type="button"
               aria-label={`Ver historial de ${item.name} para ${student.name}`}
               onClick={() => onViewHistory(student, item)}
             >
-              <ClockCounterClockwise aria-hidden="true" size={15} />
-              Historial
+              <ClockCounterClockwise aria-hidden="true" size={16} />
             </button>
             <span
               className="grade-save-status"
@@ -1067,7 +1122,7 @@ const TeacherStudentRow = React.memo(function TeacherStudentRow({
         );
       })}
       <span className="grades-official num">
-        {summary.average === null ? "sin nota" : formatGrade(summary.average)}
+        {summary.average === null ? "–" : formatGrade(summary.average)}
       </span>
     </div>
   );
@@ -1105,8 +1160,7 @@ function FeedbackDialog({
     if (ok !== false) {
       setSaved(true);
       window.setTimeout(() => {
-        setSaved(false);
-        onClose();
+        dialogRef.current?.close();
       }, 3500);
     }
   };
@@ -1117,10 +1171,9 @@ function FeedbackDialog({
       className="planner-dialog grade-feedback-dialog"
       data-requirement="Implements: REQ-FEEDBACK-03 REQ-FEEDBACK-04"
       onCancel={(event) => {
-        event.preventDefault();
-        if (!busy && !saved) onClose();
+        if (busy || saved) event.preventDefault();
       }}
-      onClose={onClose}
+      onClose={(event) => afterExit(event.currentTarget, onClose)}
       ref={dialogRef}
     >
       <form onSubmit={handleSubmit}>
@@ -1129,7 +1182,7 @@ function FeedbackDialog({
           <button
             aria-label="Cerrar retroalimentación"
             disabled={busy || saved}
-            onClick={onClose}
+            onClick={() => dialogRef.current?.close()}
             type="button"
           >
             <X aria-hidden="true" size={18} />
@@ -1159,8 +1212,7 @@ function FeedbackDialog({
         <div className="grade-feedback-meta" id="grade-feedback-help">
           <span>Déjalo vacío para retirar la retroalimentación.</span>
           <span className="num">
-            {value.length.toLocaleString("es-CL")} /{" "}
-            {MAX_GRADE_FEEDBACK_LENGTH.toLocaleString("es-CL")}
+            {formatChileanInteger(value.length)} / {formatChileanInteger(MAX_GRADE_FEEDBACK_LENGTH)}
           </span>
         </div>
         {error && (
@@ -1172,7 +1224,7 @@ function FeedbackDialog({
           <button
             className="planner-dialog-cancel"
             disabled={busy || saved}
-            onClick={onClose}
+            onClick={() => dialogRef.current?.close()}
             type="button"
           >
             Cancelar

@@ -34,7 +34,7 @@ const {
 } = require("./quiz-engine");
 
 initializeApp();
-setGlobalOptions({ region: "southamerica-west1", maxInstances: 4 });
+setGlobalOptions({ region: "southamerica-west1", maxInstances: 50, concurrency: 40 });
 const APP_CHECK_OBSERVATION_OPTIONS = { enforceAppCheck: false };
 
 function text(value, fallback, limit) {
@@ -51,6 +51,8 @@ function callableError(cause) {
   return new HttpsError("internal", "No fue posible completar la operación.");
 }
 
+const CLOSED_SECTION_MESSAGE = "El período de esta sección está cerrado o no está sincronizado.";
+
 async function assertSectionWritable(db, courseId, transaction) {
   const sectionRef = db.collection("academicSections").doc(courseId);
   const section = await (transaction ? transaction.get(sectionRef) : sectionRef.get());
@@ -59,46 +61,92 @@ async function assertSectionWritable(db, courseId, transaction) {
   const period = periodRef
     ? await (transaction ? transaction.get(periodRef) : periodRef.get())
     : null;
+
   if (!period || !period.exists || period.get("status") !== "abierto") {
-    throw new HttpsError(
-      "failed-precondition",
-      "El período de esta sección está cerrado o no está sincronizado."
-    );
+    throw new HttpsError("failed-precondition", CLOSED_SECTION_MESSAGE);
   }
 }
 
-async function assertActiveAuthentication(request, db, role) {
-  const marker = await db.collection("authRevocations").doc(request.auth.uid).get();
-  if (!authenticationIsActive(request.auth, marker.exists ? marker.data() : null, role)) {
+async function readWritableSectionWith(db, courseId, transaction, refs) {
+  const sectionRef = db.collection("academicSections").doc(courseId);
+  const section = await transaction.get(sectionRef);
+  const periodId = section.exists ? section.get("periodoId") : "";
+
+  if (!periodId) {
+    throw new HttpsError("failed-precondition", CLOSED_SECTION_MESSAGE);
+  }
+
+  const periodRef = db.collection("academicPeriods").doc(periodId);
+  const [period, snapshots] = await Promise.all([
+    transaction.get(periodRef),
+    refs.length > 0 ? transaction.getAll(...refs) : Promise.resolve([]),
+  ]);
+
+  if (!period.exists || period.get("status") !== "abierto") {
+    throw new HttpsError("failed-precondition", CLOSED_SECTION_MESSAGE);
+  }
+
+  return snapshots;
+}
+
+async function loadAuthorizedContext(request, db, courseId, uid, allowOwnerRole) {
+  const [[profile, marker, enrollment], sectionError] = await Promise.all([
+    db.getAll(
+      db.collection("users").doc(uid),
+      db.collection("authRevocations").doc(uid),
+      db.collection("enrollments").doc(uid).collection("sections").doc(courseId)
+    ),
+    (async () => {
+      try {
+        await assertSectionWritable(db, courseId);
+        return null;
+      } catch (error) {
+        return error;
+      }
+    })(),
+  ]);
+  const role = profile.exists ? profile.get("role") : "";
+
+  if (
+    !authenticationIsActive(
+      request.auth,
+      marker.exists ? marker.data() : null,
+      allowOwnerRole ? role : undefined
+    )
+  ) {
     throw new HttpsError("unauthenticated", "Vuelve a autenticarte con tu cuenta institucional.");
   }
+
+  if (sectionError) {
+    throw sectionError;
+  }
+
+  return { profile, role, enrollment };
 }
 
 async function authorizedGradeActor(request, db, courseId) {
   if (!request.auth || request.auth.token.email_verified !== true) {
     throw new HttpsError("unauthenticated", "Debes iniciar sesión con una cuenta verificada.");
   }
+
   const actor = actorFromAuth(request.auth);
-  const profile = await db.collection("users").doc(actor.actorUid).get();
-  const role = profile.exists ? profile.get("role") : "";
-  await assertActiveAuthentication(request, db, role);
-  await assertSectionWritable(db, courseId);
-  let enrolled = false;
-  if (role === "teacher") {
-    const enrollment = await db
-      .collection("enrollments")
-      .doc(actor.actorUid)
-      .collection("sections")
-      .doc(courseId)
-      .get();
-    enrolled = enrollment.exists;
-  }
+  const { role, enrollment } = await loadAuthorizedContext(
+    request,
+    db,
+    courseId,
+    actor.actorUid,
+    true
+  );
+  const teaches = enrollment.exists && ["teacher", "coordinator"].includes(enrollment.get("role"));
+  const enrolled = role === "teacher" && teaches;
+
   if (!canEditSection(role, enrolled)) {
     throw new HttpsError(
       "permission-denied",
       "No tienes permisos para editar notas en esta sección."
     );
   }
+
   return actor;
 }
 
@@ -113,12 +161,15 @@ async function authorizedSectionStudent(
   if (!request.auth || request.auth.token.email_verified !== true) {
     throw new HttpsError("unauthenticated", "Debes iniciar sesión con una cuenta verificada.");
   }
-  await assertActiveAuthentication(request, db);
-  await assertSectionWritable(db, courseId);
-  const [profile, enrollment] = await Promise.all([
-    db.collection("users").doc(request.auth.uid).get(),
-    db.collection("enrollments").doc(request.auth.uid).collection("sections").doc(courseId).get(),
-  ]);
+
+  const { profile, enrollment } = await loadAuthorizedContext(
+    request,
+    db,
+    courseId,
+    request.auth.uid,
+    false
+  );
+
   if (
     !profile.exists ||
     profile.get("role") !== "student" ||
@@ -130,6 +181,7 @@ async function authorizedSectionStudent(
       `Debes estar matriculado como estudiante para ${purpose}.`
     );
   }
+
   return actorFromAuth(request.auth);
 }
 
@@ -137,18 +189,18 @@ async function authorizedQuizPublisher(request, db, courseId) {
   if (!request.auth || request.auth.token.email_verified !== true) {
     throw new HttpsError("unauthenticated", "Debes iniciar sesión con una cuenta verificada.");
   }
+
   const actor = actorFromAuth(request.auth);
-  const profile = await db.collection("users").doc(actor.actorUid).get();
-  const role = profile.exists ? profile.get("role") : "";
-  await assertActiveAuthentication(request, db, role);
-  await assertSectionWritable(db, courseId);
+  const { role, enrollment } = await loadAuthorizedContext(
+    request,
+    db,
+    courseId,
+    actor.actorUid,
+    true
+  );
+
   if (role === "owner") return actor;
-  const enrollment = await db
-    .collection("enrollments")
-    .doc(actor.actorUid)
-    .collection("sections")
-    .doc(courseId)
-    .get();
+
   if (
     role !== "teacher" ||
     !enrollment.exists ||
@@ -159,6 +211,7 @@ async function authorizedQuizPublisher(request, db, courseId) {
       "No tienes permisos docentes para publicar cuestionarios en esta sección."
     );
   }
+
   return actor;
 }
 
@@ -183,43 +236,45 @@ exports.publishQuiz = onCall(APP_CHECK_OBSERVATION_OPTIONS, async (request) => {
     const next = normalizePublishRequest(request.data);
     const db = getFirestore();
     const actor = await authorizedQuizPublisher(request, db, next.courseId);
-    const gradebookRef = db
-      .collection("courses")
-      .doc(next.courseId)
-      .collection("meta")
-      .doc("gradebook");
-    const [gradebook, duplicate] = await Promise.all([
-      gradebookRef.get(),
-      db
-        .collection("courses")
-        .doc(next.courseId)
-        .collection("quizzes")
-        .where("gradeItemId", "==", next.gradeItemId)
-        .limit(1)
-        .get(),
-    ]);
-    const items =
-      gradebook.exists && Array.isArray(gradebook.get("items")) ? gradebook.get("items") : [];
-    if (!items.some((item) => item && item.id === next.gradeItemId)) {
-      throw new HttpsError(
-        "failed-precondition",
-        "El ítem seleccionado ya no existe en el libro de notas."
-      );
-    }
+    const courseRef = db.collection("courses").doc(next.courseId);
+    const duplicate = await courseRef
+      .collection("quizzes")
+      .where("gradeItemId", "==", next.gradeItemId)
+      .limit(1)
+      .get();
     if (!duplicate.empty) {
       throw new HttpsError(
         "failed-precondition",
         "Ese ítem del libro de notas ya está vinculado a otro cuestionario."
       );
     }
-    const quizRef = db.collection("courses").doc(next.courseId).collection("quizzes").doc();
-    const keyRef = db
-      .collection("courses")
-      .doc(next.courseId)
-      .collection("quizKeys")
-      .doc(quizRef.id);
+    const gradebookRef = courseRef.collection("meta").doc("gradebook");
+    const lockRef = courseRef.collection("quizGradeItems").doc(next.gradeItemId);
+    const quizRef = courseRef.collection("quizzes").doc();
+    const keyRef = courseRef.collection("quizKeys").doc(quizRef.id);
     await db.runTransaction(async (transaction) => {
       await assertSectionWritable(db, next.courseId, transaction);
+      const [gradebook, lock] = await transaction.getAll(gradebookRef, lockRef);
+      const items =
+        gradebook.exists && Array.isArray(gradebook.get("items")) ? gradebook.get("items") : [];
+      if (!items.some((item) => item && item.id === next.gradeItemId)) {
+        throw new HttpsError(
+          "failed-precondition",
+          "El ítem seleccionado ya no existe en el libro de notas."
+        );
+      }
+      if (lock.exists) {
+        throw new HttpsError(
+          "failed-precondition",
+          "Ese ítem del libro de notas ya está vinculado a otro cuestionario."
+        );
+      }
+      const createdAt = FieldValue.serverTimestamp();
+      transaction.create(lockRef, {
+        quizId: quizRef.id,
+        gradeItemId: next.gradeItemId,
+        createdAt,
+      });
       transaction.create(quizRef, {
         courseId: next.courseId,
         title: next.title,
@@ -230,14 +285,14 @@ exports.publishQuiz = onCall(APP_CHECK_OBSERVATION_OPTIONS, async (request) => {
         questions: next.questions,
         totalPoints: next.totalPoints,
         createdBy: actor.actorUid,
-        createdAt: FieldValue.serverTimestamp(),
+        createdAt,
       });
       transaction.create(keyRef, {
         courseId: next.courseId,
         quizId: quizRef.id,
         answers: next.answers,
         createdBy: actor.actorUid,
-        createdAt: FieldValue.serverTimestamp(),
+        createdAt,
       });
     });
     return { quizId: quizRef.id };
@@ -259,8 +314,11 @@ exports.startQuizAttempt = onCall(APP_CHECK_OBSERVATION_OPTIONS, async (request)
     const draftRef = quizRef.collection("drafts").doc(request.auth.uid);
     const resultRef = quizRef.collection("results").doc(request.auth.uid);
     const outcome = await db.runTransaction(async (transaction) => {
-      await assertSectionWritable(db, next.courseId, transaction);
-      const [quiz, draft, result] = await transaction.getAll(quizRef, draftRef, resultRef);
+      const [quiz, draft, result] = await readWritableSectionWith(db, next.courseId, transaction, [
+        quizRef,
+        draftRef,
+        resultRef,
+      ]);
       if (!quiz.exists || quiz.get("status") !== "published") {
         throw new HttpsError("not-found", "El cuestionario no está disponible.");
       }
@@ -337,14 +395,11 @@ exports.submitQuizAttempt = onCall(APP_CHECK_OBSERVATION_OPTIONS, async (request
       .collection("grades")
       .doc(request.auth.uid);
     const result = await db.runTransaction(async (transaction) => {
-      await assertSectionWritable(db, next.courseId, transaction);
-      const [quiz, key, draft, existingResult, gradebook, grade] = await transaction.getAll(
-        quizRef,
-        keyRef,
-        draftRef,
-        resultRef,
-        gradebookRef,
-        gradeRef
+      const [quiz, key, draft, existingResult, gradebook, grade] = await readWritableSectionWith(
+        db,
+        next.courseId,
+        transaction,
+        [quizRef, keyRef, draftRef, resultRef, gradebookRef, gradeRef]
       );
       if (existingResult.exists) return quizResultDto(existingResult.data());
       if (!quiz.exists || quiz.get("status") !== "published") {
@@ -420,17 +475,23 @@ exports.submitQuizAttempt = onCall(APP_CHECK_OBSERVATION_OPTIONS, async (request
   }
 });
 
-async function assertStudentsEnrolled(db, courseId, rows, reader = db) {
-  const refs = rows.map((row) =>
-    db.collection("enrollments").doc(row.userId).collection("sections").doc(courseId)
-  );
-  const snapshots = await reader.getAll(...refs);
+function assertEnrollmentSnapshots(snapshots) {
   if (snapshots.some((snapshot) => !snapshot.exists || snapshot.get("role") !== "student")) {
     throw new HttpsError(
       "failed-precondition",
       "Todas las filas deben pertenecer a estudiantes matriculados en la sección."
     );
   }
+}
+
+async function assertStudentsEnrolled(db, courseId, rows, reader = db) {
+  if (rows.length === 0) return;
+
+  const refs = rows.map((row) =>
+    db.collection("enrollments").doc(row.userId).collection("sections").doc(courseId)
+  );
+  const snapshots = await reader.getAll(...refs);
+  assertEnrollmentSnapshots(snapshots);
 }
 
 async function inConcurrentGroups(items, limit, operation) {
@@ -488,26 +549,33 @@ async function teamsByItemFor(db, courseId, gradeItemIds) {
   }
 
   const ids = teamItems.map((item) => item.id);
-  for (const batch of chunk(ids, EVAL_ID_QUERY_BATCH)) {
-    const snapshot = await db
+  const snapshots = await inConcurrentGroups(chunk(ids, EVAL_ID_QUERY_BATCH), 4, (batch) =>
+    db
       .collection("courses")
       .doc(courseId)
       .collection("submissions")
       .where("evalId", "in", batch)
       .limit(MAX_TEAM_LOOKUP_SUBMISSIONS)
-      .get();
+      .get()
+  );
+
+  for (const snapshot of snapshots) {
     for (const document of snapshot.docs) {
       const evalId = document.get("evalId");
       const memberIds = document.get("memberIds");
+
       if (!teamsByItem.has(evalId)) continue;
+
       if (!Array.isArray(memberIds) || memberIds.length < 2) continue;
       const members = memberIds.filter((member) => typeof member === "string" && member);
+
       if (members.length < 2) continue;
       /* Cada integrante tiene su propia fila con la misma nómina: reemplazar
          todo equipo que comparta gente deja una sola copia por entrega. */
+      const memberSet = new Set(members);
       const remaining = teamsByItem
         .get(evalId)
-        .filter((team) => !team.some((member) => members.includes(member)));
+        .filter((team) => !team.some((member) => memberSet.has(member)));
       remaining.push(members);
       teamsByItem.set(evalId, remaining);
     }
@@ -538,11 +606,10 @@ exports.saveAuditedStudentScores = onCall(APP_CHECK_OBSERVATION_OPTIONS, async (
       MAX_CONCURRENT_TRANSACTIONS,
       async (group) =>
         db.runTransaction(async (transaction) => {
-          await assertSectionWritable(db, courseId, transaction);
           const gradeRefs = group.map((row) =>
             db.collection("courses").doc(courseId).collection("grades").doc(row.userId)
           );
-          const snapshots = await transaction.getAll(...gradeRefs);
+          const snapshots = await readWritableSectionWith(db, courseId, transaction, gradeRefs);
           const pending = [];
           for (const [index, row] of group.entries()) {
             const current = snapshots[index];
@@ -629,7 +696,7 @@ exports.saveAuditedStudentScores = onCall(APP_CHECK_OBSERVATION_OPTIONS, async (
   }
 });
 
-exports.saveAuditedGradeFeedback = onCall(async (request) => {
+exports.saveAuditedGradeFeedback = onCall({ ...APP_CHECK_OBSERVATION_OPTIONS }, async (request) => {
   try {
     const next = normalizeFeedbackRequest(request.data);
     const db = getFirestore();
@@ -652,11 +719,10 @@ exports.saveAuditedGradeFeedback = onCall(async (request) => {
       targets.map((userId) => ({ userId }))
     );
     const changedCount = await db.runTransaction(async (transaction) => {
-      await assertSectionWritable(db, next.courseId, transaction);
       const gradeRefs = targets.map((userId) =>
         db.collection("courses").doc(next.courseId).collection("grades").doc(userId)
       );
-      const snapshots = await transaction.getAll(...gradeRefs);
+      const snapshots = await readWritableSectionWith(db, next.courseId, transaction, gradeRefs);
       const owner = snapshots[targets.indexOf(next.userId)];
       const ownerScores = storedScoreMap(owner.exists ? owner.get("scores") : {});
       if (!Object.hasOwn(ownerScores, next.gradeItemId)) {
@@ -749,37 +815,63 @@ exports.registerTeamSubmission = onCall(APP_CHECK_OBSERVATION_OPTIONS, async (re
     /* La ruta debe apuntar al archivo que este estudiante acaba de subir: sin
        esta comprobación un comprobante podría señalar la entrega de otro. */
     const expectedPrefix = `courses/${next.courseId}/submissions/${next.evalId}/${actor.actorUid}/`;
-    if (!next.storagePath.startsWith(expectedPrefix)) {
+    const fileSegment = next.storagePath.startsWith(expectedPrefix)
+      ? next.storagePath.slice(expectedPrefix.length)
+      : "";
+    const segments = next.storagePath.split("/");
+    if (
+      !next.storagePath.startsWith(expectedPrefix) ||
+      !fileSegment ||
+      fileSegment.includes("/") ||
+      fileSegment === "." ||
+      fileSegment.includes("..") ||
+      segments.length !== 6
+    ) {
       throw new HttpsError("permission-denied", "La ruta del archivo no corresponde a tu entrega.");
     }
 
     await db.runTransaction(async (transaction) => {
-      await assertSectionWritable(db, next.courseId, transaction);
-      const gradebook = await transaction.get(
-        db.collection("courses").doc(next.courseId).collection("meta").doc("gradebook")
+      const gradebookRef = db
+        .collection("courses")
+        .doc(next.courseId)
+        .collection("meta")
+        .doc("gradebook");
+      const enrollmentRefs = next.memberIds.map((userId) =>
+        db.collection("enrollments").doc(userId).collection("sections").doc(next.courseId)
+      );
+      const [gradebook, ...enrollmentSnapshots] = await readWritableSectionWith(
+        db,
+        next.courseId,
+        transaction,
+        [gradebookRef, ...enrollmentRefs]
       );
       const item = (gradebook.exists ? storedGradebook(gradebook.data()).items : []).find(
         (candidate) => candidate.id === next.evalId
       );
+
       if (!item || item.submissionMode === "individual") {
         throw new HttpsError(
           "failed-precondition",
           "Esta evaluación no admite entregas en equipo."
         );
       }
+
       if (item.submissionMode === "team_fixed") {
         const published = (item.teams ?? []).find((team) =>
           team.memberIds.includes(actor.actorUid)
         );
+
         if (!published || published.id !== next.teamId) {
           throw new HttpsError(
             "failed-precondition",
             "El equipo indicado no coincide con el que publicó el docente."
           );
         }
+
         const sameTeam =
           published.memberIds.length === next.memberIds.length &&
           published.memberIds.every((member) => next.memberIds.includes(member));
+
         if (!sameTeam) {
           throw new HttpsError(
             "failed-precondition",
@@ -788,21 +880,36 @@ exports.registerTeamSubmission = onCall(APP_CHECK_OBSERVATION_OPTIONS, async (re
         }
       }
 
-      await assertStudentsEnrolled(
-        db,
-        next.courseId,
-        next.memberIds.map((userId) => ({ userId })),
-        transaction
-      );
+      assertEnrollmentSnapshots(enrollmentSnapshots);
 
-      const createdAt = FieldValue.serverTimestamp();
-      for (const userId of next.memberIds) {
-        const ref = db
+      const memberRefs = next.memberIds.map((userId) =>
+        db
           .collection("courses")
           .doc(next.courseId)
           .collection("submissions")
-          .doc(`${next.evalId}_${userId}`);
-        transaction.set(ref, {
+          .doc(`${next.evalId}_${userId}`)
+      );
+      const existingReceipts = await transaction.getAll(...memberRefs);
+      if (item.submissionMode === "team_free") {
+        for (const [index, snapshot] of existingReceipts.entries()) {
+          const userId = next.memberIds[index];
+          if (userId === actor.actorUid || !snapshot.exists) continue;
+          const existingTeamId = snapshot.get("teamId");
+          const existingMembers = snapshot.get("memberIds");
+          const includesActor =
+            Array.isArray(existingMembers) && existingMembers.includes(actor.actorUid);
+          if (existingTeamId !== next.teamId || !includesActor) {
+            throw new HttpsError(
+              "failed-precondition",
+              "Uno de los integrantes ya tiene una entrega registrada con otro equipo."
+            );
+          }
+        }
+      }
+
+      const createdAt = FieldValue.serverTimestamp();
+      for (const [index, userId] of next.memberIds.entries()) {
+        transaction.set(memberRefs[index], {
           uid: userId,
           courseId: next.courseId,
           evalId: next.evalId,
@@ -833,13 +940,14 @@ exports.saveAuditedGradebook = onCall(APP_CHECK_OBSERVATION_OPTIONS, async (requ
     const db = getFirestore();
     const actor = await authorizedGradeActor(request, db, next.courseId);
     const changedCount = await db.runTransaction(async (transaction) => {
-      await assertSectionWritable(db, next.courseId, transaction);
       const gradebookRef = db
         .collection("courses")
         .doc(next.courseId)
         .collection("meta")
         .doc("gradebook");
-      const current = await transaction.get(gradebookRef);
+      const [current] = await readWritableSectionWith(db, next.courseId, transaction, [
+        gradebookRef,
+      ]);
       const previousValue = current.exists ? storedGradebook(current.data()) : null;
       const newValue = { items: next.items, exemption: next.exemption };
       if (JSON.stringify(previousValue) === JSON.stringify(newValue)) return 0;
@@ -908,6 +1016,7 @@ async function enrolledStudentIds(db, courseId) {
     .collectionGroup("sections")
     .where("seccionId", "==", courseId)
     .where("role", "==", "student")
+    .limit(1000)
     .select()
     .get();
   const ids = [];
@@ -964,7 +1073,12 @@ async function pruneDeadTokens(db, refsByToken, tokens, responses) {
 
 // Implements: REQ-PERF-LOAD-03
 exports.projectCoursePostActivity = onDocumentWritten(
-  { document: "courses/{courseId}/posts/{postId}", retry: true },
+  {
+    document: "courses/{courseId}/posts/{postId}",
+    retry: true,
+    maxInstances: 20,
+    concurrency: 10,
+  },
   async (event) => {
     await projectCourseActivity(getFirestore(), event.params.courseId, event.params.postId);
   }
@@ -972,7 +1086,14 @@ exports.projectCoursePostActivity = onDocumentWritten(
 
 // Implements: REQ-PAGE-05, REQ-PAGE-06
 exports.publishScheduledCourseContent = onSchedule(
-  { schedule: "every 5 minutes", timeZone: "America/Santiago", retryCount: 0 },
+  {
+    schedule: "every 5 minutes",
+    timeZone: "America/Santiago",
+    retryCount: 0,
+    timeoutSeconds: 300,
+    maxInstances: 1,
+    concurrency: 1,
+  },
   async () => {
     const result = await runCoursePageSchedule(getFirestore(), getStorage().bucket());
     console.log(
@@ -982,12 +1103,17 @@ exports.publishScheduledCourseContent = onSchedule(
 );
 
 exports.notifyStudentsOnCoursePost = onDocumentCreated(
-  "courses/{courseId}/posts/{postId}",
+  {
+    document: "courses/{courseId}/posts/{postId}",
+    maxInstances: 20,
+    concurrency: 10,
+  },
   async (event) => {
     if (!event.data) return;
     const post = event.data.data();
     if (!post) return;
     if (post.notifyStudents === false) return;
+    if (post.placement && post.placement !== "notice") return;
     const courseId = event.params.courseId;
     const postId = event.params.postId;
     const db = getFirestore();

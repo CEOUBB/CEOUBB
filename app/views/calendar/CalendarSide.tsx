@@ -1,13 +1,13 @@
 "use client";
 
-import { useId } from "react";
+import { memo, useId } from "react";
 import { CalendarPlus } from "@phosphor-icons/react";
 import type { Course } from "../../../lib/courses";
 import type { PlannerItem } from "../../../lib/planner";
 import { countdown, evaluationUrgency } from "../../../lib/portal-utils";
 import { academicLabel, rectOf } from "./calendar-constants";
 import type { AnchorRect } from "./calendar-constants";
-import { ItemIcon, ToneMark } from "./CalendarParts";
+import { ToneMark } from "./CalendarParts";
 import { MiniMonth } from "./MiniMonth";
 
 export function CourseFilters({
@@ -85,11 +85,7 @@ export function Upcoming({
                   {countdown(item.date)}
                 </span>
                 <strong>{item.title}</strong>
-                <small>
-                  <ItemIcon kind={item.kind} size={12} />
-                  <span>{item.courseName}</span>
-                  <span className="num">{item.detail}</span>
-                </small>
+                <small>{item.courseName}</small>
               </button>
               <button
                 aria-label={`Planificar estudio para “${item.title}”`}
@@ -108,7 +104,7 @@ export function Upcoming({
   );
 }
 
-export function CalendarSide({
+export const CalendarSide = memo(function CalendarSide({
   selected,
   today,
   range,
@@ -142,4 +138,4 @@ export function CalendarSide({
       <CourseFilters courses={courses} hidden={hidden} onToggle={onToggleCourse} />
     </aside>
   );
-}
+});

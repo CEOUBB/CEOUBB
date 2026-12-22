@@ -1,9 +1,15 @@
 "use client";
 
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
-import { DAY_END_MINUTES, DAY_START_MINUTES, timeOfMinutes } from "../../../lib/planner";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import {
+  DAY_END_HOUR,
+  DAY_END_MINUTES,
+  DAY_START_HOUR,
+  DAY_START_MINUTES,
+  timeOfMinutes,
+} from "../../../lib/planner";
 import type { PlacedBlock, PlannerItem } from "../../../lib/planner";
-import { dayOf, weekdayOf } from "../../../lib/portal-utils";
+import { dayOf, getSantiagoMinutes, weekdayOf } from "../../../lib/portal-utils";
 import { SLOT_HOURS, longDate, offsetOf, scrollGridToHour, zoneLabel } from "./calendar-constants";
 import type { AnchorRect } from "./calendar-constants";
 import { PlannerColumn } from "./PlannerColumn";
@@ -94,9 +100,7 @@ export function PlannerGrid({
   today,
   focusDay,
   byDay,
-  nowMinutes,
   loaded,
-  firstFreeHour,
   pending,
   direction,
   onCreate,
@@ -113,9 +117,7 @@ export function PlannerGrid({
   today: string;
   focusDay: string;
   byDay: Map<string, { ribbon: PlannerItem[]; blocks: PlacedBlock[] }>;
-  nowMinutes: number;
   loaded: boolean;
-  firstFreeHour: number;
   pending: PendingRange | null;
   direction: number;
   onCreate: (day: string, start: number, end: number, anchor: AnchorRect) => void;
@@ -130,6 +132,17 @@ export function PlannerGrid({
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [ribbonOpen, setRibbonOpen] = useState(false);
+  const [nowMinutes, setNowMinutes] = useState(getSantiagoMinutes);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMinutes(getSantiagoMinutes()), 60000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const firstFreeHour = Math.min(
+    Math.max(Math.floor(nowMinutes / 60), DAY_START_HOUR),
+    DAY_END_HOUR - 1
+  );
   const ribbons = new Map(days.map((day) => [day, byDay.get(day)?.ribbon ?? []]));
   const blocks = days.flatMap((day) => byDay.get(day)?.blocks ?? []);
   const hasRibbon = days.some((day) => (ribbons.get(day)?.length ?? 0) > 0);

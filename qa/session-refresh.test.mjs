@@ -16,14 +16,14 @@ const require = createRequire(import.meta.url);
 const { JSDOM } = createRequire(require.resolve("isomorphic-dompurify"))("jsdom");
 const { portalSessionReducer } = require("../app/portal-session.ts");
 const icons = new Proxy({}, { get: () => () => null });
-const navSource = await readFile(new URL("../app/portal-types.ts", import.meta.url), "utf8");
-const navModule = { exports: {} };
-new Function("require", "module", "exports", transpile(navSource, "ts"))(
-  () => icons,
-  navModule,
-  navModule.exports
-);
-const { navReducer } = navModule.exports;
+const loadModule = async (path) => {
+  const loaded = { exports: {} };
+  const code = transpile(await readFile(new URL(path, import.meta.url), "utf8"), "ts");
+  new Function("require", "module", "exports", code)(() => icons, loaded, loaded.exports);
+  return loaded.exports;
+};
+const { navReducer } = await loadModule("../app/portal-types.ts");
+const portalUrl = await loadModule("../app/portal-url.ts");
 const source = await readFile(new URL("../app/usePortalCore.tsx", import.meta.url), "utf8");
 const compiled = transpile(source, "tsx");
 
@@ -64,6 +64,7 @@ test("server refresh replaces retained client sessions and rejects old private r
     "@phosphor-icons/react": icons,
     "next/navigation": { useRouter: () => ({ refresh() {} }) },
     "../lib/mobile-bridge": {
+      isNativeShell: () => false,
       useAppVisibility: () => true,
       useExternalLinks() {},
       useHardwareBack() {},
@@ -109,6 +110,7 @@ test("server refresh replaces retained client sessions and rejects old private r
     "../lib/user-preferences": { forgetPreferences() {}, useReducedMotionPreference: () => false },
     "../lib/view-transition": { transitionView: (update) => update() },
     "./portal-session": { portalSessionReducer },
+    "./portal-url": portalUrl,
     "../lib/section-roles": { sectionRoleFor: () => null },
     "../lib/push-notifications": { registerPushNotifications: async () => {} },
     "../lib/firebase-classroom-client": {
@@ -116,6 +118,9 @@ test("server refresh replaces retained client sessions and rejects old private r
       watchGradebooks: watch("gradebooks"),
       watchCommunications: watch("communications"),
     },
+    "../lib/firebase/posts": { watchCourseActivity: watch("activity") },
+    "../lib/firebase/grades": { watchGradebooks: watch("gradebooks") },
+    "../lib/firebase/communications": { watchCommunications: watch("communications") },
   };
   const proxyModule = { exports: {} };
   new Function("require", "module", "exports", compiled)(
@@ -175,7 +180,7 @@ test("server refresh replaces retained client sessions and rejects old private r
       stale.activity([{ courseId: "old-course", createdAt: "old" }], true);
       stale.gradebooks([{ courseId: "old-course" }]);
       stale.communications({ threads: [{ courseId: "old-course" }], cursors: [] });
-      core.enterCourse(core.courses[0]);
+      core.openCourse(core.courses[0]);
       core.setSearchOpen(true);
     });
     let pendingArchive;
@@ -319,6 +324,9 @@ test("header platform shortcuts hydrate consistently and then show the Mac or Wi
     "./portal-ui": icons,
     "./notification-panel": icons,
     "./site-footer": icons,
+    "../lib/hooks/use-clock": require("../lib/hooks/use-clock.ts"),
+    "../lib/view-transition": { afterExit: () => {} },
+    "./views/calendar/calendar-constants": { longDate: () => "" },
     "./views/CoursesDashboard": icons,
     "./views/ViewSkeletons": icons,
   };

@@ -1,4 +1,10 @@
-import { firestore, currentUser, authorFields, isDevOrLocalEnvironment } from "./sdk.ts";
+import {
+  firestore,
+  currentUser,
+  authorFields,
+  isDevOrLocalEnvironment,
+  type SessionIdentity,
+} from "./sdk.ts";
 import { syncProfile } from "./profile.ts";
 import {
   type ClassroomAttachment,
@@ -35,7 +41,7 @@ import {
   normalizeGradeFeedback,
   normalizeScores,
 } from "../grades.ts";
-import { normalizeRichTextBody, safeLinkDestination } from "../rich-text.ts";
+import { normalizeRichTextBody, safeLinkDestination } from "../rich-text-validate.ts";
 import { normalizeLiveClassUrl, type LiveClassLink } from "../live-class.ts";
 
 import { roleForEmail } from "../access-policy.ts";
@@ -225,6 +231,37 @@ export function watchClassroom(
 ) {
   let active = true;
   const stops: (() => void)[] = [];
+  let pendingPatch: Partial<ClassroomState> | null = null;
+  let patchQueued = false;
+  const emitPatch = (patch: Partial<ClassroomState>) => {
+    if (!active) return;
+    pendingPatch = pendingPatch ? { ...pendingPatch, ...patch } : patch;
+
+    if (patchQueued) return;
+    patchQueued = true;
+    queueMicrotask(() => {
+      patchQueued = false;
+
+      if (!active || !pendingPatch) return;
+      const merged = pendingPatch;
+      pendingPatch = null;
+      onChange(merged);
+    });
+  };
+  const failWith =
+    (
+      message: string,
+      localFallback: () => Partial<ClassroomState>,
+      failedState: Partial<ClassroomState> = {}
+    ) =>
+    () => {
+      if (isDevOrLocalEnvironment()) {
+        emitPatch(localFallback());
+        return;
+      }
+      emitPatch(failedState);
+      onError(message);
+    };
 
   onChange({ postsStatus: "loading", sectionsStatus: "loading", gradebookStatus: "loading" });
 
@@ -232,7 +269,7 @@ export function watchClassroom(
     if (!active) return;
     const devPosts = readDevPosts(courseId);
     if (devPosts.length > 0) {
-      onChange({ posts: devPosts, postsStatus: "ready" });
+      emitPatch({ posts: devPosts, postsStatus: "ready" });
     }
   };
 
@@ -269,22 +306,21 @@ export function watchClassroom(
               for (const p of posts) {
                 if (!merged.some((m) => m.id === p.id)) merged.push(p);
               }
-              onChange({
+              emitPatch({
                 posts: merged.length > 0 ? merged : posts,
                 files,
                 postsOverflow,
                 postsStatus: "ready",
               });
             } else {
-              onChange({ posts, files, postsOverflow, postsStatus: "ready" });
+              emitPatch({ posts, files, postsOverflow, postsStatus: "ready" });
             }
           },
-          () => {
-            onChange({ postsStatus: "error" });
-            if (!isDevOrLocalEnvironment()) {
-              onError("No se pudieron sincronizar las publicaciones de Firebase.");
-            }
-          }
+          failWith(
+            "No se pudieron sincronizar las publicaciones de Firebase.",
+            () => ({ posts: readDevPosts(courseId), postsStatus: "ready" }),
+            { postsStatus: "error" }
+          )
         )
       );
       const sectionsCollection = sdk.collection(db, "courses", courseId, PAGE_COLLECTIONS.sections);
@@ -298,15 +334,12 @@ export function watchClassroom(
                 sdk.limit(PAGE_SECTIONS_LIMIT)
               ),
           (snapshot) =>
-            onChange({ sections: snapshot.docs.map(toSection), sectionsStatus: "ready" }),
-          () => {
-            if (isDevOrLocalEnvironment()) {
-              onChange({ sections: [], sectionsStatus: "ready" });
-              return;
-            }
-            onChange({ sectionsStatus: "error" });
-            onError("No se pudieron sincronizar las secciones del ramo.");
-          }
+            emitPatch({ sections: snapshot.docs.map(toSection), sectionsStatus: "ready" }),
+          failWith(
+            "No se pudieron sincronizar las secciones del ramo.",
+            () => ({ sections: [], sectionsStatus: "ready" }),
+            { sectionsStatus: "error" }
+          )
         )
       );
       if (managing) {
@@ -317,10 +350,12 @@ export function watchClassroom(
               sdk.limit(HIDDEN_ITEMS_LIMIT)
             ),
             (snapshot) =>
-              onChange({
+              emitPatch({
                 hiddenItems: snapshot.docs.map((document) => toPost(document, "hiddenItems")),
               }),
-            () => onError("No se pudo cargar el contenido oculto del ramo.")
+            failWith("No se pudo cargar el contenido oculto del ramo.", () => ({
+              hiddenItems: [],
+            }))
           )
         );
       }
@@ -332,23 +367,20 @@ export function watchClassroom(
             if (isDevOrLocalEnvironment() && state.gradebook.length === 0) {
               const devGb = readDevGradebook(courseId);
               if (devGb && devGb.gradebook.length > 0) {
-                onChange({ ...devGb, gradebookStatus: "ready" });
+                emitPatch({ ...devGb, gradebookStatus: "ready" });
                 return;
               }
             }
-            onChange({ ...state, gradebookStatus: "ready" });
+            emitPatch({ ...state, gradebookStatus: "ready" });
           },
-          () => {
-            if (isDevOrLocalEnvironment()) {
-              const devGb = readDevGradebook(courseId);
-              if (devGb) {
-                onChange({ ...devGb, gradebookStatus: "ready" });
-                return;
-              }
-            }
-            onChange({ gradebookStatus: "error" });
-            onError("No se pudo cargar la ponderación del curso.");
-          }
+          failWith(
+            "No se pudo cargar la ponderación del curso.",
+            () => ({
+              ...(readDevGradebook(courseId) ?? toGradebookState(null)),
+              gradebookStatus: "ready",
+            }),
+            { gradebookStatus: "error" }
+          )
         )
       );
       stops.push(
@@ -356,18 +388,18 @@ export function watchClassroom(
           sdk.doc(db, "courses", courseId, "meta", "live-class"),
           (snapshot) => {
             if (!snapshot.exists()) {
-              onChange({ liveClass: null });
+              emitPatch({ liveClass: null });
               return;
             }
             try {
               const data = snapshot.data();
               const liveClass = normalizeLiveClassUrl(String(data.url ?? ""));
-              onChange({ liveClass: liveClass?.provider === data.provider ? liveClass : null });
+              emitPatch({ liveClass: liveClass?.provider === data.provider ? liveClass : null });
             } catch {
-              onChange({ liveClass: null });
+              emitPatch({ liveClass: null });
             }
           },
-          () => onError("No se pudo sincronizar la clase en vivo.")
+          failWith("No se pudo sincronizar la clase en vivo.", () => ({ liveClass: null }))
         )
       );
       if (teaching) {
@@ -393,22 +425,15 @@ export function watchClassroom(
               if (isDevOrLocalEnvironment() && students.length === 0) {
                 const devRoster = readDevRoster(courseId);
                 if (devRoster && devRoster.length > 0) {
-                  onChange({ students: devRoster });
+                  emitPatch({ students: devRoster });
                   return;
                 }
               }
-              onChange({ students });
+              emitPatch({ students });
             },
-            () => {
-              if (isDevOrLocalEnvironment()) {
-                const devRoster = readDevRoster(courseId);
-                if (devRoster && devRoster.length > 0) {
-                  onChange({ students: devRoster });
-                  return;
-                }
-              }
-              onError("No se pudo sincronizar la nómina del curso.");
-            }
+            failWith("No se pudo sincronizar la nómina del curso.", () => ({
+              students: readDevRoster(courseId) ?? [],
+            }))
           )
         );
         let cachedScores: Record<string, GradeScores> = {};
@@ -439,32 +464,30 @@ export function watchClassroom(
                 }
                 cachedScores = nextScores;
                 cachedFeedback = nextFeedback;
-                onChange({ classScores: nextScores, classFeedback: nextFeedback });
+                emitPatch({ classScores: nextScores, classFeedback: nextFeedback });
               } else {
-                cachedScores = Object.fromEntries(
-                  snapshot.docs.map((document) => [
-                    document.id,
-                    normalizeScores(document.data().scores),
-                  ])
-                );
-                cachedFeedback = Object.fromEntries(
-                  snapshot.docs.map((document) => [
-                    document.id,
-                    normalizeGradeFeedback(document.data().feedback),
-                  ])
-                );
-                onChange({
-                  classScores: cachedScores,
+                const initialPatch = {
+                  classScores: Object.fromEntries(
+                    snapshot.docs.map((document) => [
+                      document.id,
+                      normalizeScores(document.data().scores),
+                    ])
+                  ),
                   classFeedback: Object.fromEntries(
                     snapshot.docs.map((document) => [
                       document.id,
                       normalizeGradeFeedback(document.data().feedback),
                     ])
                   ),
-                });
+                };
+                cachedScores = initialPatch.classScores;
+                cachedFeedback = initialPatch.classFeedback;
+                emitPatch(initialPatch);
               }
             },
-            () => onError("No se pudieron sincronizar las notas del curso.")
+            failWith("No se pudieron sincronizar las notas del curso.", () => ({
+              classScores: readDevScores(courseId) ?? {},
+            }))
           )
         );
       } else {
@@ -472,23 +495,26 @@ export function watchClassroom(
           sdk.onSnapshot(
             sdk.doc(db, "courses", courseId, "progress", user.uid),
             (snapshot) =>
-              onChange({
+              emitPatch({
                 simulation: snapshot.exists() ? normalizeScores(snapshot.data().simulated) : {},
               }),
-            () => onError("No se pudo cargar tu simulación de notas.")
+            failWith("No se pudo cargar tu simulación de notas.", () => ({ simulation: {} }))
           )
         );
         stops.push(
           sdk.onSnapshot(
             sdk.doc(db, "courses", courseId, "grades", user.uid),
             (snapshot) =>
-              onChange({
+              emitPatch({
                 officialScores: snapshot.exists() ? normalizeScores(snapshot.data().scores) : {},
                 officialFeedback: snapshot.exists()
                   ? normalizeGradeFeedback(snapshot.data().feedback)
                   : {},
               }),
-            () => onError("No se pudieron cargar tus notas.")
+            failWith("No se pudieron cargar tus notas.", () => ({
+              officialScores: {},
+              officialFeedback: {},
+            }))
           )
         );
       }
@@ -547,7 +573,9 @@ export function watchableSections(enrolledSectionIds: readonly string[]): string
 export function mergeActivity(bySection: Map<string, CourseActivity[]>): CourseActivity[] {
   return [...bySection.values()]
     .flat()
-    .sort((left, right) => right.createdAt.localeCompare(left.createdAt))
+    .sort((left, right) =>
+      right.createdAt > left.createdAt ? 1 : right.createdAt < left.createdAt ? -1 : 0
+    )
     .slice(0, ACTIVITY_LIMIT);
 }
 
@@ -569,14 +597,25 @@ export function watchCourseActivity(
   const bySection = new Map<string, CourseActivity[]>();
   const loaded = new Set<string>();
   const failures = new Set<string>();
+  let emitQueued = false;
+  let lastError = "";
   const emit = () => {
-    if (!active) return;
-    onChange(mergeActivity(bySection), loaded.size === sections.length && failures.size === 0);
-    onError(
-      failures.size
+    if (!active || emitQueued) return;
+    emitQueued = true;
+    queueMicrotask(() => {
+      emitQueued = false;
+
+      if (!active) return;
+      onChange(mergeActivity(bySection), loaded.size === sections.length && failures.size === 0);
+      const nextError = failures.size
         ? "No se pudieron actualizar los avisos de tus secciones. Reintenta para comprobar si hay novedades."
-        : ""
-    );
+        : "";
+
+      if (nextError !== lastError) {
+        lastError = nextError;
+        onError(nextError);
+      }
+    });
   };
 
   const syncDevActivities = () => {
@@ -693,7 +732,7 @@ export async function publishClassroomPost(
   // Implements: REQ-PUB-09
   const attachments = toAttachments(input.attachments ?? []);
 
-  let user: { uid: string; displayName?: string | null; email?: string | null };
+  let user: Pick<SessionIdentity, "uid" | "displayName" | "email">;
   try {
     user = await currentUser();
   } catch (err) {
@@ -709,7 +748,7 @@ export async function publishClassroomPost(
   }
 
   const postFields = {
-    ...authorFields(user as unknown as import("firebase/auth").User),
+    ...authorFields(user),
     courseId,
     title: input.title.trim(),
     body,

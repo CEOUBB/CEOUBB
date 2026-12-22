@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft } from "@phosphor-icons/react";
 import { ViewTransition } from "react";
 import type { Course } from "../../../lib/courses";
 import { COURSE_TABS, type Tab } from "./classroom-utils";
@@ -17,21 +18,16 @@ export function ClassroomHeader({
   return (
     <header className="classroom-top">
       <ViewTransition default="none" name={`course-${course.id}`} share="course-divider">
-        <span aria-hidden="true" className="classroom-tab num">
-          {course.code}
-        </span>
+        <div aria-hidden="true" className="course-print" />
       </ViewTransition>
       <div className="classroom-heading">
-        <span className="breadcrumb">
-          <button onClick={onBack} type="button">
-            Mis cursos
-          </button>{" "}
-          / {course.name}
-        </span>
+        <button className="classroom-back" onClick={onBack} type="button">
+          <ArrowLeft size={16} weight="bold" aria-hidden="true" /> Mis cursos
+        </button>
         <h1>{course.name}</h1>
         <p className="classroom-identity">
-          <span className="num">{course.code}</span> · Sección{" "}
-          <span className="num">{course.section}</span> · {course.period}
+          {course.code}, sección {course.section}. {course.period}
+          {course.teacher && `. ${course.teacher}`}
         </p>
       </div>
       {children}
@@ -60,7 +56,7 @@ export function ClassroomTabs({
       inert={inert}
       role={inert ? undefined : "tablist"}
     >
-      {COURSE_TABS.map(({ key, label, Icon }) => {
+      {COURSE_TABS.map(({ key, label }) => {
         const isActive = tab === key;
         return (
           <button
@@ -75,7 +71,6 @@ export function ClassroomTabs({
             tabIndex={isActive ? 0 : -1}
             type="button"
           >
-            <Icon size={18} aria-hidden="true" />
             <span>{label}</span>
             {isActive && (
               <ViewTransition default="none" name="course-tab-indicator" share="tab-indicator">

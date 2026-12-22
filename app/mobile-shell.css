@@ -44,10 +44,30 @@
     align-items: stretch;
     height: calc(var(--mobile-nav-height) + var(--safe-bottom));
     padding-bottom: var(--safe-bottom);
-    border-top: 1px solid var(--border-hairline);
     /* Superficie opaca: sin blur en móvil (REQ-CAP-09) el velo translúcido
        dejaría el rótulo activo ilegible sobre el feed que pasa por debajo. */
-    background: var(--white);
+    background: var(--navigation);
+    padding-inline: 6px;
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 5px auto calc(5px + var(--safe-bottom)) 6px;
+      z-index: -1;
+      width: calc((100% - 12px) / var(--tabs));
+      border-radius: var(--radius-lg);
+      background: var(--paper);
+      opacity: 0;
+      translate: calc(100% * var(--tab)) 0;
+      transition:
+        opacity var(--transition-fast),
+        translate 0s 140ms;
+    }
+    &:has([data-active="true"])::before {
+      opacity: 1;
+      transition:
+        opacity var(--transition-fast),
+        translate 220ms var(--ease-out-quint);
+    }
   }
 
   .mobile-nav-item {
@@ -61,41 +81,37 @@
     padding: 6px 4px;
     border: 0;
     background: none;
-    color: var(--text-muted);
+    border-radius: var(--radius-lg);
+    color: var(--navigation-text);
     font: inherit;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
   }
 
   .mobile-nav-item[data-active="true"] {
-    color: var(--color-primary);
+    margin-block: 5px;
+    color: var(--text-body);
   }
-  .mobile-nav-item:active {
-    background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+  .mobile-nav-item:not([data-active="true"]):active {
+    background: var(--navigation-hover);
   }
 
-  /* Indicador activo: la píldora detrás del icono que usa cualquier barra de
-     pestañas nativa. Una barrita de 2px arriba lee como pestaña web. */
   .mobile-nav-icon {
-    position: relative;
     display: grid;
     place-items: center;
-    width: 56px;
-    height: 30px;
-    border-radius: var(--radius-full);
-    transition: background var(--transition-fast);
+    height: 24px;
+  }
+  .mobile-nav-item:focus-visible {
+    outline-offset: -3px;
   }
 
-  .mobile-nav-item[data-active="true"] .mobile-nav-icon {
-    background: var(--color-primary-wash);
-  }
   .mobile-nav-label {
-    font-size: 11px;
-    font-weight: 500;
+    font-size: 12px;
+    font-weight: 600;
     letter-spacing: -0.005em;
   }
   .mobile-nav-item[data-active="true"] .mobile-nav-label {
-    font-weight: 600;
+    font-weight: 750;
   }
 
   .app-shell:has(.mobile-nav) .header-context {
@@ -124,7 +140,6 @@
     margin: 0;
     border: 0;
     border-radius: 0;
-    animation: palette-sheet-in 220ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .palette-field {
@@ -165,26 +180,9 @@
 
   /* El código del ramo se metía debajo del título en cuanto el nombre ocupaba
      dos líneas: en columna cada cosa tiene su renglón. */
-  .classroom-top {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-xs);
-  }
-  .classroom-meta {
-    justify-content: flex-start;
-  }
 
   /* Las pestañas del ramo se desplazan hasta el borde real de la pantalla: si el
      carril termina antes, «Notas» parece el final de la lista y no lo es. */
-  .course-tabs {
-    margin-inline: calc(-1 * var(--space-md));
-    padding-inline: var(--space-md);
-    scroll-padding-inline: var(--space-md);
-  }
-
-  .course-tabs button {
-    padding-inline: 12px;
-  }
 
   /* ── Diálogo de bloque ──────────────────────────────────── */
 
@@ -197,7 +195,6 @@
     max-height: 94dvh;
     border-radius: 18px 18px 0 0;
     border-bottom: 0;
-    animation: sheet-rise 240ms cubic-bezier(0.16, 1, 0.3, 1);
   }
 
   .planner-dialog form {
@@ -243,19 +240,6 @@
   }
 }
 
-@keyframes palette-sheet-in {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
-  }
-}
-
-@keyframes sheet-rise {
-  from {
-    transform: translateY(14px);
-  }
-}
-
 /* ── Tacto: lo que separa una web estrecha de una app ─────── */
 
 /*
@@ -264,9 +248,7 @@
   todos los estados de reposo y la respuesta pasa al momento del toque.
 */
 @media (hover: none) {
-  .course-card:hover,
   .next-eval-action:hover,
-  .course-tabs button:hover,
   .sheet-row:hover,
   .palette-item:hover,
   .icon-button:hover:not(:disabled),
@@ -276,13 +258,6 @@
     background: none;
     border-color: var(--border-hairline);
     box-shadow: none;
-  }
-
-  .course-card:hover {
-    border-color: var(--border-hairline);
-  }
-  .course-card:hover .course-action svg {
-    transform: none;
   }
   .header-search:hover {
     background: var(--canvas-soft);
@@ -298,23 +273,14 @@
     touch-action: manipulation;
   }
 
-  .course-card:active,
   .sheet-row:active,
-  .palette-item:active,
-  .course-tabs button:active {
+  .palette-item:active {
     background: var(--canvas-soft);
-  }
-
-  .next-eval-action:active,
-  .sheet-cta:active,
-  .planner-dialog-save:active {
-    transform: scale(0.985);
   }
 
   /* El cromo no se selecciona con una pulsación larga: en una app nativa
      no existe el cursor de texto sobre una pestaña. */
   .mobile-nav,
-  .course-tabs,
   .planner-strip,
   .app-header {
     user-select: none;
@@ -336,7 +302,7 @@
     padding: var(--space-lg) var(--space-md) var(--space-xl);
     gap: var(--space-md);
   }
-  .classroom-layout {
+  .classroom-layout:not(.classroom-layout-studio) {
     padding: var(--space-lg) var(--space-md) var(--space-xl);
   }
   .page-head.lead {
@@ -397,7 +363,7 @@
     letter-spacing: 0;
   }
   .next-eval-month {
-    font-size: 11.5px;
+    font-size: var(--type-caption);
   }
 
   /* El asunto de la evaluación es lo que se viene a leer: a ancho completo y
@@ -417,23 +383,6 @@
     border-top: 1px solid var(--border-hairline);
     border-radius: 0;
     font-size: 15px;
-  }
-
-  /* Las tarjetas de ramo se comportan como filas de lista: un ancho, un ritmo.
-     La portada de color se queda en banda de identificación —a 96px de alto se
-     comía un tercio de la tarjeta sin decir nada. */
-  .course-grid {
-    gap: var(--space-sm);
-  }
-  .course-thumb {
-    aspect-ratio: auto;
-    min-height: 0;
-    height: 8px;
-    border-bottom: 0;
-    background: var(--course-tone);
-  }
-  .course-card h3 {
-    font-size: 19px;
   }
 
   /* Objetivos táctiles: nada accionable por debajo de 44px de alto. */
@@ -489,7 +438,7 @@
 
 /* Implements: REQ-DELIB-04 */
 .sheet-content:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: var(--focus-outline);
   outline-offset: -2px;
 }
 
@@ -563,25 +512,8 @@
 }
 .sheet-row small {
   display: block;
-  font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: var(--type-caption);
   color: var(--text-faint);
-}
-
-.sheet-cta {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 48px;
-  margin-top: var(--space-md);
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--color-primary);
-  color: #fff;
-  font: inherit;
-  font-weight: 600;
 }
 
 .sheet-field {

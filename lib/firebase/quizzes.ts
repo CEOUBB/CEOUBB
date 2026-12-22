@@ -6,7 +6,7 @@ import type {
   QuizQuestionKind,
   QuizResult,
 } from "../quizzes.ts";
-import { cloudFunctions, currentUser, firestore } from "./sdk.ts";
+import { cloudFunctions, currentUser, firestore, isDevOrLocalEnvironment } from "./sdk.ts";
 import { iso } from "./mappers.ts";
 
 export const MAX_QUIZZES_PER_SECTION = 100;
@@ -141,10 +141,18 @@ export function watchQuizzes(
         (snapshot) => {
           const quizzes = snapshot.docs
             .map((document) => toQuiz(document.id, document.data()))
-            .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+            .sort((left, right) =>
+              right.createdAt < left.createdAt ? -1 : right.createdAt > left.createdAt ? 1 : 0
+            );
           onChange(quizzes);
         },
-        () => onError("No se pudieron cargar los cuestionarios de la sección.")
+        () => {
+          if (isDevOrLocalEnvironment()) {
+            onChange([]);
+            return;
+          }
+          onError("No se pudieron cargar los cuestionarios de la sección.");
+        }
       );
     })
     .catch(() => onError("No se pudo conectar Firebase."));

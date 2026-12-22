@@ -3,8 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import {
+  Article,
   ArrowUpRight,
   CalendarBlank,
+  CaretDown,
+  ClipboardText,
   DownloadSimple,
   EyeSlash,
   File as FileIcon,
@@ -31,8 +34,8 @@ import {
   formatSchedule,
   type FileKind,
 } from "../../../lib/course-page";
-import { formatBytes } from "../../../lib/portal-utils";
-import { safeLinkDestination } from "../../../lib/rich-text";
+import { countdown, daysUntil, evaluationUrgency, formatBytes } from "../../../lib/portal-utils";
+import { safeLinkDestination } from "../../../lib/rich-text-validate";
 import { RichText } from "./RichText";
 
 export type OpenAttachment = (file: { name: string; storagePath: string }) => void;
@@ -78,28 +81,16 @@ export function FileRow({
   label: string;
   openAttachment: OpenAttachment;
 }) {
-  const kind = fileKind(file.contentType, file.storagePath || file.name);
+  const kind = FILE_KIND_LABELS[fileKind(file.contentType, file.storagePath || file.name)];
   return (
     <button
       className="page-file"
       onClick={() => openAttachment(file)}
-      title={`Descargar ${file.name}`}
+      title={`Descargar ${file.name} (${file.size > 0 ? `${kind}, ${formatBytes(file.size)}` : kind})`}
       type="button"
     >
-      <span className="page-file-icon">
-        <FileKindIcon
-          contentType={file.contentType}
-          name={file.storagePath || file.name}
-          size={20}
-        />
-      </span>
-      <span className="page-file-text">
-        <strong>{label}</strong>
-        <small>
-          {FILE_KIND_LABELS[kind]}
-          {file.size > 0 && <span className="num"> · {formatBytes(file.size)}</span>}
-        </small>
-      </span>
+      <FileKindIcon contentType={file.contentType} name={file.storagePath || file.name} size={24} />
+      <strong>{label}</strong>
       <DownloadSimple aria-hidden="true" className="page-file-action" size={16} />
     </button>
   );
@@ -116,16 +107,25 @@ export function LinkRow({ item }: { item: CoursePost }) {
       href={safePostLink}
       rel="noopener noreferrer"
       target="_blank"
+      title={host}
     >
-      <span className="page-file-icon">
-        <LinkSimple aria-hidden="true" size={20} />
-      </span>
-      <span className="page-file-text">
-        <strong>{item.title || host}</strong>
-        <small>{host}</small>
-      </span>
+      <LinkSimple aria-hidden="true" size={24} />
+      <strong>{item.title || host}</strong>
       <ArrowUpRight aria-hidden="true" className="page-file-action" size={16} />
     </a>
+  );
+}
+
+const DUE_WINDOW_DAYS = 7;
+
+// Implements: REQ-PAGE-02
+function DueNote({ date }: { date: string }) {
+  const days = daysUntil(date);
+  if (days === null || days < 0 || days > DUE_WINDOW_DAYS) return null;
+  return (
+    <span className="page-due" data-urgency={evaluationUrgency(date)}>
+      Vence {countdown(date).toLowerCase()}
+    </span>
   );
 }
 
@@ -237,9 +237,13 @@ export function FileList({
 // Implements: REQ-PAGE-02
 export function PageItemContent({
   item,
+  expanded = false,
+  open = false,
   openAttachment,
 }: {
   item: CoursePost;
+  expanded?: boolean;
+  open?: boolean;
   openAttachment: OpenAttachment;
 }) {
   const files = filesOf(item);
@@ -256,13 +260,33 @@ export function PageItemContent({
     return <FileList files={files} firstLabel={item.title} openAttachment={openAttachment} />;
   }
 
-  return (
-    <div className="page-text">
-      {item.title && <h3>{item.title}</h3>}
+  const content = (
+    <>
       {item.body && <RichText body={item.body} />}
       {item.linkUrl && <LinkRow item={{ ...item, title: "" }} />}
       <FileList files={files} openAttachment={openAttachment} />
-    </div>
+    </>
+  );
+
+  if (expanded || !item.title)
+    return (
+      <div className="page-text">
+        {item.title && <h3>{item.title}</h3>}
+        {content}
+      </div>
+    );
+
+  const TextIcon = item.kind === "assessment" ? ClipboardText : Article;
+  return (
+    <details className="page-text" open={open}>
+      <summary>
+        <TextIcon aria-hidden="true" size={24} />
+        <h3>{item.title}</h3>
+        <DueNote date={item.dueDate} />
+        <CaretDown aria-hidden="true" className="page-text-caret" size={16} />
+      </summary>
+      <div className="page-text-body">{content}</div>
+    </details>
   );
 }
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useDeferredValue, useMemo, useState } from "react";
+import { memo, useCallback, useDeferredValue, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import {
   ArrowRight,
@@ -14,10 +14,12 @@ import type { Course } from "../../../lib/courses";
 import type { ClassroomState } from "../../../lib/firebase-classroom-client";
 import {
   PAGE_POSTS_LIMIT,
+  currentSectionId,
   sectionAnchor,
   type CoursePage as CoursePageModel,
   type PageSectionView,
 } from "../../../lib/course-page";
+import { getSantiagoDateISO } from "../../../lib/portal-utils";
 import { CoursePageSkeleton } from "../ViewSkeletons";
 import { EmptyState } from "./EmptyState";
 import { filterPostsByQuery, normalizeSearchText } from "./classroom-utils";
@@ -31,32 +33,34 @@ const CoursePageEditor = dynamic(
 
 export type ComposeSeed = { title: string; body: string };
 
-const SEARCH_THRESHOLD = 4;
+const SEARCH_THRESHOLD = 10;
 
-function collapsedKey(courseId: string) {
-  return `ceoubb:page-collapsed:${courseId}`;
+function openSectionsKey(courseId: string) {
+  return `ceoubb:page-open:${courseId}`;
 }
 
-function readCollapsed(courseId: string): Set<string> {
+function readOpenSections(courseId: string, sections: readonly PageSectionView[]): Set<string> {
+  let stored: unknown;
   try {
-    const raw = window.localStorage.getItem(collapsedKey(courseId));
-    const parsed: unknown = raw ? JSON.parse(raw) : [];
-    return new Set(Array.isArray(parsed) ? parsed.filter((id) => typeof id === "string") : []);
+    stored = JSON.parse(window.sessionStorage.getItem(openSectionsKey(courseId)) ?? "null");
   } catch {
-    return new Set();
+    stored = null;
   }
+
+  if (Array.isArray(stored)) return new Set(stored.filter((id) => typeof id === "string"));
+  return new Set([currentSectionId(sections, getSantiagoDateISO())]);
 }
 
-function storeCollapsed(courseId: string, ids: ReadonlySet<string>) {
+function storeOpenSections(courseId: string, ids: ReadonlySet<string>) {
   try {
-    window.localStorage.setItem(collapsedKey(courseId), JSON.stringify([...ids]));
+    window.sessionStorage.setItem(openSectionsKey(courseId), JSON.stringify([...ids]));
   } catch {
     return;
   }
 }
 
 // Implements: REQ-PAGE-01, REQ-PAGE-02
-function PageSectionBlock({
+const PageSectionBlock = memo(function PageSectionBlock({
   section,
   collapsed,
   onToggle,
@@ -64,10 +68,14 @@ function PageSectionBlock({
 }: {
   section: PageSectionView;
   collapsed: boolean;
-  onToggle: () => void;
+  onToggle?: (sectionId: string) => void;
   openAttachment: OpenAttachment;
 }) {
   const anchor = sectionAnchor(section.id);
+  const [opened, setOpened] = useState(!collapsed);
+
+  if (!collapsed && !opened) setOpened(true);
+
   return (
     <section
       aria-labelledby={`${anchor}-title`}
@@ -82,76 +90,149 @@ function PageSectionBlock({
             aria-controls={`${anchor}-body`}
             aria-expanded={!collapsed}
             className="page-section-toggle"
-            onClick={onToggle}
+            disabled={!onToggle}
+            onClick={() => onToggle?.(section.id)}
             type="button"
           >
-            <span aria-hidden="true" className="page-section-mark" />
             <span className="page-section-title">{section.title}</span>
-            {collapsed && (
-              <span className="page-section-count num">
-                {section.items.length} {section.items.length === 1 ? "elemento" : "elementos"}
-              </span>
-            )}
-            <CaretDown aria-hidden="true" className="page-section-caret" size={16} />
+            {onToggle && <CaretDown aria-hidden="true" className="page-section-caret" size={18} />}
           </button>
         </h2>
         <VisibilityNote hidden={section.hidden} noun="sección" publishAt={section.publishAt} />
       </header>
-      <div className="page-section-body" hidden={collapsed} id={`${anchor}-body`}>
-        {section.items.length === 0 ? (
-          <p className="page-section-empty">Esta sección aún no tiene contenido.</p>
-        ) : (
-          section.items.map((item) => (
-            <div
-              className="page-item"
-              data-hidden={item.hidden}
-              data-type={item.itemType}
-              key={item.id}
-            >
-              <PageItemContent item={item} openAttachment={openAttachment} />
-              <VisibilityNote hidden={item.hidden} noun="elemento" publishAt={item.publishAt} />
-            </div>
-          ))
-        )}
+      <div className="page-section-body" id={`${anchor}-body`} inert={collapsed}>
+        {opened &&
+          (section.items.length === 0 ? (
+            <p className="page-section-empty">Esta sección aún no tiene contenido.</p>
+          ) : (
+            section.items.map((item) => (
+              <div
+                className="page-item"
+                data-hidden={item.hidden}
+                data-type={item.itemType}
+                key={item.id}
+              >
+                <PageItemContent
+                  item={item}
+                  open={section.items.length === 1}
+                  openAttachment={openAttachment}
+                />
+                <VisibilityNote hidden={item.hidden} noun="elemento" publishAt={item.publishAt} />
+              </div>
+            ))
+          ))}
       </div>
     </section>
   );
-}
+});
 
 // Implements: REQ-PAGE-01, REQ-PAGE-05
 export function PageSectionsView({
   courseId,
   sections,
-  expanded = false,
   openAttachment,
 }: {
   courseId: string;
   sections: readonly PageSectionView[];
-  expanded?: boolean;
   openAttachment: OpenAttachment;
 }) {
-  const [collapsed, setCollapsed] = useState(() => readCollapsed(courseId));
+  const [open, setOpen] = useState(() => readOpenSections(courseId, sections));
 
-  const toggle = (sectionId: string) => {
-    const next = new Set(collapsed);
-    if (next.has(sectionId)) next.delete(sectionId);
-    else next.add(sectionId);
-    setCollapsed(next);
-    storeCollapsed(courseId, next);
-  };
+  const [query, setQuery] = useState("");
+  const deferredQuery = useDeferredValue(query.trim());
+  const itemCount = sections.reduce((total, section) => total + section.items.length, 0);
+  // Implements: REQ-PAG-06
+  const visibleSections = useMemo(() => {
+    if (!deferredQuery) return sections;
+    const needle = normalizeSearchText(deferredQuery);
+    return sections
+      .map((section) =>
+        normalizeSearchText(section.title).includes(needle)
+          ? section
+          : { ...section, items: filterPostsByQuery(section.items, deferredQuery) }
+      )
+      .filter((section) => section.items.length > 0);
+  }, [deferredQuery, sections]);
+
+  const updateOpen = useCallback(
+    (next: Set<string>) => {
+      setOpen(next);
+      storeOpenSections(courseId, next);
+    },
+    [courseId]
+  );
+
+  const toggle = useCallback(
+    (sectionId: string) => updateOpen(open.symmetricDifference(new Set([sectionId]))),
+    [open, updateOpen]
+  );
+
+  const allOpen = sections.every((section) => open.has(section.id));
 
   return (
-    <div className="page-sections">
-      {sections.map((section) => (
-        <PageSectionBlock
-          collapsed={!expanded && collapsed.has(section.id)}
-          key={section.id}
-          onToggle={() => toggle(section.id)}
-          openAttachment={openAttachment}
-          section={section}
-        />
-      ))}
-    </div>
+    <>
+      <div className="course-content-tools">
+        {itemCount >= SEARCH_THRESHOLD && (
+          <search className="classroom-search-box">
+            <MagnifyingGlass aria-hidden="true" size={16} />
+            <input
+              aria-label="Buscar en el contenido del ramo"
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Buscar en el contenido"
+              type="search"
+              value={query}
+            />
+            {query && (
+              <button
+                aria-label="Limpiar búsqueda"
+                className="search-clear-btn"
+                onClick={() => setQuery("")}
+                type="button"
+              >
+                <X aria-hidden="true" size={14} />
+              </button>
+            )}
+          </search>
+        )}
+
+        {sections.length > 1 && !deferredQuery && (
+          <button
+            className="text-link"
+            onClick={() =>
+              updateOpen(new Set(allOpen ? [] : sections.map((section) => section.id)))
+            }
+            type="button"
+          >
+            {allOpen ? "Contraer todo" : "Expandir todo"}
+          </button>
+        )}
+      </div>
+      {deferredQuery && visibleSections.length > 0 && (
+        <p className="page-search-results num" role="status">
+          {visibleSections.length === 1
+            ? "1 sección coincide"
+            : visibleSections.length + " secciones coinciden"}{" "}
+          con «{deferredQuery}».
+        </p>
+      )}
+      {visibleSections.length === 0 ? (
+        <p className="empty-row" role="status">
+          Nada en el ramo coincide con «{deferredQuery}».
+        </p>
+      ) : (
+        <div className="page-sections">
+          {visibleSections.map((section) => (
+            <PageSectionBlock
+              collapsed={!deferredQuery && !open.has(section.id)}
+              key={section.id}
+              onToggle={deferredQuery ? undefined : toggle}
+              openAttachment={openAttachment}
+              section={section}
+            />
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -166,6 +247,7 @@ export function CoursePage({
   onStartEditing,
   onFinishEditing,
   openAttachment,
+  retry,
 }: {
   course: Course;
   classroom: ClassroomState;
@@ -176,24 +258,9 @@ export function CoursePage({
   onStartEditing: () => void;
   onFinishEditing: (seed: ComposeSeed | null) => void;
   openAttachment: OpenAttachment;
+  retry: () => void;
 }) {
   const loading = classroom.postsStatus === "loading" || classroom.sectionsStatus === "loading";
-  const [query, setQuery] = useState("");
-  const deferredQuery = useDeferredValue(query.trim());
-  const itemCount = page.sections.reduce((total, section) => total + section.items.length, 0);
-  // Implements: REQ-PAG-06
-  const visibleSections = useMemo(() => {
-    if (!deferredQuery) return page.sections;
-    const needle = normalizeSearchText(deferredQuery);
-    return page.sections
-      .map((section) =>
-        normalizeSearchText(section.title).includes(needle)
-          ? section
-          : { ...section, items: filterPostsByQuery(section.items, deferredQuery) }
-      )
-      .filter((section) => section.items.length > 0);
-  }, [deferredQuery, page.sections]);
-
   if (editing && canEdit) {
     return (
       <CoursePageEditor
@@ -201,6 +268,7 @@ export function CoursePage({
         course={course}
         onDone={onFinishEditing}
         openAttachment={openAttachment}
+        retry={retry}
         teamPage={page}
       />
     );
@@ -238,42 +306,12 @@ export function CoursePage({
           title={canEdit ? "La página del ramo está vacía" : "Todavía no hay contenido"}
         />
       ) : (
-        <>
-          {itemCount >= SEARCH_THRESHOLD && (
-            <search className="classroom-search-box">
-              <MagnifyingGlass aria-hidden="true" size={16} />
-              <input
-                aria-label="Buscar en el contenido del ramo"
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Buscar en las secciones del ramo…"
-                type="search"
-                value={query}
-              />
-              {query && (
-                <button
-                  aria-label="Limpiar búsqueda"
-                  className="search-clear-btn"
-                  onClick={() => setQuery("")}
-                  type="button"
-                >
-                  <X aria-hidden="true" size={14} />
-                </button>
-              )}
-            </search>
-          )}
-          {visibleSections.length === 0 ? (
-            <p className="empty-row" role="status">
-              Nada en el ramo coincide con «{deferredQuery}».
-            </p>
-          ) : (
-            <PageSectionsView
-              courseId={course.id}
-              expanded={Boolean(deferredQuery)}
-              openAttachment={openAttachment}
-              sections={visibleSections}
-            />
-          )}
-        </>
+        <PageSectionsView
+          key={course.id}
+          courseId={course.id}
+          openAttachment={openAttachment}
+          sections={page.sections}
+        />
       )}
     </section>
   );

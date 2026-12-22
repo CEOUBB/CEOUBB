@@ -1,12 +1,24 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import {
+  EXPIRED_INTEROP_GRANT_PRUNE_BATCH,
+  EXPIRED_SESSION_PRUNE_BATCH,
+  pruneExpiredInteropGrants,
+  pruneExpiredSessionsBatch,
+} from "../../../../lib/auth.ts";
+import {
+  AUDIT_IP_PURGE_BATCH,
   auditIpRetentionCutoff,
   purgeAgedAuditIpAddresses,
-} from "../../../../lib/services/academic-catalog";
-import { purgeExpiredPendingAdeccaEnrollments } from "../../../../lib/services/adecca-import";
-import { purgeExpiredPendingMoodleEnrollments } from "../../../../lib/services/moodle-import";
+} from "../../../../lib/services/academic-catalog.ts";
+import { purgeExpiredPendingAdeccaEnrollments } from "../../../../lib/services/adecca-import.ts";
+import { purgeExpiredPendingMoodleEnrollments } from "../../../../lib/services/moodle-import.ts";
 
 export const dynamic = "force-dynamic";
+
+const MAX_AUDIT_IP_BATCHES = 50;
+const MAX_PENDING_ENROLLMENT_BATCHES = 50;
+const MAX_SESSION_PRUNE_BATCHES = 20;
+const MAX_INTEROP_GRANT_PRUNE_BATCHES = 20;
 
 /*
   Borra la IP vencida de la bitácora de notas. Muta auditoría, así que exige
@@ -21,25 +33,60 @@ function credentialMatches(header: string | null): boolean {
   return timingSafeEqual(digest(header), digest(`Bearer ${secret}`));
 }
 
-// Implements: REQ-PRIV-08
+// Implements: REQ-PRIV-08, REQ-PERF-02
 export async function GET(request: Request) {
   if (!credentialMatches(request.headers.get("authorization")))
     return Response.json({ error: "Credencial de programador inválida." }, { status: 401 });
 
   try {
-    const purged = await purgeAgedAuditIpAddresses(auditIpRetentionCutoff(new Date()));
+    const cutoff = auditIpRetentionCutoff(new Date());
+    let purged = 0;
+    for (let batch = 0; batch < MAX_AUDIT_IP_BATCHES; batch += 1) {
+      const count = await purgeAgedAuditIpAddresses(cutoff);
+      purged += count;
+      if (count < AUDIT_IP_PURGE_BATCH) break;
+    }
+
     let pendingAdeccaPurged = 0;
     let pendingMoodlePurged = 0;
-    for (let batch = 0; batch < 50; batch += 1) {
-      const [adecca, moodle] = await Promise.all([
-        purgeExpiredPendingAdeccaEnrollments(),
-        purgeExpiredPendingMoodleEnrollments(),
+    let adeccaActive = true;
+    let moodleActive = true;
+    for (
+      let batch = 0;
+      batch < MAX_PENDING_ENROLLMENT_BATCHES && (adeccaActive || moodleActive);
+      batch += 1
+    ) {
+      const [adecca, moodle]: number[] = await Promise.all([
+        adeccaActive ? purgeExpiredPendingAdeccaEnrollments() : 0,
+        moodleActive ? purgeExpiredPendingMoodleEnrollments() : 0,
       ]);
       pendingAdeccaPurged += adecca;
       pendingMoodlePurged += moodle;
-      if (adecca < 100 && moodle < 100) break;
+      adeccaActive = adecca >= 100;
+      moodleActive = moodle >= 100;
     }
-    return Response.json({ purged, pendingAdeccaPurged, pendingMoodlePurged });
+
+    let sessionsPurged = 0;
+    for (let batch = 0; batch < MAX_SESSION_PRUNE_BATCHES; batch += 1) {
+      const count = await pruneExpiredSessionsBatch(EXPIRED_SESSION_PRUNE_BATCH);
+      sessionsPurged += count;
+      if (count < EXPIRED_SESSION_PRUNE_BATCH) break;
+    }
+
+    let interopGrantsPurged = 0;
+    for (let batch = 0; batch < MAX_INTEROP_GRANT_PRUNE_BATCHES; batch += 1) {
+      const count = await pruneExpiredInteropGrants(EXPIRED_INTEROP_GRANT_PRUNE_BATCH);
+      interopGrantsPurged += count;
+      if (count < EXPIRED_INTEROP_GRANT_PRUNE_BATCH) break;
+    }
+
+    return Response.json({
+      purged,
+      pendingAdeccaPurged,
+      pendingMoodlePurged,
+      sessionsPurged,
+      interopGrantsPurged,
+    });
   } catch {
     return Response.json({ error: "No se pudo ejecutar la purga de retención." }, { status: 500 });
   }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer, useState, type FormEvent } from "react";
+import { useEffect, useReducer, useState, ViewTransition, type FormEvent } from "react";
 import { useQueryState, parseAsStringLiteral } from "nuqs";
 import { teacherTabs } from "../../lib/search-params";
 import { ArrowRight, BookOpenText, Plus, Trash, UserPlus, X } from "@phosphor-icons/react";
@@ -26,6 +26,8 @@ import {
   removeManagedAssistant,
   updateManagedCourse,
 } from "../../lib/teacher-course-client";
+import { transitionView } from "../../lib/view-transition";
+import { Screen } from "../portal-ui";
 import { GradebookSettingsEditor } from "./classroom/GradebookSettingsEditor";
 import { GradebookEditorSkeleton, TeacherCoursesBodySkeleton } from "./ViewSkeletons";
 
@@ -144,8 +146,14 @@ export function TeacherCoursesView({
   const tab = urlTab;
 
   const handleTabChange = (nextTab: ManagerTab) => {
-    setUrlTab(nextTab);
-    dispatch({ type: "SET_TAB", tab: nextTab });
+    const order = teacherTabs.indexOf(nextTab) - teacherTabs.indexOf(tab);
+    transitionView(
+      () => {
+        void setUrlTab(nextTab);
+        dispatch({ type: "SET_TAB", tab: nextTab });
+      },
+      order > 0 ? "tab-forward" : "tab-back"
+    );
   };
 
   const reload = async (preferredId?: string) => {
@@ -199,10 +207,7 @@ export function TeacherCoursesView({
   return (
     <section className="teacher-manager">
       <header className="teacher-manager-hero">
-        <div>
-          <h1>Administrar ramos</h1>
-          <p>Crea tu sección y mantén su ficha, evaluaciones y ayudantes desde un solo lugar.</p>
-        </div>
+        <h1>Administrar ramos</h1>
         <button
           aria-expanded={creating}
           className={`${creating ? "secondary-button" : "primary-button"} teacher-create-trigger`}
@@ -280,13 +285,10 @@ export function TeacherCoursesView({
               style={{ "--course-tone": selected.tone } as React.CSSProperties}
             >
               <div className="teacher-course-heading">
-                <span aria-hidden="true" className="classroom-tab">
-                  {selected.code}
-                </span>
                 <div>
                   <h2>{selected.name}</h2>
                   <p className="num">
-                    {selected.period} · Sección {selected.section}
+                    {selected.code} · Sección {selected.section} · {selected.period}
                   </p>
                 </div>
                 <button
@@ -321,11 +323,13 @@ export function TeacherCoursesView({
                 </ManagerTabButton>
               </div>
 
-              {tab === "data" && (
-                <CourseDataForm course={selected} key={selected.id} onUpdated={handleUpdated} />
-              )}
-              {tab === "evaluations" && <CourseEvaluations course={selected} key={selected.id} />}
-              {tab === "assistants" && <CourseAssistants course={selected} key={selected.id} />}
+              <Screen key={tab}>
+                {tab === "data" && (
+                  <CourseDataForm course={selected} key={selected.id} onUpdated={handleUpdated} />
+                )}
+                {tab === "evaluations" && <CourseEvaluations course={selected} key={selected.id} />}
+                {tab === "assistants" && <CourseAssistants course={selected} key={selected.id} />}
+              </Screen>
             </div>
           )}
         </div>
@@ -352,6 +356,11 @@ function ManagerTabButton({
       type="button"
     >
       {children}
+      {active && (
+        <ViewTransition default="none" name="manager-tab-indicator" share="tab-indicator">
+          <span aria-hidden="true" className="manager-tab-indicator" />
+        </ViewTransition>
+      )}
     </button>
   );
 }
@@ -415,9 +424,6 @@ function CreateCourseForm({
       style={{ "--course-tone": courseToneValue(tone) } as React.CSSProperties}
     >
       <div className="teacher-form-heading">
-        <span aria-hidden="true" className="classroom-tab">
-          {code.trim() || "Nuevo ramo"}
-        </span>
         <h2>Datos académicos esenciales</h2>
         {period && <p>{period.label}</p>}
       </div>
@@ -538,7 +544,8 @@ function CourseDataForm({
 }) {
   const [working, setWorking] = useState(false);
   const [status, setStatus] = useState("");
-  const [tone, setTone] = useState<CourseTone>(course.toneKey);
+  const [selectedTone, setSelectedTone] = useState<CourseTone | null>(null);
+  const tone = selectedTone ?? course.toneKey;
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -566,10 +573,7 @@ function CourseDataForm({
 
   return (
     <form className="teacher-config-panel" onSubmit={submit}>
-      <div className="teacher-panel-intro">
-        <h3>Datos del ramo</h3>
-        <p>Esta información aparece en la portada y en la navegación de tus estudiantes.</p>
-      </div>
+      <h3 className="sr-only">Datos del ramo</h3>
       <div className="teacher-form-grid">
         <label className="teacher-field-full">
           Nombre visible
@@ -589,7 +593,7 @@ function CourseDataForm({
           Sala o enlace
           <input defaultValue={course.room} maxLength={80} name="room" />
         </label>
-        <TonePicker onChange={setTone} value={tone} />
+        <TonePicker onChange={setSelectedTone} value={tone} />
         <label className="teacher-field-full">
           Descripción
           <textarea defaultValue={course.summary} maxLength={2000} name="summary" rows={5} />
@@ -620,7 +624,7 @@ function CourseEvaluations({ course }: { course: ManagedCourse }) {
   useEffect(() => {
     let stop: (() => void) | undefined;
     let active = true;
-    import("../../lib/firebase-classroom-client")
+    import("../../lib/firebase/grades")
       .then(({ watchGradebook }) => {
         if (!active) return;
         stop = watchGradebook(
@@ -655,7 +659,7 @@ function CourseEvaluations({ course }: { course: ManagedCourse }) {
   return (
     <section className="teacher-config-panel">
       <div className="teacher-panel-intro">
-        <h3>Evaluaciones</h3>
+        <h3 className="sr-only">Evaluaciones</h3>
         <p>Define el esquema completo; la suma debe ser exactamente 100%.</p>
       </div>
       {loading && <GradebookEditorSkeleton />}
@@ -761,7 +765,7 @@ function CourseAssistants({ course }: { course: ManagedCourse }) {
   return (
     <section className="teacher-config-panel">
       <div className="teacher-panel-intro">
-        <h3>Ayudantes</h3>
+        <h3 className="sr-only">Ayudantes</h3>
         <p>Designa estudiantes ya registrados con su correo institucional UBB.</p>
       </div>
       <form className="teacher-assistant-form" onSubmit={assign}>

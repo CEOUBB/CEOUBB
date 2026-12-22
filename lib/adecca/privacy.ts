@@ -9,6 +9,8 @@ const CREDENTIAL_ASSIGNMENT_PATTERN = new RegExp(
   "giu"
 );
 const HTTP_URL_PATTERN = /https?:\/\/[^\s<>"']+/giu;
+// eslint-disable-next-line no-control-regex
+const INVALID_URL_CHAR_PATTERN = /[\u0000-\u001f\u007f\s]/u;
 const SECRET_WORDS = new Set([
   "apikey",
   "authorization",
@@ -120,7 +122,7 @@ function urlContainsPersonalData(url: URL) {
   return values.some((value) => value === null || containsPersonalData(value));
 }
 
-function containsDirectCredentialMaterial(value: string) {
+export function containsDirectCredentialMaterial(value: string) {
   return (
     patternMatches(CREDENTIAL_ASSIGNMENT_PATTERN, value) ||
     patternMatches(BEARER_PATTERN, value) ||
@@ -130,11 +132,9 @@ function containsDirectCredentialMaterial(value: string) {
 
 function parsedHttpUrl(value: string) {
   const candidate = value.trim();
-  const hasInvalidCharacter = Array.from(candidate).some((character) => {
-    const code = character.charCodeAt(0);
-    return code <= 0x1f || code === 0x7f || /\s/u.test(character);
-  });
-  if (!candidate || hasInvalidCharacter) return null;
+
+  if (!candidate || INVALID_URL_CHAR_PATTERN.test(candidate)) return null;
+
   try {
     const url = new URL(candidate);
     return url.protocol === "http:" || url.protocol === "https:" ? url : null;
@@ -239,26 +239,31 @@ export function isAdeccaHost(hostname: string) {
     .some((label) => label.includes("adecca"));
 }
 
-export function safeAdeccaHttpUrl(value: string) {
+export function safeAdeccaHttpUrl(value: string, options?: { skipSecretCheck?: boolean }) {
   const url = parsedHttpUrl(value);
+
   if (
     !url ||
     url.username ||
     url.password ||
     isAdeccaHost(url.hostname) ||
-    urlContainsSecretMaterial(url) ||
+    (!options?.skipSecretCheck && urlContainsSecretMaterial(url)) ||
     urlContainsPersonalData(url)
   ) {
     return "";
   }
+
   return url.href;
 }
 
-export function containsUnsafeHttpUrl(value: string) {
+export function containsUnsafeHttpUrl(value: string, options?: { skipSecretCheck?: boolean }) {
   HTTP_URL_PATTERN.lastIndex = 0;
+
   for (const match of value.matchAll(HTTP_URL_PATTERN)) {
     const candidate = trimUrlProsePunctuation(match[0]);
-    if (!safeAdeccaHttpUrl(candidate)) return true;
+
+    if (!safeAdeccaHttpUrl(candidate, options)) return true;
   }
+
   return false;
 }

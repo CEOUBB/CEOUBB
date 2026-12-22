@@ -2,12 +2,23 @@
 
 // Implements: REQ-QUIZ-01, REQ-QUIZ-02
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import type { Course } from "../../../lib/courses.ts";
-import { watchQuizzes, type ClassroomState } from "../../../lib/firebase-classroom-client.ts";
+import type { ClassroomState } from "../../../lib/firebase/posts.ts";
+import { watchQuizzes } from "../../../lib/firebase/quizzes.ts";
 import type { QuizDefinition } from "../../../lib/quizzes.ts";
 import type { Note } from "./classroom-utils.ts";
-import { TeacherQuizzes } from "./TeacherQuizzes.tsx";
-import { StudentQuizzes } from "./StudentQuizzes.tsx";
+import { QuizListSkeleton } from "../ViewSkeletons";
+
+const TeacherQuizzes = dynamic(
+  () => import("./TeacherQuizzes.tsx").then((module) => module.TeacherQuizzes),
+  { ssr: false, loading: () => <QuizListSkeleton teacher /> }
+);
+
+const StudentQuizzes = dynamic(
+  () => import("./StudentQuizzes.tsx").then((module) => module.StudentQuizzes),
+  { ssr: false, loading: () => <QuizListSkeleton /> }
+);
 
 export function QuizzesSection({
   course,

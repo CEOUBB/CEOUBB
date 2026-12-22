@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Course } from "../../../lib/courses";
 import type { CourseActivity, CourseGradebook } from "../../../lib/firebase-classroom-client";
 import { DAY_END_HOUR, DAY_START_HOUR, shiftDate, stepDate } from "../../../lib/planner";
@@ -32,6 +32,14 @@ import { MiniMonth } from "./MiniMonth";
 import type { PendingRange } from "./PlannerColumn";
 import { QuickCreate } from "./QuickCreate";
 
+const EMPTY_RANGE: string[] = [];
+
+function defaultHourFor(day: string, today: string): number {
+  return day === today
+    ? Math.min(Math.max(Math.ceil(getSantiagoMinutes() / 60), DAY_START_HOUR), DAY_END_HOUR - 1)
+    : 9;
+}
+
 export function CalendarView({
   courses,
   gradebooks,
@@ -57,9 +65,18 @@ export function CalendarView({
   const [pendingDelete, setPendingDelete] = useState<PlannerItem | null>(null);
   const [alert, setAlert] = useState("");
   const [notice, setNotice] = useState("");
-  const [nowMinutes, setNowMinutes] = useState(getSantiagoMinutes);
   const shortcutsButton = useRef<HTMLButtonElement>(null);
   const compact = useCompactViewport();
+  const dateRef = useRef(date);
+  const viewRef = useRef(view);
+  const compactRef = useRef(compact);
+
+  useLayoutEffect(() => {
+    dateRef.current = date;
+    viewRef.current = view;
+    compactRef.current = compact;
+  }, [compact, date, view]);
+
   const hiddenCourses = useMemo(() => new Set(hidden), [hidden]);
   const { days, loadDays, loaded, items, marks, upcoming, byDay, tones, summary, setCompleted } =
     useCalendarData({
@@ -78,78 +95,102 @@ export function CalendarView({
     setCompleted,
   });
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setNowMinutes(getSantiagoMinutes()), 60000);
-    return () => window.clearInterval(timer);
-  }, []);
-
   const peekCourse = peek?.item.courseId
     ? courses.find((course) => course.id === peek.item.courseId)
     : undefined;
-  const nowHour = Math.min(Math.max(Math.floor(nowMinutes / 60), DAY_START_HOUR), DAY_END_HOUR - 1);
-  const defaultHour = (day: string) =>
-    day === today
-      ? Math.min(Math.max(Math.ceil(nowMinutes / 60), DAY_START_HOUR), DAY_END_HOUR - 1)
-      : 9;
 
-  const goTo = (next: string) => {
-    setDirection(next > date ? 1 : next < date ? -1 : 0);
+  const goTo = useCallback((next: string) => {
+    const current = dateRef.current;
+    setDirection(next > current ? 1 : next < current ? -1 : 0);
     setDate(next);
     setAlert("");
-  };
-  const step = (sign: 1 | -1) => goTo(stepDate(view, date, sign));
-  const changeView = (next: View) => {
+  }, []);
+
+  const step = useCallback(
+    (sign: 1 | -1) => goTo(stepDate(viewRef.current, dateRef.current, sign)),
+    [goTo]
+  );
+
+  const changeView = useCallback((next: View) => {
     storeCalendarSetting(CALENDAR_VIEW_KEY, next);
     setDirection(0);
     setView(next);
-  };
-  const openDay = (day: string) => {
-    goTo(day);
-    changeView("day");
-  };
+  }, []);
+
+  const openDay = useCallback(
+    (day: string) => {
+      goTo(day);
+      changeView("day");
+    },
+    [changeView, goTo]
+  );
+
   const toggleSide = () => {
     storeCalendarSetting(CALENDAR_SIDE_KEY, sideOpen ? "closed" : "open");
     setSideOpen(!sideOpen);
   };
-  const toggleCourse = (courseId: string) =>
-    setHidden((current) =>
-      current.includes(courseId) ? current.filter((id) => id !== courseId) : [...current, courseId]
-    );
 
-  const newBlock = (day = date) => {
-    const hour = defaultHour(day);
-    setDraft(draftFor(day, hour * 60, Math.min(hour + 1, DAY_END_HOUR) * 60));
-  };
+  const toggleCourse = useCallback(
+    (courseId: string) =>
+      setHidden((current) =>
+        current.includes(courseId)
+          ? current.filter((id) => id !== courseId)
+          : [...current, courseId]
+      ),
+    []
+  );
+
+  const newBlock = useCallback(
+    (day?: string) => {
+      const targetDay = day ?? dateRef.current;
+      const hour = defaultHourFor(targetDay, today);
+      setDraft(draftFor(targetDay, hour * 60, Math.min(hour + 1, DAY_END_HOUR) * 60));
+    },
+    [today]
+  );
 
   // Implements: REQ-CEO72-06
-  const createAt = (day: string, start: number, end: number, anchor: AnchorRect) => {
+  const createAt = useCallback((day: string, start: number, end: number, anchor: AnchorRect) => {
     setPeek(null);
-    if (compact) setDraft(draftFor(day, start, end));
-    else setQuick({ range: { day, start, end }, anchor });
-  };
 
-  const openItem = (item: PlannerItem, anchor: AnchorRect) => {
+    if (compactRef.current) setDraft(draftFor(day, start, end));
+    else setQuick({ range: { day, start, end }, anchor });
+  }, []);
+
+  const openItem = useCallback((item: PlannerItem, anchor: AnchorRect) => {
     if (item.source === "user_personal") setDraft(draftOf(item));
     else setPeek({ item, anchor });
-  };
+  }, []);
 
-  const openUpcoming = (item: PlannerItem, anchor: AnchorRect) => {
-    setPicker(null);
-    goTo(item.date);
-    setPeek({ item, anchor });
-  };
+  const editItem = useCallback((item: PlannerItem) => {
+    setDraft(draftOf(item));
+  }, []);
 
-  const plan = (item: PlannerItem) => {
-    const day = item.date > today ? shiftDate(item.date, -1) : today;
-    const hour = defaultHour(day);
-    setPeek(null);
-    setPicker(null);
-    setDraft({
-      ...draftFor(day, hour * 60, Math.min(hour + 1, DAY_END_HOUR) * 60),
-      title: `Preparar ${item.title}`.slice(0, 120),
-      courseId: item.courseId ?? "",
-    });
-  };
+  const openUpcoming = useCallback(
+    (item: PlannerItem, anchor: AnchorRect) => {
+      setPicker(null);
+      goTo(item.date);
+      setPeek({ item, anchor });
+    },
+    [goTo]
+  );
+
+  const plan = useCallback(
+    (item: PlannerItem) => {
+      const day = item.date > today ? shiftDate(item.date, -1) : today;
+      const hour = defaultHourFor(day, today);
+      setPeek(null);
+      setPicker(null);
+      setDraft({
+        ...draftFor(day, hour * 60, Math.min(hour + 1, DAY_END_HOUR) * 60),
+        title: `Preparar ${item.title}`.slice(0, 120),
+        courseId: item.courseId ?? "",
+      });
+    },
+    [today]
+  );
+
+  const sideRange = view === "week" ? days : EMPTY_RANGE;
 
   useShortcutKeys((key) => {
     const option = VIEWS.find((entry) => entry.key === key);
@@ -203,7 +244,7 @@ export function CalendarView({
             onPick={goTo}
             onPlan={plan}
             onToggleCourse={toggleCourse}
-            range={view === "week" ? days : []}
+            range={sideRange}
             selected={date}
             showUpcoming={view !== "agenda"}
             today={today}
@@ -214,13 +255,11 @@ export function CalendarView({
             date={date}
             days={days}
             direction={direction}
-            firstFreeHour={nowHour}
             items={items}
             loadDays={loadDays}
             loaded={loaded}
-            nowMinutes={nowMinutes}
             onCreate={createAt}
-            onEdit={(item) => setDraft(draftOf(item))}
+            onEdit={editItem}
             onGoTo={goTo}
             onMove={reschedule}
             onNewBlock={newBlock}
@@ -241,6 +280,7 @@ export function CalendarView({
         <QuickCreate
           anchor={quick.anchor}
           courses={courses}
+          key={`${quick.range.day}-${quick.range.start}-${quick.range.end}`}
           onClose={() => setQuick(null)}
           onMore={(values) => {
             setQuick(null);
@@ -273,7 +313,7 @@ export function CalendarView({
               setPicker(null);
               goTo(day);
             }}
-            range={view === "week" ? days : []}
+            range={sideRange}
             selected={date}
             today={today}
           />

@@ -7,8 +7,10 @@ import {
   matriculas,
   periodos,
   secciones,
+  sectionProfiles,
   users,
 } from "../../db/schema.ts";
+import { courseToneValue } from "../course-management.ts";
 import { SECTION_ROLES, type SectionMembership, type SectionRole } from "../section-roles.ts";
 import { emptyParticipantCounts, type ParticipantRoleCounts } from "../participants.ts";
 
@@ -116,6 +118,31 @@ export async function listUserSections(
   return paginate(rows, limit, (row) => row.seccionId);
 }
 
+export async function withCourseTones<T extends { seccionId: string }>(
+  sections: T[]
+): Promise<(T & { tono: string | null })[]> {
+  const profiles = sections.length
+    ? await getDb()
+        .select({ seccionId: sectionProfiles.seccionId, tone: sectionProfiles.tone })
+        .from(sectionProfiles)
+        .where(
+          inArray(
+            sectionProfiles.seccionId,
+            sections.map((section) => section.seccionId)
+          )
+        )
+        .limit(sections.length)
+        .catch((toneError) => {
+          console.error("[Course Tones]:", toneError);
+          return [];
+        })
+    : [];
+  const tones = new Map(
+    profiles.map((profile) => [profile.seccionId, courseToneValue(profile.tone)])
+  );
+  return sections.map((section) => ({ ...section, tono: tones.get(section.seccionId) ?? null }));
+}
+
 /** Identificadores de sección que alimentan las escuchas de Firestore. */
 // Implements: REQ-ASST-02
 export async function listUserSectionMemberships(
@@ -220,20 +247,23 @@ export async function countSectionRosterByRole(
   seccionId: string,
   query?: string
 ): Promise<ParticipantRoleCounts> {
-  const rows = await getDb()
-    .select({ role: matriculas.rolSeccion, count: sql<number>`count(*)` })
-    .from(matriculas)
-    .innerJoin(users, eq(matriculas.usuarioId, users.id))
-    .where(
-      and(
-        eq(matriculas.seccionId, seccionId),
-        eq(matriculas.estado, "activa"),
-        rosterSearchCondition(query)
-      )
-    )
-    .groupBy(matriculas.rolSeccion)
-    .limit(SECTION_ROLES.length);
+  const search = rosterSearchCondition(query);
+  const rows = search
+    ? await getDb()
+        .select({ role: matriculas.rolSeccion, count: sql<number>`count(*)` })
+        .from(matriculas)
+        .innerJoin(users, eq(matriculas.usuarioId, users.id))
+        .where(and(eq(matriculas.seccionId, seccionId), eq(matriculas.estado, "activa"), search))
+        .groupBy(matriculas.rolSeccion)
+        .limit(SECTION_ROLES.length)
+    : await getDb()
+        .select({ role: matriculas.rolSeccion, count: sql<number>`count(*)` })
+        .from(matriculas)
+        .where(and(eq(matriculas.seccionId, seccionId), eq(matriculas.estado, "activa")))
+        .groupBy(matriculas.rolSeccion)
+        .limit(SECTION_ROLES.length);
   const counts = emptyParticipantCounts();
+
   for (const row of rows) counts[row.role] = Number(row.count);
   return counts;
 }

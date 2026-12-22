@@ -1,11 +1,12 @@
-import { getSessionUser } from "../../../../../../lib/auth";
-import { isSectionId } from "../../../../../../lib/section-roles";
+import { privateJson, readBoundedJson } from "../../../../../../lib/api-http.ts";
+import { getSessionUser } from "../../../../../../lib/auth.ts";
+import { isSectionId } from "../../../../../../lib/section-roles.ts";
 import type {
   MoodleImportPost,
   MoodleImportReport,
   MoodleImportSource,
   MoodleRosterParticipant,
-} from "../../../../../../lib/moodle/types";
+} from "../../../../../../lib/moodle/types.ts";
 import {
   authorizeMoodleImport,
   completeMoodleImport,
@@ -15,14 +16,16 @@ import {
   reconcileMoodleRoster,
   startMoodleImport,
   writeMoodleImportPosts,
-} from "../../../../../../lib/services/moodle-import";
+} from "../../../../../../lib/services/moodle-import.ts";
 
 export const dynamic = "force-dynamic";
+
+const MAX_MOODLE_IMPORT_BODY_BYTES = 2 * 1024 * 1024;
 
 type MoodleRouteContext = { params: Promise<{ sectionId: string }> };
 
 function failure(message: string, status: number, code: string) {
-  return Response.json({ error: message, code }, { status });
+  return privateJson({ error: message, code }, { status });
 }
 
 function sourceFrom(value: unknown): MoodleImportSource {
@@ -115,7 +118,7 @@ export async function GET(request: Request, context: MoodleRouteContext) {
     const limit = Number.parseInt(url.searchParams.get("limit") ?? "20", 10);
     const before = url.searchParams.get("before") || undefined;
     const imports = await listMoodleImports(sectionId, Number.isFinite(limit) ? limit : 20, before);
-    return Response.json({ imports });
+    return privateJson({ imports });
   } catch (error) {
     return handleError(error);
   }
@@ -124,13 +127,33 @@ export async function GET(request: Request, context: MoodleRouteContext) {
 // Implements: REQ-MOODLE-05, REQ-MOODLE-06, REQ-MOODLE-07, REQ-MOODLE-08
 export async function POST(request: Request, context: MoodleRouteContext) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (
+    (origin && origin !== new URL(request.url).origin) ||
+    request.headers.get("sec-fetch-site")?.trim().toLowerCase() === "cross-site"
+  ) {
     return failure("Origen no autorizado.", 403, "UNAUTHORIZED_ORIGIN");
   }
 
   try {
     const { actor, sectionId } = await sessionAndSection(request, context);
-    let input: {
+    const parsedBody = await readBoundedJson(request, MAX_MOODLE_IMPORT_BODY_BYTES);
+    if (!parsedBody.ok) {
+      return failure(
+        parsedBody.status === 413
+          ? parsedBody.error
+          : "El cuerpo de la petición no es un JSON válido.",
+        parsedBody.status,
+        parsedBody.status === 413 ? "PAYLOAD_TOO_LARGE" : "INVALID_JSON"
+      );
+    }
+    if (
+      !parsedBody.value ||
+      typeof parsedBody.value !== "object" ||
+      Array.isArray(parsedBody.value)
+    ) {
+      return failure("El cuerpo de la petición no es válido.", 400, "INVALID_IMPORT_BATCH");
+    }
+    const input = parsedBody.value as {
       action?: string;
       source?: unknown;
       sourceKey?: string;
@@ -140,14 +163,9 @@ export async function POST(request: Request, context: MoodleRouteContext) {
       report?: MoodleImportReport;
       warningCount?: number;
     };
-    try {
-      input = (await request.json()) as typeof input;
-    } catch {
-      return failure("El cuerpo de la petición no es un JSON válido.", 400, "INVALID_JSON");
-    }
     if (input.action === "start") {
       await purgeExpiredPendingMoodleEnrollments();
-      return Response.json(await startMoodleImport(actor, sectionId, sourceFrom(input.source)));
+      return privateJson(await startMoodleImport(actor, sectionId, sourceFrom(input.source)));
     }
     if (input.action === "content") {
       const sourceKey = typeof input.sourceKey === "string" ? input.sourceKey : "";
@@ -159,7 +177,7 @@ export async function POST(request: Request, context: MoodleRouteContext) {
           400
         );
       }
-      return Response.json(
+      return privateJson(
         await writeMoodleImportPosts(actor, sectionId, sourceKey, fingerprint, input.posts ?? [])
       );
     }
@@ -171,7 +189,7 @@ export async function POST(request: Request, context: MoodleRouteContext) {
           400
         );
       }
-      return Response.json(
+      return privateJson(
         await reconcileMoodleRoster(sectionId, input.fingerprint, input.participants ?? [])
       );
     }
@@ -188,7 +206,7 @@ export async function POST(request: Request, context: MoodleRouteContext) {
           400
         );
       }
-      return Response.json(await completeMoodleImport(sectionId, input.report, input.warningCount));
+      return privateJson(await completeMoodleImport(sectionId, input.report, input.warningCount));
     }
     return failure("Acción de importación desconocida.", 400, "INVALID_IMPORT_BATCH");
   } catch (error) {

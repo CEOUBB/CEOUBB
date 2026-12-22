@@ -1,8 +1,11 @@
 "use client";
 
 import {
+  memo,
+  useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -11,6 +14,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
+import dynamic from "next/dynamic";
 import { Reorder, useDragControls } from "motion/react";
 import {
   ArrowClockwise,
@@ -52,6 +56,7 @@ import {
   type PageSectionView,
 } from "../../../lib/course-page";
 import { useHydratedReducedMotion } from "../../../lib/hooks/use-hydrated-reduced-motion";
+import { afterExit } from "../../../lib/view-transition";
 import { persistDefaultEditor, readDefaultEditor } from "../../../lib/publication-workflow";
 import { toast } from "../../../lib/toast";
 import { PageSectionsView, type ComposeSeed } from "./CoursePage";
@@ -59,7 +64,6 @@ import { PageItemContent, VisibilityNote, type OpenAttachment } from "./CoursePa
 import { CourseTrashDialog } from "./CourseTrashDialog";
 import { PageDialog } from "./PageDialog";
 import { PublishConfirmDialog } from "./PublishPanels";
-import { RichPostEditor } from "./RichPostEditor";
 import {
   itemLabel,
   arrangePage,
@@ -69,6 +73,14 @@ import {
   type Order,
   type Upload,
 } from "./use-page-editing";
+
+const RichPostEditor = dynamic(
+  () => import("./RichPostEditor").then((module) => ({ default: module.RichPostEditor })),
+  { ssr: false }
+);
+
+const EMPTY_UPLOADS: Upload[] = [];
+const EMPTY_IDS: string[] = [];
 
 const FILE_ACCEPT =
   ".pdf,.zip,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv,image/png,image/jpeg,image/webp";
@@ -110,17 +122,21 @@ function localInputValue(date: Date) {
 // Implements: REQ-PAGE-03
 function ActionMenu({
   label,
+  onClose,
   children,
 }: {
   label: string;
+  onClose?: () => void;
   children: (menuId: string) => ReactNode;
 }) {
   const id = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
 
   return (
     <>
       <button
+        aria-expanded={open}
         aria-haspopup="menu"
         aria-label={label}
         className="page-tool"
@@ -146,31 +162,46 @@ function ActionMenu({
         onBeforeToggle={(event) => {
           if (event.newState !== "open") return;
           const anchor = buttonRef.current?.getBoundingClientRect();
-          if (!anchor) return;
-          const menu = event.currentTarget;
-          menu.style.setProperty(
-            "--menu-right",
-            `${Math.round(document.documentElement.clientWidth - anchor.right)}px`
-          );
-          menu.style.setProperty("--menu-y", `${Math.round(anchor.bottom + 6)}px`);
+
+          if (anchor) {
+            const menu = event.currentTarget;
+            menu.style.setProperty(
+              "--menu-right",
+              `${Math.round(document.documentElement.clientWidth - anchor.right)}px`
+            );
+            menu.style.setProperty("--menu-y", `${Math.round(anchor.bottom + 6)}px`);
+            menu.style.transformOrigin = "";
+          }
+          setOpen(true);
         }}
         onToggle={(event) => {
-          if (event.newState !== "open") return;
-          const anchor = buttonRef.current?.getBoundingClientRect();
           const menu = event.currentTarget;
-          const { height } = menu.getBoundingClientRect();
-          if (anchor && anchor.bottom + 6 + height > window.innerHeight - 8)
+
+          if (event.newState !== "open") {
+            afterExit(menu, () => {
+              if (menu.matches(":popover-open")) return;
+              setOpen(false);
+              onClose?.();
+            });
+            return;
+          }
+          const anchor = buttonRef.current?.getBoundingClientRect();
+          const height = menu.offsetHeight;
+
+          if (anchor && anchor.bottom + 6 + height > window.innerHeight - 8) {
             menu.style.setProperty(
               "--menu-y",
               `${Math.round(Math.max(8, anchor.top - height - 6))}px`
             );
+            menu.style.transformOrigin = "bottom right";
+          }
           menu.querySelector<HTMLButtonElement>("[role=menuitem]:not(:disabled)")?.focus();
         }}
         popover="auto"
         role="menu"
         tabIndex={-1}
       >
-        {children(id)}
+        {open ? children(id) : null}
       </div>
     </>
   );
@@ -499,24 +530,17 @@ function handleKeys(
   move(next);
 }
 
-function EditableItem({
+const EditableItem = memo(function EditableItem({
   item,
   index,
   total,
   sectionId,
   sections,
   editing,
+  actions,
   openAttachment,
   onDragEnd,
-  onEdit,
-  onCancelEdit,
-  onSave,
-  onMove,
-  onMoveToSection,
-  onToggleHidden,
-  onSchedule,
-  onDuplicate,
-  onDelete,
+  onEditingChange,
 }: {
   item: CoursePost;
   index: number;
@@ -524,23 +548,17 @@ function EditableItem({
   sectionId: string;
   sections: readonly PageSectionView[];
   editing: boolean;
+  actions: ItemActions;
   openAttachment: OpenAttachment;
-  onDragEnd: () => void;
-  onEdit: () => void;
-  onCancelEdit: () => void;
-  onSave: (values: ItemValues) => Promise<boolean>;
-  onMove: (index: number) => void;
-  onMoveToSection: (sectionId: string) => void;
-  onToggleHidden: () => void;
-  onSchedule: () => void;
-  onDuplicate: () => void;
-  onDelete: () => void;
+  onDragEnd: (sectionId: string) => void;
+  onEditingChange: (value: Editing) => void;
 }) {
   const controls = useDragControls();
   const reducedMotion = useHydratedReducedMotion();
   const [lifted, setLifted] = useState(false);
   const [moving, setMoving] = useState(false);
   const name = itemLabel(item);
+  const handleResetMoving = useCallback(() => setMoving(false), []);
 
   return (
     <Reorder.Item
@@ -553,7 +571,7 @@ function EditableItem({
       dragListener={false}
       onDragEnd={() => {
         setLifted(false);
-        onDragEnd();
+        onDragEnd(sectionId);
       }}
       onDragStart={() => setLifted(true)}
       transition={reducedMotion ? INSTANT : SPRING}
@@ -562,7 +580,11 @@ function EditableItem({
       <button
         aria-label={`Mover ${name}. Usa las flechas arriba y abajo para reordenar.`}
         className="page-handle"
-        onKeyDown={(event) => handleKeys(event, index, total, onMove)}
+        onKeyDown={(event) =>
+          handleKeys(event, index, total, (targetIndex) =>
+            actions.move(item.id, sectionId, targetIndex)
+          )
+        }
         onPointerDown={(event) => controls.start(event)}
         type="button"
       >
@@ -572,19 +594,19 @@ function EditableItem({
         {editing ? (
           <ItemForm
             initial={{ title: item.title, body: item.body, linkUrl: item.linkUrl ?? "" }}
-            onCancel={onCancelEdit}
-            onSave={onSave}
+            onCancel={() => onEditingChange(null)}
+            onSave={(values) => actions.save(item.id, values)}
             type={item.itemType}
           />
         ) : (
           <>
-            <PageItemContent item={item} openAttachment={openAttachment} />
+            <PageItemContent expanded item={item} openAttachment={openAttachment} />
             <VisibilityNote hidden={item.hidden} noun="elemento" publishAt={item.publishAt} />
           </>
         )}
       </div>
       {!editing && (
-        <ActionMenu label={`Acciones de ${name}`}>
+        <ActionMenu label={`Acciones de ${name}`} onClose={handleResetMoving}>
           {(menuId) =>
             moving ? (
               <>
@@ -598,7 +620,7 @@ function EditableItem({
                     menuId={menuId}
                     onSelect={() => {
                       setMoving(false);
-                      onMoveToSection(section.id);
+                      actions.moveToSection(item.id, section.id);
                     }}
                   />
                 ))}
@@ -610,7 +632,7 @@ function EditableItem({
                   label="Editar"
                   menuId={menuId}
                   onSelect={() => {
-                    onEdit();
+                    onEditingChange({ kind: "edit", itemId: item.id });
                   }}
                 />
                 {sections.length > 1 && (
@@ -625,7 +647,7 @@ function EditableItem({
                   label={item.hidden ? "Mostrar a estudiantes" : "Ocultar a estudiantes"}
                   menuId={menuId}
                   onSelect={() => {
-                    onToggleHidden();
+                    actions.toggleHidden(item);
                   }}
                 />
                 <MenuItem
@@ -633,7 +655,7 @@ function EditableItem({
                   label="Mostrar desde una fecha"
                   menuId={menuId}
                   onSelect={() => {
-                    onSchedule();
+                    actions.schedule(item);
                   }}
                 />
                 <MenuItem
@@ -641,7 +663,7 @@ function EditableItem({
                   label="Duplicar"
                   menuId={menuId}
                   onSelect={() => {
-                    onDuplicate();
+                    actions.duplicate(item.id);
                   }}
                 />
                 <MenuItem
@@ -650,7 +672,7 @@ function EditableItem({
                   label="Eliminar"
                   menuId={menuId}
                   onSelect={() => {
-                    onDelete();
+                    actions.remove(item.id);
                   }}
                 />
               </>
@@ -660,7 +682,7 @@ function EditableItem({
       )}
     </Reorder.Item>
   );
-}
+});
 
 // Implements: REQ-PAGE-01, REQ-PAGE-03, REQ-PAGE-04, REQ-PAGE-05, REQ-PAGE-06, REQ-PAGE-07, REQ-PAGE-10, REQ-PAGE-15
 // Implements: REQ-PAGE-03, REQ-PAGE-07
@@ -899,8 +921,8 @@ function SectionItems({
   actions: ItemActions;
   openAttachment: OpenAttachment;
   onEditingChange: (value: Editing) => void;
-  onReorder: (ids: string[]) => void;
-  onDragEnd: () => void;
+  onReorder: (sectionId: string, ids: string[]) => void;
+  onDragEnd: (sectionId: string) => void;
 }) {
   return (
     <>
@@ -908,7 +930,7 @@ function SectionItems({
         as="div"
         axis="y"
         className="page-section-items"
-        onReorder={onReorder}
+        onReorder={(nextIds) => onReorder(section.id, nextIds)}
         values={ids}
       >
         {ids
@@ -916,20 +938,13 @@ function SectionItems({
           .filter((item): item is CoursePost => Boolean(item))
           .map((item, itemIndex) => (
             <EditableItem
+              actions={actions}
               editing={editing?.kind === "edit" && editing.itemId === item.id}
               index={itemIndex}
               item={item}
               key={item.id}
-              onCancelEdit={() => onEditingChange(null)}
-              onDelete={() => actions.remove(item.id)}
               onDragEnd={onDragEnd}
-              onDuplicate={() => actions.duplicate(item.id)}
-              onEdit={() => onEditingChange({ kind: "edit", itemId: item.id })}
-              onMove={(index) => actions.move(item.id, section.id, index)}
-              onMoveToSection={(targetId) => actions.moveToSection(item.id, targetId)}
-              onSave={(values) => actions.save(item.id, values)}
-              onSchedule={() => actions.schedule(item)}
-              onToggleHidden={() => actions.toggleHidden(item)}
+              onEditingChange={onEditingChange}
               openAttachment={openAttachment}
               sectionId={section.id}
               sections={sections}
@@ -947,6 +962,7 @@ function SectionItems({
                 itemType: editing.type,
                 ...values,
               });
+
               if (saved) onEditingChange(null);
               return saved;
             }}
@@ -964,12 +980,14 @@ export function CoursePageEditor({
   teamPage,
   openAttachment,
   onDone,
+  retry,
 }: {
   course: Course;
   classroom: ClassroomState;
   teamPage: CoursePage;
   openAttachment: OpenAttachment;
   onDone: (seed: ComposeSeed | null) => void;
+  retry: () => void;
 }) {
   const reducedMotion = useHydratedReducedMotion();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -977,9 +995,7 @@ export function CoursePageEditor({
   const [preview, setPreview] = useState(false);
   const [editing, setEditing] = useState<Editing>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
-  const [creatingSection, setCreatingSection] = useState<string | null>(
-    teamPage.sections.length === 0 ? "" : null
-  );
+  const [creatingSection, setCreatingSection] = useState<string | null>();
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const [schedule, setSchedule] = useState<Schedule | null>(null);
   const [trashOpen, setTrashOpen] = useState(false);
@@ -1014,28 +1030,74 @@ export function CoursePageEditor({
     updateItem,
     upload,
   } = usePageEditing({ courseId: course.id, classroom, teamPage });
-
-  const saveItem = async (itemId: string, values: ItemValues) => {
-    const saved = await updateItem(itemId, values);
-    if (saved) setEditing(null);
-    return saved;
-  };
-
-  const itemActions: ItemActions = {
-    remove: deleteItem,
-    duplicate: duplicateItem,
-    move: moveItem,
-    moveToSection: (itemId, targetId) =>
-      moveItem(itemId, targetId, findSection(targetId)?.items.length ?? 0),
-    save: saveItem,
-    toggleHidden: (item) => setItemVisibility(item.id, !item.hidden, ""),
-    schedule: (item) => setSchedule({ scope: "item", id: item.id, title: itemLabel(item) }),
-    create: createItem,
-  };
-
+  const loadFailed = classroom.postsStatus === "error" || classroom.sectionsStatus === "error";
   const sections = teamPage.sections;
 
-  const startAdd = (sectionId: string, type: FormType) => {
+  const opsRef = useRef({
+    sections,
+    dragOrder,
+    findSection,
+    createSection,
+    renameSection,
+    moveSection,
+    moveItem,
+    setItemVisibility,
+    setSectionHidden,
+    duplicateItem,
+    duplicateSection,
+    deleteItem,
+    deleteSection,
+    createItem,
+    updateItem,
+    upload,
+  });
+
+  useLayoutEffect(() => {
+    opsRef.current = {
+      sections,
+      dragOrder,
+      findSection,
+      createSection,
+      renameSection,
+      moveSection,
+      moveItem,
+      setItemVisibility,
+      setSectionHidden,
+      duplicateItem,
+      duplicateSection,
+      deleteItem,
+      deleteSection,
+      createItem,
+      updateItem,
+      upload,
+    };
+  });
+
+  const itemActions = useMemo<ItemActions>(
+    () => ({
+      remove: (itemId) => opsRef.current.deleteItem(itemId),
+      duplicate: (itemId) => opsRef.current.duplicateItem(itemId),
+      move: (itemId, sectionId, index) => opsRef.current.moveItem(itemId, sectionId, index),
+      moveToSection: (itemId, targetId) =>
+        opsRef.current.moveItem(
+          itemId,
+          targetId,
+          opsRef.current.findSection(targetId)?.items.length ?? 0
+        ),
+      save: async (itemId, values) => {
+        const saved = await opsRef.current.updateItem(itemId, values);
+
+        if (saved) setEditing(null);
+        return saved;
+      },
+      toggleHidden: (item) => opsRef.current.setItemVisibility(item.id, !item.hidden, ""),
+      schedule: (item) => setSchedule({ scope: "item", id: item.id, title: itemLabel(item) }),
+      create: (sectionId, draft) => opsRef.current.createItem(sectionId, draft),
+    }),
+    []
+  );
+
+  const startAdd = useCallback((sectionId: string, type: FormType) => {
     if (type === "text" || type === "link") {
       setEditing({ kind: "new", sectionId, type });
       return;
@@ -1043,24 +1105,29 @@ export function CoursePageEditor({
 
     uploadTarget.current = { sectionId, type };
     const input = fileInput.current;
+
     if (!input) return;
     input.accept = type === "image" ? IMAGE_ACCEPT : FILE_ACCEPT;
     input.click();
-  };
+  }, []);
 
-  const finishDrag = (scope: string) => {
-    const draft = dragOrder;
+  const finishDrag = useCallback((scope: string) => {
+    const ops = opsRef.current;
+    const draft = ops.dragOrder;
     setDragOrder(null);
+
     if (!draft || draft.scope !== scope) return;
     const server =
       scope === "sections"
-        ? sections.map((section) => section.id)
-        : (findSection(scope)?.items.map((item) => item.id) ?? []);
+        ? ops.sections.map((section) => section.id)
+        : (ops.findSection(scope)?.items.map((item) => item.id) ?? []);
     const moved = movedEntry(server, draft.ids);
+
     if (!moved) return;
-    if (scope === "sections") moveSection(moved.id, moved.index);
-    else moveItem(moved.id, scope, moved.index);
-  };
+
+    if (scope === "sections") ops.moveSection(moved.id, moved.index);
+    else ops.moveItem(moved.id, scope, moved.index);
+  }, []);
 
   const finish = () => {
     if (pending > 0 || uploads.length > 0) {
@@ -1076,18 +1143,100 @@ export function CoursePageEditor({
     setAnnounceOpen(true);
   };
 
-  const onDrop = (sectionId: string) => (event: DragEvent<HTMLElement>) => {
+  const handleCancelCreate = useCallback(() => setCreatingSection(null), []);
+  const handleCreateAfter = useCallback((sectionId: string) => setCreatingSection(sectionId), []);
+  const handleCreateSection = useCallback((sectionId: string, title: string) => {
+    setCreatingSection(null);
+    opsRef.current.createSection(title, sectionId);
+  }, []);
+  const handleDeleteSection = useCallback(
+    (sectionId: string) => opsRef.current.deleteSection(sectionId),
+    []
+  );
+  const handleSectionDragEnd = useCallback(() => finishDrag("sections"), [finishDrag]);
+  const handleDragLeave = useCallback(() => setDropTarget(null), []);
+  const handleDragOver = useCallback((sectionId: string, event: DragEvent<HTMLElement>) => {
+    if (!carriesFiles(event)) return;
+    event.preventDefault();
+    setDropTarget(sectionId);
+  }, []);
+  const handleDrop = useCallback((sectionId: string, event: DragEvent<HTMLElement>) => {
     if (!carriesFiles(event)) return;
     event.preventDefault();
     setDropTarget(null);
-    void upload(sectionId, [...event.dataTransfer.files], false);
-  };
-
-  const { orderFor, sectionIds, itemsById, orderedSections } = arrangePage(
-    sections,
-    dragOrder,
-    settling
+    void opsRef.current.upload(sectionId, [...event.dataTransfer.files], false);
+  }, []);
+  const handleDuplicateSection = useCallback(
+    (sectionId: string) => opsRef.current.duplicateSection(sectionId),
+    []
   );
+  const handleMoveSection = useCallback(
+    (sectionId: string, index: number) => opsRef.current.moveSection(sectionId, index),
+    []
+  );
+  const handleRenameSection = useCallback((sectionId: string, title: string) => {
+    setRenaming(null);
+    opsRef.current.renameSection(sectionId, title);
+  }, []);
+  const handleScheduleSection = useCallback((sectionId: string, title: string) => {
+    setSchedule({
+      scope: "section",
+      id: sectionId,
+      title: `«${title}»`,
+    });
+  }, []);
+  const handleStartRename = useCallback((sectionId: string) => setRenaming(sectionId), []);
+  const handleStopRename = useCallback(() => setRenaming(null), []);
+  const handleToggleSectionHidden = useCallback(
+    (sectionId: string, hidden: boolean) => opsRef.current.setSectionHidden(sectionId, !hidden, ""),
+    []
+  );
+  const handleReorderItems = useCallback((sectionId: string, ids: string[]) => {
+    setDragOrder({ scope: sectionId, ids });
+  }, []);
+
+  const { orderFor, sectionIds, itemsById, orderedSections } = useMemo(
+    () => arrangePage(sections, dragOrder, settling),
+    [sections, dragOrder, settling]
+  );
+
+  const itemIdsBySection = useMemo(() => {
+    const bySection = new Map<string, string[]>();
+
+    for (const section of orderedSections) {
+      bySection.set(
+        section.id,
+        orderFor(
+          section.id,
+          section.items.map((item) => item.id)
+        )
+      );
+    }
+    return bySection;
+  }, [orderedSections, orderFor]);
+
+  const uploadsBySection = useMemo(() => {
+    const grouped = new Map<string, Upload[]>();
+
+    for (const entry of uploads) {
+      const list = grouped.get(entry.sectionId);
+
+      if (list) list.push(entry);
+      else grouped.set(entry.sectionId, [entry]);
+    }
+    return grouped;
+  }, [uploads]);
+
+  const editingSectionId = useMemo(() => {
+    if (!editing) return null;
+
+    if (editing.kind === "new") return editing.sectionId;
+
+    for (const section of orderedSections) {
+      if (section.items.some((item) => item.id === editing.itemId)) return section.id;
+    }
+    return null;
+  }, [editing, orderedSections]);
 
   return (
     <section aria-label="Editar la página del ramo" className="course-page is-editing">
@@ -1112,6 +1261,7 @@ export function CoursePageEditor({
           const target = uploadTarget.current;
           const files = [...(event.target.files ?? [])];
           event.target.value = "";
+
           if (target && files.length > 0)
             void upload(target.sectionId, files, target.type === "image");
         }}
@@ -1127,7 +1277,10 @@ export function CoursePageEditor({
           openAttachment={openAttachment}
         />
       ) : !ready || virtualPending ? (
-        <PreparingNotice error={materializeError} onRetry={materialize} />
+        <PreparingNotice
+          error={loadFailed ? "No se pudo cargar el contenido del ramo." : materializeError}
+          onRetry={loadFailed ? retry : materialize}
+        />
       ) : (
         <>
           <Reorder.Group
@@ -1141,67 +1294,45 @@ export function CoursePageEditor({
               <EditableSection
                 creatingAfter={creatingSection === section.id}
                 dropActive={dropTarget === section.id}
-                editing={editing}
+                editing={editingSectionId === section.id ? editing : null}
                 index={sectionIndex}
+                itemActions={itemActions}
+                itemIds={itemIdsBySection.get(section.id) ?? EMPTY_IDS}
+                itemsById={itemsById}
                 key={section.id}
-                onAdd={(type) => startAdd(section.id, type)}
-                onCancelCreate={() => setCreatingSection(null)}
-                onCreateAfter={() => setCreatingSection(section.id)}
-                onCreateSection={(title) => {
-                  setCreatingSection(null);
-                  createSection(title, section.id);
-                }}
-                onDelete={() => deleteSection(section.id)}
-                onDragEnd={() => finishDrag("sections")}
-                onDragLeave={() => setDropTarget(null)}
-                onDragOver={(event) => {
-                  if (!carriesFiles(event)) return;
-                  event.preventDefault();
-                  setDropTarget(section.id);
-                }}
-                onDrop={onDrop(section.id)}
-                onDuplicate={() => duplicateSection(section.id)}
-                onMove={(index) => moveSection(section.id, index)}
-                onRename={(title) => {
-                  setRenaming(null);
-                  renameSection(section.id, title);
-                }}
-                onSchedule={() =>
-                  setSchedule({
-                    scope: "section",
-                    id: section.id,
-                    title: `«${section.title}»`,
-                  })
-                }
-                onStartRename={() => setRenaming(section.id)}
-                onStopRename={() => setRenaming(null)}
-                onToggleHidden={() => setSectionHidden(section.id, !section.hidden, "")}
+                onAdd={startAdd}
+                onCancelCreate={handleCancelCreate}
+                onCreateAfter={handleCreateAfter}
+                onCreateSection={handleCreateSection}
+                onDelete={handleDeleteSection}
+                onDragEnd={handleSectionDragEnd}
+                onDragLeave={handleDragLeave}
+                onDragOver={handleDragOver}
+                onDrop={handleDrop}
+                onDuplicate={handleDuplicateSection}
+                onEditingChange={setEditing}
+                onItemDragEnd={finishDrag}
+                onMove={handleMoveSection}
+                onRename={handleRenameSection}
+                onReorderItems={handleReorderItems}
+                onSchedule={handleScheduleSection}
+                onStartRename={handleStartRename}
+                onStopRename={handleStopRename}
+                onToggleHidden={handleToggleSectionHidden}
+                openAttachment={openAttachment}
                 reducedMotion={reducedMotion}
                 renaming={renaming === section.id}
                 section={section}
+                sections={sections}
                 total={orderedSections.length}
-                uploads={uploads.filter((entry) => entry.sectionId === section.id)}
-              >
-                <SectionItems
-                  actions={itemActions}
-                  editing={editing}
-                  ids={orderFor(
-                    section.id,
-                    section.items.map((item) => item.id)
-                  )}
-                  itemsById={itemsById}
-                  onDragEnd={() => finishDrag(section.id)}
-                  onEditingChange={setEditing}
-                  onReorder={(ids) => setDragOrder({ scope: section.id, ids })}
-                  openAttachment={openAttachment}
-                  section={section}
-                  sections={sections}
-                />
-              </EditableSection>
+                uploads={uploadsBySection.get(section.id) ?? EMPTY_UPLOADS}
+              />
             ))}
           </Reorder.Group>
           <AddSection
-            creating={creatingSection === ""}
+            creating={
+              creatingSection === "" || (creatingSection === undefined && sections.length === 0)
+            }
             onCreate={(title) => {
               setCreatingSection(null);
               createSection(title, "");
@@ -1248,8 +1379,9 @@ export function CoursePageEditor({
   );
 }
 
-function EditableSection({
+const EditableSection = memo(function EditableSection({
   section,
+  sections,
   index,
   total,
   renaming,
@@ -1258,7 +1390,10 @@ function EditableSection({
   dropActive,
   uploads,
   reducedMotion,
-  children,
+  itemIds,
+  itemsById,
+  itemActions,
+  openAttachment,
   onDragEnd,
   onMove,
   onStartRename,
@@ -1275,33 +1410,43 @@ function EditableSection({
   onDragOver,
   onDragLeave,
   onDrop,
+  onEditingChange,
+  onReorderItems,
+  onItemDragEnd,
 }: {
   section: PageSectionView;
+  sections: readonly PageSectionView[];
   index: number;
   total: number;
   renaming: boolean;
   creatingAfter: boolean;
   editing: Editing;
   dropActive: boolean;
-  uploads: Upload[];
+  uploads: readonly Upload[];
   reducedMotion: boolean;
-  children: ReactNode;
+  itemIds: string[];
+  itemsById: ReadonlyMap<string, CoursePost>;
+  itemActions: ItemActions;
+  openAttachment: OpenAttachment;
   onDragEnd: () => void;
-  onMove: (index: number) => void;
-  onStartRename: () => void;
+  onMove: (sectionId: string, index: number) => void;
+  onStartRename: (sectionId: string) => void;
   onStopRename: () => void;
-  onRename: (title: string) => void;
-  onToggleHidden: () => void;
-  onSchedule: () => void;
-  onDuplicate: () => void;
-  onDelete: () => void;
-  onAdd: (type: FormType) => void;
-  onCreateAfter: () => void;
-  onCreateSection: (title: string) => void;
+  onRename: (sectionId: string, title: string) => void;
+  onToggleHidden: (sectionId: string, hidden: boolean) => void;
+  onSchedule: (sectionId: string, title: string) => void;
+  onDuplicate: (sectionId: string) => void;
+  onDelete: (sectionId: string) => void;
+  onAdd: (sectionId: string, type: FormType) => void;
+  onCreateAfter: (sectionId: string) => void;
+  onCreateSection: (sectionId: string, title: string) => void;
   onCancelCreate: () => void;
-  onDragOver: (event: DragEvent<HTMLElement>) => void;
+  onDragOver: (sectionId: string, event: DragEvent<HTMLElement>) => void;
   onDragLeave: () => void;
-  onDrop: (event: DragEvent<HTMLElement>) => void;
+  onDrop: (sectionId: string, event: DragEvent<HTMLElement>) => void;
+  onEditingChange: (value: Editing) => void;
+  onReorderItems: (sectionId: string, ids: string[]) => void;
+  onItemDragEnd: (sectionId: string) => void;
 }) {
   const controls = useDragControls();
   const [lifted, setLifted] = useState(false);
@@ -1325,9 +1470,9 @@ function EditableSection({
           onDragEnd();
         }}
         onDragLeave={onDragLeave}
-        onDragOver={onDragOver}
+        onDragOver={(event) => onDragOver(section.id, event)}
         onDragStart={() => setLifted(true)}
-        onDrop={onDrop}
+        onDrop={(event) => onDrop(section.id, event)}
         transition={reducedMotion ? INSTANT : SPRING}
         value={section.id}
       >
@@ -1335,7 +1480,9 @@ function EditableSection({
           <button
             aria-label={`Mover la sección «${section.title}». Usa las flechas arriba y abajo para reordenar.`}
             className="page-handle"
-            onKeyDown={(event) => handleKeys(event, index, total, onMove)}
+            onKeyDown={(event) =>
+              handleKeys(event, index, total, (targetIndex) => onMove(section.id, targetIndex))
+            }
             onPointerDown={(event) => controls.start(event)}
             type="button"
           >
@@ -1345,13 +1492,16 @@ function EditableSection({
             <SectionNameForm
               initial={section.title}
               onCancel={onStopRename}
-              onSubmit={onRename}
+              onSubmit={(title) => onRename(section.id, title)}
               submitLabel="Guardar"
             />
           ) : (
             <h2 id={`${anchor}-title`}>
-              <button className="page-section-rename" onClick={onStartRename} type="button">
-                <span aria-hidden="true" className="page-section-mark" />
+              <button
+                className="page-section-rename"
+                onClick={() => onStartRename(section.id)}
+                type="button"
+              >
                 <span className="page-section-title">{section.title}</span>
                 <PencilSimple aria-hidden="true" className="page-section-pencil" size={15} />
                 <span className="sr-only">Cambiar nombre</span>
@@ -1367,7 +1517,7 @@ function EditableSection({
                     label="Cambiar nombre"
                     menuId={menuId}
                     onSelect={() => {
-                      onStartRename();
+                      onStartRename(section.id);
                     }}
                   />
                   <MenuItem
@@ -1375,7 +1525,7 @@ function EditableSection({
                     label={section.hidden ? "Mostrar a estudiantes" : "Ocultar a estudiantes"}
                     menuId={menuId}
                     onSelect={() => {
-                      onToggleHidden();
+                      onToggleHidden(section.id, section.hidden);
                     }}
                   />
                   <MenuItem
@@ -1383,7 +1533,7 @@ function EditableSection({
                     label="Mostrar desde una fecha"
                     menuId={menuId}
                     onSelect={() => {
-                      onSchedule();
+                      onSchedule(section.id, section.title);
                     }}
                   />
                   <MenuItem
@@ -1392,7 +1542,7 @@ function EditableSection({
                     label="Subir"
                     menuId={menuId}
                     onSelect={() => {
-                      onMove(index - 1);
+                      onMove(section.id, index - 1);
                     }}
                   />
                   <MenuItem
@@ -1401,7 +1551,7 @@ function EditableSection({
                     label="Bajar"
                     menuId={menuId}
                     onSelect={() => {
-                      onMove(index + 1);
+                      onMove(section.id, index + 1);
                     }}
                   />
                   <MenuItem
@@ -1409,7 +1559,7 @@ function EditableSection({
                     label="Agregar sección debajo"
                     menuId={menuId}
                     onSelect={() => {
-                      onCreateAfter();
+                      onCreateAfter(section.id);
                     }}
                   />
                   <MenuItem
@@ -1417,7 +1567,7 @@ function EditableSection({
                     label="Duplicar sección"
                     menuId={menuId}
                     onSelect={() => {
-                      onDuplicate();
+                      onDuplicate(section.id);
                     }}
                   />
                   <MenuItem
@@ -1426,7 +1576,7 @@ function EditableSection({
                     label="Eliminar sección"
                     menuId={menuId}
                     onSelect={() => {
-                      onDelete();
+                      onDelete(section.id);
                     }}
                   />
                 </>
@@ -1441,7 +1591,18 @@ function EditableSection({
               Sección vacía. Agrega contenido con los botones de abajo o arrastra archivos aquí.
             </p>
           )}
-          {children}
+          <SectionItems
+            actions={itemActions}
+            editing={editing}
+            ids={itemIds}
+            itemsById={itemsById}
+            onDragEnd={onItemDragEnd}
+            onEditingChange={onEditingChange}
+            onReorder={onReorderItems}
+            openAttachment={openAttachment}
+            section={section}
+            sections={sections}
+          />
           {uploads.map((entry) => (
             <div className="page-upload" key={entry.key} role="status">
               <span>
@@ -1450,17 +1611,17 @@ function EditableSection({
               <progress aria-label={`Progreso de ${entry.name}`} max={100} value={entry.percent} />
             </div>
           ))}
-          <AddBar disabled={busy} onAdd={onAdd} />
+          <AddBar disabled={busy} onAdd={(type) => onAdd(section.id, type)} />
         </div>
       </Reorder.Item>
       {creatingAfter && (
         <SectionNameForm
           initial=""
           onCancel={onCancelCreate}
-          onSubmit={onCreateSection}
+          onSubmit={(title) => onCreateSection(section.id, title)}
           submitLabel="Crear sección"
         />
       )}
     </>
   );
-}
+});

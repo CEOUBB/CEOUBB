@@ -3,18 +3,18 @@
 import { useEffect, useState } from "react";
 import {
   defaultPreferences,
-  preferencesSchema,
+  parseUserPreferences,
   type NotificationChannel,
   type UserPreferences,
-} from "./user-profile-contract.ts";
+} from "./user-preferences-model.ts";
 
 export type {
   ChannelPreference,
   NotificationChannel,
   UserPreferences,
-} from "./user-profile-contract.ts";
+} from "./user-preferences-model.ts";
 // Implements: REQ-PERF-LOAD-01
-export { NOTIFICATION_CHANNELS, defaultPreferences } from "./user-profile-contract.ts";
+export { NOTIFICATION_CHANNELS, defaultPreferences } from "./user-preferences-model.ts";
 
 const CACHE_KEY = "ceoubb:preferences";
 const CHANGE_EVENT = "ceoubb:preferences-changed";
@@ -43,9 +43,10 @@ function readCache(): UserPreferences | null {
     const raw = window.localStorage.getItem(CACHE_KEY);
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
-    const validation = preferencesSchema.safeParse(parsed);
-    if (validation.success) {
-      return validation.data;
+    const validated = parseUserPreferences(parsed);
+
+    if (validated) {
+      return validated;
     }
     // Si la caché tiene un esquema viejo o datos corruptos, limpiar para no romper la UI
     window.localStorage.removeItem(CACHE_KEY);

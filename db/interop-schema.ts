@@ -1,18 +1,22 @@
 import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 import { secciones, users } from "./schema.ts";
 
-export const interopTools = sqliteTable("interop_tools", {
-  id: text("id").primaryKey(),
-  name: text("name").notNull(),
-  clientId: text("client_id").notNull().unique(),
-  deploymentId: text("deployment_id").notNull().unique(),
-  loginUrl: text("login_url").notNull(),
-  redirectUrisJson: text("redirect_uris_json").notNull(),
-  targetUrisJson: text("target_uris_json").notNull(),
-  enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
-  createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
-  createdAt: text("created_at").notNull(),
-});
+export const interopTools = sqliteTable(
+  "interop_tools",
+  {
+    id: text("id").primaryKey(),
+    name: text("name").notNull(),
+    clientId: text("client_id").notNull().unique(),
+    deploymentId: text("deployment_id").notNull().unique(),
+    loginUrl: text("login_url").notNull(),
+    redirectUrisJson: text("redirect_uris_json").notNull(),
+    targetUrisJson: text("target_uris_json").notNull(),
+    enabled: integer("enabled", { mode: "boolean" }).notNull().default(true),
+    createdBy: text("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("idx_interop_tools_created_by").on(t.createdBy)]
+);
 
 export const interopResources = sqliteTable(
   "interop_resources",
@@ -34,6 +38,7 @@ export const interopResources = sqliteTable(
   (t) => [
     index("idx_interop_resources_section").on(t.sectionId, t.id),
     uniqueIndex("idx_interop_resources_fingerprint").on(t.sectionId, t.fingerprint),
+    index("idx_interop_resources_created_by").on(t.createdBy),
   ]
 );
 
@@ -74,7 +79,10 @@ export const interopProgress = sqliteTable(
     dataJson: text("data_json").notNull().default("{}"),
     updatedAt: text("updated_at").notNull(),
   },
-  (t) => [uniqueIndex("idx_interop_progress_resource_user").on(t.resourceId, t.userId)]
+  (t) => [
+    uniqueIndex("idx_interop_progress_resource_user").on(t.resourceId, t.userId),
+    index("idx_interop_progress_user").on(t.userId),
+  ]
 );
 
 export const interopStatements = sqliteTable(
@@ -92,5 +100,8 @@ export const interopStatements = sqliteTable(
     statementJson: text("statement_json").notNull(),
     storedAt: text("stored_at").notNull(),
   },
-  (t) => [index("idx_interop_statements_resource_user").on(t.resourceId, t.userId, t.storedAt)]
+  (t) => [
+    index("idx_interop_statements_resource_user").on(t.resourceId, t.userId, t.storedAt),
+    index("idx_interop_statements_user").on(t.userId),
+  ]
 );

@@ -2,7 +2,7 @@
 
 import { FolderSimple } from "@phosphor-icons/react";
 import type { Course } from "../lib/courses";
-import { MobileSheet } from "./mobile-shell";
+import { MobileSheet } from "./mobile-sheet";
 
 export function MobileCoursesSheet({
   open,
@@ -51,55 +51,6 @@ export function MobileCoursesSheet({
           </button>
         ))}
       </div>
-    </MobileSheet>
-  );
-}
-
-export function MobileCoursePreviewSheet({
-  preview,
-  onClose,
-  enterCourse,
-}: {
-  preview: Course | null;
-  onClose: () => void;
-  enterCourse: (course: Course) => void;
-}) {
-  if (!preview) return null;
-  return (
-    <MobileSheet
-      onOpenChange={(open) => !open && onClose()}
-      open={Boolean(preview)}
-      title={preview.name}
-      description={preview.eyebrow}
-    >
-      <dl className="sheet-facts">
-        <div>
-          <dt>Código</dt>
-          <dd>{preview.code}</dd>
-        </div>
-        <div>
-          <dt>Sección</dt>
-          <dd>{preview.section}</dd>
-        </div>
-        <div>
-          <dt>Período</dt>
-          <dd>{preview.period}</dd>
-        </div>
-        <div>
-          <dt>Docente</dt>
-          <dd>{preview.teacher}</dd>
-        </div>
-      </dl>
-      <button
-        className="sheet-cta"
-        onClick={() => {
-          enterCourse(preview);
-          onClose();
-        }}
-        type="button"
-      >
-        Entrar al aula
-      </button>
     </MobileSheet>
   );
 }

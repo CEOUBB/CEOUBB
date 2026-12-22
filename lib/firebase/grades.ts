@@ -1,4 +1,4 @@
-import { cloudFunctions, firestore, currentUser, emailOf } from "./sdk.ts";
+import { cloudFunctions, firestore, currentUser, emailOf, isDevOrLocalEnvironment } from "./sdk.ts";
 import {
   type GradeItem,
   type GradeScores,
@@ -50,7 +50,13 @@ export function watchGradebook(
           const state = toGradebookState(snapshot.exists() ? snapshot.data() : null);
           onChange({ courseId, items: state.gradebook, exemption: state.exemption });
         },
-        () => onError("No se pudo cargar el esquema de evaluaciones.")
+        () => {
+          if (isDevOrLocalEnvironment()) {
+            onChange({ courseId, items: [], exemption: null });
+            return;
+          }
+          onError("No se pudo cargar el esquema de evaluaciones.");
+        }
       );
     })
     .catch(() => onError("No se pudo conectar Firebase."));
@@ -75,6 +81,17 @@ export function watchGradebooks(
   const stops: (() => void)[] = [];
   const sections = watchableSections(enrolledSectionIds);
   const bySection = new Map<string, CourseGradebook>();
+  let emitQueued = false;
+  const emit = () => {
+    if (!active || emitQueued) return;
+    emitQueued = true;
+    queueMicrotask(() => {
+      emitQueued = false;
+
+      if (!active) return;
+      onChange([...bySection.values()]);
+    });
+  };
 
   if (sections.length === 0) {
     onChange([]);
@@ -95,9 +112,15 @@ export function watchGradebooks(
                 items: state.gradebook,
                 exemption: state.exemption,
               });
-              onChange([...bySection.values()]);
+              emit();
             },
-            () => onError("No se pudieron cargar las evaluaciones de los cursos.")
+            () => {
+              if (isDevOrLocalEnvironment()) {
+                emit();
+                return;
+              }
+              onError("No se pudieron cargar las evaluaciones de los cursos.");
+            }
           )
         );
       }

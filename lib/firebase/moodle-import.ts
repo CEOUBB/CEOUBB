@@ -32,19 +32,21 @@ async function callImportApi(sectionId: string, value: unknown) {
   };
 }
 
+const FILE_UPLOAD_CONCURRENCY = 4;
+
 async function uploadImportedFile(
   sectionId: string,
   prepared: PreparedCourseImport,
   index: number,
+  userUid: string,
+  cloud: Awaited<ReturnType<typeof cloudStorage>>,
   onBytes: (current: number, total: number) => void
 ): Promise<MoodleImportPost> {
   const source = prepared.preview.files[index];
   const bytes = await prepared.readArchiveFile(source.archivePath);
   await verifyMoodleFileBytes(source, bytes);
-  const user = await currentUser();
   const name = safeFileName(source.fileName);
-  const storagePath = `courses/${sectionId}/${user.uid}/moodle_${prepared.preview.source.sourceKey.slice(0, 12)}_${source.contentHash.slice(0, 12)}_${name}`;
-  const cloud = await cloudStorage();
+  const storagePath = `courses/${sectionId}/${userUid}/moodle_${prepared.preview.source.sourceKey.slice(0, 12)}_${source.contentHash.slice(0, 12)}_${name}`;
   const reference = cloud.sdk.ref(cloud.storage, storagePath);
   let exists = false;
   try {
@@ -112,32 +114,58 @@ export async function executeMoodleImport(
     fileSize: 0,
   }));
   let filesImported = 0;
-  for (let index = 0; index < preview.files.length; index += 1) {
-    const file = preview.files[index];
-    onProgress({
-      phase: "files",
-      current: index,
-      total: preview.files.length,
-      message: `Subiendo ${file.fileName}`,
-    });
-    try {
-      posts.push(
-        await uploadImportedFile(sectionId, prepared, index, (current, total) =>
-          onProgress({
-            phase: "files",
-            current: index + (total ? current / total : 0),
-            total: preview.files.length,
-            message: `Subiendo ${file.fileName}`,
-          })
-        )
-      );
-      filesImported += 1;
-    } catch (error) {
-      warnings.push({
-        category: "file-upload",
-        title: file.fileName,
-        reason: error instanceof Error ? error.message : "No fue posible subir el archivo.",
-      });
+
+  if (preview.files.length > 0) {
+    const [user, cloud] = await Promise.all([currentUser(), cloudStorage()]);
+    const uploadedPosts: (MoodleImportPost | null)[] = new Array(preview.files.length).fill(null);
+    let nextIndex = 0;
+    let finishedCount = 0;
+
+    const worker = async () => {
+      while (nextIndex < preview.files.length) {
+        const index = nextIndex;
+        nextIndex += 1;
+        const file = preview.files[index];
+        onProgress({
+          phase: "files",
+          current: finishedCount,
+          total: preview.files.length,
+          message: `Subiendo ${file.fileName}`,
+        });
+
+        try {
+          uploadedPosts[index] = await uploadImportedFile(
+            sectionId,
+            prepared,
+            index,
+            user.uid,
+            cloud,
+            (current, total) =>
+              onProgress({
+                phase: "files",
+                current: finishedCount + (total ? current / total : 0),
+                total: preview.files.length,
+                message: `Subiendo ${file.fileName}`,
+              })
+          );
+          filesImported += 1;
+        } catch (error) {
+          warnings.push({
+            category: "file-upload",
+            title: file.fileName,
+            reason: error instanceof Error ? error.message : "No fue posible subir el archivo.",
+          });
+        }
+
+        finishedCount += 1;
+      }
+    };
+
+    const poolSize = Math.min(FILE_UPLOAD_CONCURRENCY, preview.files.length);
+    await Promise.all(Array.from({ length: poolSize }, () => worker()));
+
+    for (const post of uploadedPosts) {
+      if (post) posts.push(post);
     }
   }
 

@@ -1,11 +1,11 @@
 # Centro de Estudio UBB (CEOUBB)
 
 [![CI / CD](https://github.com/CEOUBB/CEOUBB/actions/workflows/ci.yml/badge.svg)](https://github.com/CEOUBB/CEOUBB/actions/workflows/ci.yml)
-[![Next.js 16](https://img.shields.io/badge/Next.js-16.3.5-black?logo=next.js)](https://nextjs.org/)
+[![Next.js 16](https://img.shields.io/badge/Next.js-16.3.8-black?logo=next.js)](https://nextjs.org/)
 [![React 19](https://img.shields.io/badge/React-19.3.0-blue?logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-7.0.2-3178C6?logo=typescript)](https://www.typescriptlang.org/)
 [![Bun](https://img.shields.io/badge/Bun-1.4.2-FBF0DF?logo=bun)](https://bun.sh/)
-[![Capacitor Runtime](https://img.shields.io/badge/Capacitor-8.5.2-119EFF?logo=capacitor)](https://capacitorjs.com/)
+[![Capacitor Runtime](https://img.shields.io/badge/Capacitor-8.5.3-119EFF?logo=capacitor)](https://capacitorjs.com/)
 [![Firebase](https://img.shields.io/badge/Firebase-southamerica--west1-FFCA28?logo=firebase)](https://firebase.google.com/)
 [![Turso / libSQL](https://img.shields.io/badge/Turso-libSQL-00eb84?logo=turso)](https://turso.tech/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -299,14 +299,14 @@ El repositorio implementa un sistema de verificación estricto con validación c
 
 | Comando                      | SLA de Tiempo | Alcance                                                                                                   |
 | :--------------------------- | :-----------: | :-------------------------------------------------------------------------------------------------------- |
-| `pnpm run verify:fast`       |   `< 3.0s`    | Typecheck nativo (`tsc 7.0.2`) + Tests unitarios (Node/Bun) + Guardián SHA-256 (`72` archivos) + OpenSpec |
+| `pnpm run verify:fast`       |   `< 3.0s`    | Typecheck nativo (`tsc 7.0.2`) + Tests unitarios (Node/Bun) + Guardián SHA-256 (`88` archivos) + OpenSpec |
 | `pnpm run verify:invariants` |   `< 500ms`   | Reglas de acceso institucional (`access-policy`), notas (`grades`) y modelo Turso (Node/Bun)              |
 | `pnpm run check:rules`       |    `< 10s`    | Pruebas de reglas declarativas de Firestore y Storage bajo emulador local en Node                         |
 | `pnpm test`                  |    `< 60s`    | Compilación completa (`next build`) + suites unitarias + smoke tests HTML (`rendered-html.test.mjs`)      |
 | `pnpm qa`                    |   Variable    | Arnés determinístico Agent QA con verificación funcional, visual y de accesibilidad                       |
 | `pnpm run qa:check`          |   `< 3.0s`    | Pruebas unitarias de catálogo y motor Agent QA (`node --experimental-strip-types`)                        |
 | `pnpm run test:e2e`          |   Variable    | Suite de pruebas End-to-End en navegador real con Playwright                                              |
-| `pnpm run test:a11y`         |   `< 5.0s`    | Auditoría de accesibilidad WCAG 2.2 con Playwright y axe-core                                             |
+| `pnpm run test:a11y`         |   `< 5.0s`    | Verificación estática de fuentes y tokens de accesibilidad WCAG 2.2 (axe-core en `qa/`)                   |
 | `pnpm run typecheck`         |   `< 300ms`   | Comprobación estricta de tipos con compilador nativo Go (`tsc 7.0.2`) sin emitir artefactos               |
 | `pnpm run lint`              |   `< 2.0s`    | Auditoría de calidad de código con ESLint 9 (parser AST de TypeScript 6.0.3 aislado)                      |
 | `pnpm run format:check`      |   `< 1.0s`    | Comprobación de formato de código con Prettier                                                            |

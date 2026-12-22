@@ -1,9 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { Icon } from "@phosphor-icons/react";
-import { Drawer } from "vaul";
 import { hapticTap } from "../lib/mobile-bridge";
 
 /*
@@ -30,8 +29,13 @@ export type MobileTab = {
  */
 // Implements: REQ-CAP-04, REQ-CAP-07
 export function MobileBottomNav({ items }: { items: MobileTab[] }) {
+  const active = items.findIndex((item) => item.active);
   return (
-    <nav aria-label="Navegación principal" className="mobile-nav">
+    <nav
+      aria-label="Navegación principal"
+      className="mobile-nav"
+      style={{ "--tabs": items.length, "--tab": Math.max(active, 0) } as CSSProperties}
+    >
       {items.map(({ key, label, Icon, active, href, onSelect }) => {
         const content = (
           <>
@@ -64,42 +68,5 @@ export function MobileBottomNav({ items }: { items: MobileTab[] }) {
         );
       })}
     </nav>
-  );
-}
-
-/**
- * Hoja inferior arrastrable. `vaul` aporta la física del arrastre, el bloqueo de
- * scroll y el `aria-modal`; reimplementarlo sería más código y peor accesibilidad.
- */
-// Implements: REQ-CAP-05
-export function MobileSheet({
-  open,
-  onOpenChange,
-  title,
-  description,
-  children,
-}: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  title: string;
-  description?: string;
-  children: ReactNode;
-}) {
-  return (
-    <Drawer.Root open={open} onOpenChange={onOpenChange}>
-      <Drawer.Portal>
-        <Drawer.Overlay className="sheet-overlay" />
-        <Drawer.Content className="sheet-content">
-          <Drawer.Handle className="sheet-handle" />
-          <div className="sheet-head">
-            <Drawer.Title className="sheet-title">{title}</Drawer.Title>
-            <Drawer.Description className={description ? "sheet-description" : "sr-only"}>
-              {description ?? "Arrastra hacia abajo para cerrar."}
-            </Drawer.Description>
-          </div>
-          <div className="sheet-body">{children}</div>
-        </Drawer.Content>
-      </Drawer.Portal>
-    </Drawer.Root>
   );
 }

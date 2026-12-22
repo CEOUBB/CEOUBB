@@ -1,8 +1,10 @@
 "use client";
 
-import { ArrowClockwise, FilePdf, FileXls, SealCheck, WarningCircle } from "@phosphor-icons/react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowClockwise, FilePdf, FileXls, WarningCircle } from "@phosphor-icons/react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Fold } from "../../../components/Fold";
 import type { Course } from "../../../lib/courses";
+import { formatChileanInteger } from "../../../lib/format-numbers";
 import {
   buildFinalGradeRecords,
   finalGradeOutcomeLabel,
@@ -100,7 +102,7 @@ function FinalGradeRecordTable({
         <div>
           <dt>Promedio sección</dt>
           <dd className="num">
-            {statistics.sectionAverage === null ? "—" : formatGrade(statistics.sectionAverage)}
+            {statistics.sectionAverage === null ? "–" : formatGrade(statistics.sectionAverage)}
           </dd>
         </div>
         <div>
@@ -139,7 +141,7 @@ function FinalGradeRecordTable({
                   <small>{record.email}</small>
                 </th>
                 <td className="num">
-                  {record.partialAverage === null ? "—" : formatGrade(record.partialAverage)}
+                  {record.partialAverage === null ? "–" : formatGrade(record.partialAverage)}
                 </td>
                 <td>{conditionLabel(record)}</td>
                 <td>
@@ -161,7 +163,7 @@ function FinalGradeRecordTable({
                   )}
                 </td>
                 <td className="num">
-                  {record.finalGrade === null ? "—" : formatGrade(record.finalGrade)}
+                  {record.finalGrade === null ? "–" : formatGrade(record.finalGrade)}
                 </td>
                 <td>{finalGradeOutcomeLabel(record.outcome)}</td>
               </tr>
@@ -204,6 +206,8 @@ export function FinalGradeRecordsPanel({
   readOnly: boolean;
   note: (text: string, tone?: Note["tone"]) => void;
 }) {
+  const panelRef = useRef<HTMLElement>(null);
+  const [activated, setActivated] = useState(() => typeof IntersectionObserver === "undefined");
   const [retry, setRetry] = useState(0);
   const [roster, setRoster] = useState<{
     key: string;
@@ -216,6 +220,26 @@ export function FinalGradeRecordsPanel({
   const rosterReady = roster.key === rosterKey;
 
   useEffect(() => {
+    if (activated) return;
+    const node = panelRef.current;
+
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setActivated(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "120px 0px" }
+    );
+    observer.observe(node);
+
+    return () => observer.disconnect();
+  }, [activated]);
+
+  useEffect(() => {
+    if (!activated) return;
     const controller = new AbortController();
     loadCompleteStudentDirectory(course.id, controller.signal)
       .then((students) => setRoster({ key: rosterKey, students, error: "" }))
@@ -231,7 +255,7 @@ export function FinalGradeRecordsPanel({
         });
       });
     return () => controller.abort();
-  }, [course.id, rosterKey]);
+  }, [activated, course.id, rosterKey]);
 
   const records = useMemo(
     () => buildFinalGradeRecords(roster.students, gradebook, classScores),
@@ -270,7 +294,7 @@ export function FinalGradeRecordsPanel({
         downloadBytes(createFinalGradePdf(input), `${baseName}.pdf`, "application/pdf");
       }
       note(
-        `${statistics.pending > 0 ? "Pre-acta" : "Acta"} ${format === "xlsx" ? "Excel" : "PDF"} generada con ${records.length.toLocaleString("es-CL")} estudiantes.`,
+        `${statistics.pending > 0 ? "Pre-acta" : "Acta"} ${format === "xlsx" ? "Excel" : "PDF"} generada con ${formatChileanInteger(records.length)} estudiantes.`,
         "ok"
       );
     } catch (cause) {
@@ -313,18 +337,52 @@ export function FinalGradeRecordsPanel({
   };
 
   return (
-    <section aria-labelledby="final-grade-records-title" className="final-grade-records">
-      <header className="final-grade-records-head">
-        <div>
-          <span className="final-grade-records-icon" aria-hidden="true">
-            <SealCheck size={22} weight="duotone" />
-          </span>
-          <div>
-            <h2 id="final-grade-records-title">Cierre de actas</h2>
-            <p className="eyebrow">DUE 5420/2023</p>
+    <Fold hint="Excel y PDF para Intranet" title="Cierre de actas">
+      <section
+        aria-label="Cierre de actas"
+        className="final-grade-records"
+        onFocusCapture={() => setActivated(true)}
+        ref={panelRef}
+      >
+        <p className="final-grade-records-copy">
+          Aplica la regla 60/40 del DUE 5420/2023. Estos archivos no sustituyen el acta oficial que
+          custodia Registro Académico UBB.
+        </p>
+
+        {!rosterReady && (
+          <p aria-live="polite" className="final-grade-roster-status">
+            Cargando la nómina activa completa antes de habilitar las exportaciones…
+          </p>
+        )}
+
+        {rosterReady && roster.error && (
+          <div className="final-grade-roster-error" role="alert">
+            <WarningCircle aria-hidden="true" size={20} />
+            <div>
+              <strong>No se generará una acta parcial.</strong>
+              <p>{roster.error}</p>
+            </div>
+            <button
+              className="secondary-button"
+              onClick={() => setRetry((value) => value + 1)}
+              type="button"
+            >
+              <ArrowClockwise aria-hidden="true" size={16} />
+              Reintentar
+            </button>
           </div>
-        </div>
-        <div className="final-grade-record-actions">
+        )}
+
+        {rosterReady && !roster.error && (
+          <FinalGradeRecordTable
+            onSaveIntegrative={saveIntegrative}
+            readOnly={readOnly}
+            records={records}
+            savingStudentId={savingStudentId}
+            statistics={statistics}
+          />
+        )}
+        <footer className="final-grade-record-actions">
           <button
             className="secondary-button"
             disabled={!canExport}
@@ -343,48 +401,8 @@ export function FinalGradeRecordsPanel({
             <FilePdf aria-hidden="true" size={17} />
             {exporting === "pdf" ? "Certificando…" : "Descargar PDF"}
           </button>
-        </div>
-      </header>
-
-      <p className="final-grade-records-copy">
-        Calcula la regla 60/40, prepara la carga para Intranet y deja una huella SHA-256 de la
-        instantánea. CEOUBB sigue siendo independiente: estos archivos no sustituyen el acta oficial
-        custodiada por Registro Académico UBB.
-      </p>
-
-      {!rosterReady && (
-        <p aria-live="polite" className="final-grade-roster-status">
-          Cargando la nómina activa completa antes de habilitar las exportaciones…
-        </p>
-      )}
-
-      {rosterReady && roster.error && (
-        <div className="final-grade-roster-error" role="alert">
-          <WarningCircle aria-hidden="true" size={20} />
-          <div>
-            <strong>No se generará una acta parcial.</strong>
-            <p>{roster.error}</p>
-          </div>
-          <button
-            className="secondary-button"
-            onClick={() => setRetry((value) => value + 1)}
-            type="button"
-          >
-            <ArrowClockwise aria-hidden="true" size={16} />
-            Reintentar
-          </button>
-        </div>
-      )}
-
-      {rosterReady && !roster.error && (
-        <FinalGradeRecordTable
-          onSaveIntegrative={saveIntegrative}
-          readOnly={readOnly}
-          records={records}
-          savingStudentId={savingStudentId}
-          statistics={statistics}
-        />
-      )}
-    </section>
+        </footer>
+      </section>
+    </Fold>
   );
 }

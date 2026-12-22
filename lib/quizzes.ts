@@ -1,4 +1,19 @@
 import Papa from "papaparse";
+import {
+  MAX_IMPORTED_QUESTIONS,
+  MAX_QUIZ_DURATION_MINUTES,
+  MAX_QUIZ_FILE_BYTES,
+  MAX_QUIZ_OPTIONS,
+  MAX_QUIZ_QUESTIONS,
+} from "./quiz-limits.ts";
+
+export {
+  MAX_IMPORTED_QUESTIONS,
+  MAX_QUIZ_DURATION_MINUTES,
+  MAX_QUIZ_FILE_BYTES,
+  MAX_QUIZ_OPTIONS,
+  MAX_QUIZ_QUESTIONS,
+};
 
 export const QUIZ_REQUIREMENTS = [
   "REQ-QUIZ-01",
@@ -12,12 +27,6 @@ export const QUIZ_REQUIREMENTS = [
   "REQ-QUIZ-09",
   "REQ-QUIZ-10",
 ] as const;
-
-export const MAX_QUIZ_FILE_BYTES = 2 * 1024 * 1024;
-export const MAX_IMPORTED_QUESTIONS = 500;
-export const MAX_QUIZ_QUESTIONS = 50;
-export const MAX_QUIZ_OPTIONS = 10;
-export const MAX_QUIZ_DURATION_MINUTES = 180;
 
 export type QuizQuestionKind = "single_choice" | "true_false" | "short_answer" | "numerical";
 

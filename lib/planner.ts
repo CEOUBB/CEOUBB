@@ -50,7 +50,50 @@ export type PlacedBlock = PlannerItem & {
 
 /** Formas mínimas que necesita el agregador; evita acoplar este módulo al cliente Firebase. */
 export type PlannerGradebook = { courseId: string; items: GradeItem[] };
-export type PlannerDeadline = { id: string; courseId: string; title: string; dueDate: string };
+export type PlannerDeadline = {
+  id: string;
+  courseId: string;
+  title: string;
+  dueDate: string;
+  kind?: string;
+};
+
+type AcademicDate = {
+  id: string;
+  courseId: string;
+  title: string;
+  date: string;
+  weight?: number;
+  deadline?: string;
+};
+
+export function academicDates(gradebooks: PlannerGradebook[], deadlines: PlannerDeadline[]) {
+  const dates: AcademicDate[] = [];
+  const assessments = new Map<string, AcademicDate>();
+  for (const { courseId, items } of gradebooks) {
+    for (const { id, name, date, weight } of items) {
+      if (!isIsoDate(date)) continue;
+      const entry = { id, courseId, title: name, date, weight };
+      dates.push(entry);
+      assessments.set(JSON.stringify([courseId, date, name]), entry);
+    }
+  }
+
+  for (const { id, courseId, title, dueDate, kind } of deadlines) {
+    const due = dueDateParts(dueDate);
+    if (!due) continue;
+    const key = JSON.stringify([courseId, due.date, title]);
+    const assessment = assessments.get(key);
+    const deadline = due.time ?? "";
+    if (assessment && kind === "assessment") {
+      assessment.deadline = deadline;
+      assessments.delete(key);
+    } else {
+      dates.push({ id, courseId, title, date: due.date, deadline });
+    }
+  }
+  return dates;
+}
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^(\d{1,2}):(\d{2})/;
@@ -242,44 +285,24 @@ export function plannerItems(input: {
   const inRange = (date: string) => date >= input.from && date <= input.to;
   const items: PlannerItem[] = [];
 
-  for (const gradebook of input.gradebooks) {
-    const course = byId.get(gradebook.courseId);
-    if (!course) continue;
-    for (const item of gradebook.items) {
-      if (!isIsoDate(item.date) || !inRange(item.date)) continue;
-      items.push({
-        id: `eval-${gradebook.courseId}-${item.id}`,
-        source: "gradebook_eval",
-        title: item.name,
-        detail: `${item.weight}% de la nota`,
-        date: item.date,
-        startTime: null,
-        endTime: null,
-        courseId: course.id,
-        courseName: course.name,
-        tone: course.tone,
-        kind: "evaluation",
-        completed: false,
-      });
-    }
-  }
-
-  for (const deadline of input.deadlines) {
-    const course = byId.get(deadline.courseId);
-    const parts = dueDateParts(deadline.dueDate);
-    if (!course || !parts || !inRange(parts.date)) continue;
+  for (const item of academicDates(input.gradebooks, input.deadlines)) {
+    const course = byId.get(item.courseId);
+    if (!course || !inRange(item.date)) continue;
+    const delivery = item.deadline !== undefined;
+    const label = item.deadline ? `Entrega ${item.deadline}` : "Entrega";
+    const weight = item.weight === undefined ? "" : `${item.weight}% de la nota`;
     items.push({
-      id: `due-${deadline.id}`,
-      source: "course_post_deadline",
-      title: deadline.title,
-      detail: parts.time ? `Entrega ${parts.time}` : "Entrega",
-      date: parts.date,
+      id: item.weight === undefined ? `due-${item.id}` : `eval-${course.id}-${item.id}`,
+      source: delivery ? "course_post_deadline" : "gradebook_eval",
+      title: item.title,
+      detail: delivery ? [label, weight].filter(Boolean).join(" · ") : weight,
+      date: item.date,
       startTime: null,
       endTime: null,
       courseId: course.id,
       courseName: course.name,
       tone: course.tone,
-      kind: "deadline",
+      kind: delivery ? "deadline" : "evaluation",
       completed: false,
     });
   }
@@ -306,12 +329,14 @@ export function plannerItems(input: {
     });
   }
 
-  return items.sort(
-    (first, second) =>
-      first.date.localeCompare(second.date) ||
-      (first.startTime ?? "").localeCompare(second.startTime ?? "") ||
-      first.title.localeCompare(second.title)
-  );
+  return items.sort((first, second) => {
+    if (first.date !== second.date) return first.date < second.date ? -1 : 1;
+    const leftTime = first.startTime ?? "";
+    const rightTime = second.startTime ?? "";
+
+    if (leftTime !== rightTime) return leftTime < rightTime ? -1 : 1;
+    return first.title.localeCompare(second.title);
+  });
 }
 
 export function dayItems(items: PlannerItem[], date: string) {

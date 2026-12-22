@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Manrope, Merriweather } from "next/font/google";
-import { NuqsAdapter } from "nuqs/adapters/next/app";
-import { AppToaster } from "../components/AppToaster";
+import { JetBrains_Mono, Manrope, Merriweather } from "next/font/google";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -25,14 +23,6 @@ const merriweather = Merriweather({
   display: "swap",
   weight: ["700"],
   style: ["normal"],
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-  axes: ["opsz"],
-  preload: false,
 });
 
 // Implements: REQ-SEO-03
@@ -96,23 +86,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
-      className={`${manrope.variable} ${merriweather.variable} ${inter.variable} ${jetBrainsMono.variable}`}
+      className={`${manrope.variable} ${merriweather.variable} ${jetBrainsMono.variable}`}
       lang="es"
     >
-      <head>
-        <link rel="preconnect" href="https://accounts.google.com" />
-        <link rel="dns-prefetch" href="https://accounts.google.com" />
-        <link rel="preconnect" href="https://identitytoolkit.googleapis.com" />
-        <link rel="dns-prefetch" href="https://identitytoolkit.googleapis.com" />
-        <link rel="preconnect" href="https://firestore.googleapis.com" />
-        <link rel="dns-prefetch" href="https://firestore.googleapis.com" />
-      </head>
-      <body>
-        <NuqsAdapter>
-          {children}
-          <AppToaster />
-        </NuqsAdapter>
-      </body>
+      <body>{children}</body>
     </html>
   );
 }

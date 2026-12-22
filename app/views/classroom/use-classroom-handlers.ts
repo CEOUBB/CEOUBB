@@ -29,6 +29,47 @@ import {
 import { emptyClassroom, type Note, type Tab } from "./classroom-utils";
 import { toast } from "../../../lib/toast";
 
+const PRESENCE_COOLDOWN_MS = 30 * 60 * 1000;
+const PRESENCE_STORAGE_PREFIX = "ceoubb:presence:";
+const presenceTimestamps = new Map<string, number>();
+const inFlightPresenceTouches = new Set<string>();
+
+function presenceStorageKey(courseId: string, userId: string): string {
+  return `${PRESENCE_STORAGE_PREFIX}${userId}:${courseId}`;
+}
+
+function readPresenceTimestamp(key: string): number | null {
+  const memoryTimestamp = presenceTimestamps.get(key);
+  if (typeof window !== "undefined") {
+    try {
+      const raw = window.sessionStorage.getItem(key);
+      if (raw !== null) {
+        const parsed = Number(raw);
+        if (Number.isFinite(parsed) && parsed > 0) {
+          return memoryTimestamp !== undefined ? Math.max(memoryTimestamp, parsed) : parsed;
+        }
+      }
+    } catch {
+      // sessionStorage may be unavailable in restricted contexts; fall back to memory.
+    }
+  }
+  return memoryTimestamp ?? null;
+}
+
+function recordPresenceTimestamp(key: string, timestamp: number): void {
+  if (presenceTimestamps.size > 200) {
+    presenceTimestamps.clear();
+  }
+  presenceTimestamps.set(key, timestamp);
+  if (typeof window !== "undefined") {
+    try {
+      window.sessionStorage.setItem(key, String(timestamp));
+    } catch {
+      // Ignore storage quota or security errors; memory map still throttles this session.
+    }
+  }
+}
+
 // Implements: REQ-ASST-01, REQ-ASST-03, REQ-ASST-04, REQ-ASST-05, REQ-TOAST-01
 export function useClassroomHandlers(course: Course, user: User, sectionRole: SectionRole | null) {
   const [tab, setTab] = useState<Tab>("home");
@@ -93,11 +134,24 @@ export function useClassroomHandlers(course: Course, user: User, sectionRole: Se
     visible a todo matriculado, entregue o no. Un fallo aquí no se le informa al
     estudiante: no le pidió nada y no puede hacer nada al respecto.
   */
-  // Implements: REQ-EVAL-04
+  // Implements: REQ-EVAL-04, REQ-PERF-08
   useEffect(() => {
     if (canTeach || readOnly) return;
-    void touchSectionPresence(course.id).catch(() => undefined);
-  }, [course.id, canTeach, readOnly]);
+    const key = presenceStorageKey(course.id, user.id);
+    if (inFlightPresenceTouches.has(key)) return;
+    const lastTouched = readPresenceTimestamp(key);
+    if (lastTouched !== null && Date.now() - lastTouched < PRESENCE_COOLDOWN_MS) return;
+
+    inFlightPresenceTouches.add(key);
+    void touchSectionPresence(course.id)
+      .then(() => {
+        recordPresenceTimestamp(key, Date.now());
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        inFlightPresenceTouches.delete(key);
+      });
+  }, [course.id, user.id, canTeach, readOnly]);
 
   // Implements: REQ-PUB-09
   const publish = useCallback(

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { Tab } from "./classroom-utils";
 import { LockKey, PencilSimpleLine, Plus, Tray } from "@phosphor-icons/react";
@@ -13,19 +13,30 @@ import { COURSE_TABS } from "./classroom-utils";
 import { ClassroomHeader, ClassroomTabs } from "./ClassroomChrome";
 import { transitionView } from "../../../lib/view-transition";
 import { CoursePage, type ComposeSeed } from "./CoursePage";
-import { AnnouncementsPanel, AnnouncementsReader } from "./AnnouncementsPanel";
-import { CourseIndex, CourseMobileBar } from "./CourseNavigation";
-import { GradesSection } from "./GradesSection";
-import { PeopleSection } from "./PeopleSection";
+import { AnnouncementsReader, LatestAnnouncement } from "./AnnouncementsPanel";
 import { LiveClassBanner } from "./LiveClassSection";
 import { CourseRail } from "./CourseRail";
-import { QuizzesSection } from "./QuizzesSection";
 import { RichTextAssets } from "./RichText";
 import { useClassroomHandlers } from "./use-classroom-handlers";
 import type { SectionRole } from "../../../lib/section-roles";
 import { canReadGradeHistory } from "../../../lib/section-roles";
 import { ClassroomErrorBoundary } from "../../components/ClassroomErrorBoundary";
-import { InteropWorkspaceSkeleton } from "../ViewSkeletons";
+import { GradesSkeleton, InteropWorkspaceSkeleton, QuizListSkeleton } from "../ViewSkeletons";
+
+const GradesSection = dynamic(
+  () => import("./GradesSection").then((module) => module.GradesSection),
+  { ssr: false, loading: () => <GradesSkeleton /> }
+);
+
+const PeopleSection = dynamic(
+  () => import("./PeopleSection").then((module) => module.PeopleSection),
+  { ssr: false }
+);
+
+const QuizzesSection = dynamic(
+  () => import("./QuizzesSection").then((module) => module.QuizzesSection),
+  { ssr: false, loading: () => <QuizListSkeleton /> }
+);
 
 const MoodleImportDialog = dynamic(
   () => import("./MoodleImportDialog").then((module) => module.MoodleImportDialog),
@@ -81,6 +92,29 @@ function ClassroomActions({
 }) {
   // Implements: REQ-PERF-LOAD-01
   const [importsMounted, setImportsMounted] = useState(false);
+  const importsRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const menu = importsRef.current;
+
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target))
+        menu.open = false;
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      const menu = importsRef.current;
+      if (event.key !== "Escape" || !menu?.open || menu.querySelector("dialog[open]")) return;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
   return (
     <div className="classroom-meta">
       {canTeach && (
@@ -95,9 +129,12 @@ function ClassroomActions({
           {canTeach && (
             <details
               className="classroom-imports"
+              onFocus={() => setImportsMounted(true)}
+              onPointerEnter={() => setImportsMounted(true)}
               onToggle={(event) => {
                 if (event.currentTarget.open) setImportsMounted(true);
               }}
+              ref={importsRef}
             >
               <summary>Importar contenidos</summary>
               {importsMounted && (
@@ -262,21 +299,15 @@ export function ClassroomView({
       style={{ "--course-tone": course.tone } as React.CSSProperties}
     >
       <RichTextAssets />
-      <main className="classroom-main">
+      <div className="classroom-main">
         {course.readOnly && (
           <div className="classroom-archive-notice" role="status">
             <LockKey aria-hidden="true" size={19} weight="fill" />
             <span>
-              <strong>Solo lectura.</strong> Este ramo pertenece a {course.period} y conserva sus
-              materiales, entregas y notas como historial académico.
+              <strong>Solo lectura.</strong> Este ramo pertenece a {course.period}.
             </span>
           </div>
         )}
-        {/*
-          El h1 conserva el nombre del ramo en todas las pestañas: repetir el
-          rótulo de la pestaña activa justo encima de la pestaña activa dejaba
-          las acciones del ramo colgando de un título de sección.
-        */}
         <ClassroomHeader course={course} onBack={goBack}>
           {/* Implements: REQ-PUB-13, REQ-PAGE-03 — las acciones docentes viven en el
               encabezado del ramo, disponibles desde cualquier pestaña. */}
@@ -292,7 +323,10 @@ export function ClassroomView({
             />
           )}
         </ClassroomHeader>
-        <ClassroomTabs onKeyDown={handleTabKeyDown} onSelect={selectTab} tab={tab} />
+        <div className="classroom-bar">
+          <ClassroomTabs onKeyDown={handleTabKeyDown} onSelect={selectTab} tab={tab} />
+          <LiveClassBanner liveClass={course.readOnly ? null : classroom.liveClass} />
+        </div>
         <Screen key={tab}>
           <div
             id={`classroom-panel-${tab}`}
@@ -302,15 +336,13 @@ export function ClassroomView({
             <ClassroomErrorBoundary fallbackTitle="No se pudo cargar la vista del curso" key={tab}>
               {tab === "home" && (
                 <>
-                  <LiveClassBanner liveClass={classroom.liveClass} />
-                  {!editingPage && (
-                    <CourseMobileBar
-                      announcements={page.announcements}
-                      onOpenAnnouncements={(focusId) => setReader({ focusId: focusId ?? "" })}
-                      sections={page.sections}
-                    />
-                  )}
-                  <div className="classroom-columns" data-editing={editingPage}>
+                  <div className="course-home">
+                    {!editingPage && (
+                      <LatestAnnouncement
+                        announcements={page.announcements}
+                        onOpen={(focusId) => setReader({ focusId })}
+                      />
+                    )}
                     <CoursePage
                       canEdit={canManageContent}
                       classroom={classroom}
@@ -320,31 +352,20 @@ export function ClassroomView({
                       onStartEditing={startPageEditing}
                       openAttachment={openAttachment}
                       page={page}
+                      retry={retryClassroom}
                       team={canSeeHidden}
                     />
-                    <CourseRail
-                      announcements={
-                        <AnnouncementsPanel
-                          announcements={page.announcements}
-                          loading={classroom.postsStatus === "loading"}
-                          onOpen={(focusId) => setReader({ focusId: focusId ?? "" })}
-                        />
-                      }
-                      canTeach={canTeach}
-                      clearLiveClass={clearLiveClass}
-                      copiedCourseReference={copiedCourseReference}
-                      copyCourseReference={copyCourseReference}
-                      course={course}
-                      courseReference={courseReference}
-                      index={editingPage ? null : <CourseIndex sections={page.sections} />}
-                      liveClass={classroom.liveClass}
-                      liveClassInvalid={liveClassInvalid}
-                      liveClassStatus={liveClassStatus}
-                      readOnly={readOnly}
-                      saveLiveClass={saveLiveClass}
-                      showParticipants={() => selectTab("people")}
-                      status={status}
-                    />
+                    {!editingPage && (
+                      <CourseRail
+                        canTeach={canTeach}
+                        clearLiveClass={clearLiveClass}
+                        liveClass={classroom.liveClass}
+                        liveClassInvalid={liveClassInvalid}
+                        liveClassStatus={liveClassStatus}
+                        readOnly={readOnly}
+                        saveLiveClass={saveLiveClass}
+                      />
+                    )}
                   </div>
                   {reader && (
                     <AnnouncementsReader
@@ -396,7 +417,10 @@ export function ClassroomView({
               {tab === "people" && (
                 <PeopleSection
                   canTeach={canTeach}
+                  copiedCourseReference={copiedCourseReference}
+                  copyCourseReference={copyCourseReference}
                   course={course}
+                  courseReference={courseReference}
                   sectionRole={sectionRole}
                   students={students}
                   user={user}
@@ -405,7 +429,7 @@ export function ClassroomView({
             </ClassroomErrorBoundary>
           </div>
         </Screen>
-      </main>
+      </div>
     </div>
   );
 }
