@@ -22,7 +22,7 @@ This rule is automatically applied when creating or editing UI components, pages
 - **No Labels Above Headings:** No uppercase letterspaced eyebrows, kickers or decorative pills. States (role, period, review, resource type, weight total) are plain `--type-caption` text colored by meaning.
 - **Editorial Reading:** Apply `text-wrap: pretty` to body text and explanatory paragraphs to avoid typographical orphans.
 - **Column Numerals:** Always apply `font-variant-numeric: tabular-nums lining-nums` (`.num`) to dates, grades, counters, hours and tables. Identifiers (course code, section number, period in headings, date fields) use `lining-nums proportional-nums` because tabular figures widen their hyphens.
-- **Motion Physics:** Use `motion/react` with critically damped spring physics (`type: "spring", stiffness: 340, damping: 28, mass: 0.8`). Prohibited use of slow linear CSS transitions (`ease-in-out` / `transition-all`).
+- **Motion Physics:** Use `motion/react` with spring physics (`type: "spring", stiffness: 340, damping: 28, mass: 0.8`). Prohibited use of slow linear CSS transitions (`ease-in-out` / `transition-all`).
 - **Accessibility:** Wrap motion effects in `useReducedMotion()` in React and `@media (prefers-reduced-motion: reduce)` in CSS.
 - **Iconography:** Use `@phosphor-icons/react` exclusively. Do not hand-roll raw inline SVG icons.
 
