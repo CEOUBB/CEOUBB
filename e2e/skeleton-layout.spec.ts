@@ -117,8 +117,7 @@ for (const width of [1440, 390]) {
         const agenda = await page.locator(".dashboard-agenda").boundingBox();
         expect(courses).not.toBeNull();
         expect(agenda).not.toBeNull();
-        if (width > 700) expect(agenda!.x).toBeGreaterThan(courses!.x + courses!.width);
-        else expect(agenda!.y).toBeGreaterThan(courses!.y + courses!.height);
+        expect(courses!.y).toBeGreaterThan(agenda!.y + agenda!.height);
       }
       if (name === "ClassroomSkeleton") {
         expect(await page.locator(".course-tabs button").allTextContents()).toEqual([

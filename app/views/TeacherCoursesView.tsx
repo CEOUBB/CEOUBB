@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer, useState, type FormEvent } from "react";
+import { useEffect, useReducer, useState, ViewTransition, type FormEvent } from "react";
 import { useQueryState, parseAsStringLiteral } from "nuqs";
 import { teacherTabs } from "../../lib/search-params";
 import { ArrowRight, BookOpenText, Plus, Trash, UserPlus, X } from "@phosphor-icons/react";
@@ -26,6 +26,8 @@ import {
   removeManagedAssistant,
   updateManagedCourse,
 } from "../../lib/teacher-course-client";
+import { transitionView } from "../../lib/view-transition";
+import { Screen } from "../portal-ui";
 import { GradebookSettingsEditor } from "./classroom/GradebookSettingsEditor";
 import { GradebookEditorSkeleton, TeacherCoursesBodySkeleton } from "./ViewSkeletons";
 
@@ -144,8 +146,14 @@ export function TeacherCoursesView({
   const tab = urlTab;
 
   const handleTabChange = (nextTab: ManagerTab) => {
-    setUrlTab(nextTab);
-    dispatch({ type: "SET_TAB", tab: nextTab });
+    const order = teacherTabs.indexOf(nextTab) - teacherTabs.indexOf(tab);
+    transitionView(
+      () => {
+        void setUrlTab(nextTab);
+        dispatch({ type: "SET_TAB", tab: nextTab });
+      },
+      order > 0 ? "tab-forward" : "tab-back"
+    );
   };
 
   const reload = async (preferredId?: string) => {
@@ -315,11 +323,13 @@ export function TeacherCoursesView({
                 </ManagerTabButton>
               </div>
 
-              {tab === "data" && (
-                <CourseDataForm course={selected} key={selected.id} onUpdated={handleUpdated} />
-              )}
-              {tab === "evaluations" && <CourseEvaluations course={selected} key={selected.id} />}
-              {tab === "assistants" && <CourseAssistants course={selected} key={selected.id} />}
+              <Screen key={tab}>
+                {tab === "data" && (
+                  <CourseDataForm course={selected} key={selected.id} onUpdated={handleUpdated} />
+                )}
+                {tab === "evaluations" && <CourseEvaluations course={selected} key={selected.id} />}
+                {tab === "assistants" && <CourseAssistants course={selected} key={selected.id} />}
+              </Screen>
             </div>
           )}
         </div>
@@ -346,6 +356,11 @@ function ManagerTabButton({
       type="button"
     >
       {children}
+      {active && (
+        <ViewTransition default="none" name="manager-tab-indicator" share="tab-indicator">
+          <span aria-hidden="true" className="manager-tab-indicator" />
+        </ViewTransition>
+      )}
     </button>
   );
 }
@@ -644,7 +659,7 @@ function CourseEvaluations({ course }: { course: ManagedCourse }) {
   return (
     <section className="teacher-config-panel">
       <div className="teacher-panel-intro">
-        <h3>Evaluaciones</h3>
+        <h3 className="sr-only">Evaluaciones</h3>
         <p>Define el esquema completo; la suma debe ser exactamente 100%.</p>
       </div>
       {loading && <GradebookEditorSkeleton />}
@@ -750,7 +765,7 @@ function CourseAssistants({ course }: { course: ManagedCourse }) {
   return (
     <section className="teacher-config-panel">
       <div className="teacher-panel-intro">
-        <h3>Ayudantes</h3>
+        <h3 className="sr-only">Ayudantes</h3>
         <p>Designa estudiantes ya registrados con su correo institucional UBB.</p>
       </div>
       <form className="teacher-assistant-form" onSubmit={assign}>

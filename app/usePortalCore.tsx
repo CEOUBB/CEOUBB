@@ -126,20 +126,15 @@ export function usePortalCore(initialSession?: SessionState) {
     screen: "courses",
     course: null,
     coursesSheet: false,
-    preview: null,
     focusThread: "",
   });
-  const { screen, course, preview, coursesSheet, focusThread } = navState;
+  const { screen, course, coursesSheet, focusThread } = navState;
   const setScreen = useCallback(
     (s: Screen) => transitionView(() => dispatchNav({ type: "SET_SCREEN", screen: s })),
     []
   );
   const setCoursesSheet = useCallback(
     (open: boolean) => dispatchNav({ type: "SET_COURSES_SHEET", open }),
-    []
-  );
-  const setPreview = useCallback(
-    (p: Course | null) => dispatchNav({ type: "SET_PREVIEW", preview: p }),
     []
   );
   const [sidebarPreference, setSidebarPreference] = useState<boolean | null>(null);
@@ -194,6 +189,11 @@ export function usePortalCore(initialSession?: SessionState) {
       dialog.close();
       return true;
     }
+    const headerMenu = document.querySelector(".app-header details[open]");
+    if (headerMenu instanceof HTMLDetailsElement) {
+      headerMenu.open = false;
+      return true;
+    }
     /*
       Una vista a pantalla completa dentro de una pantalla del portal —hoy el
       estudio de publicación— publica su propio botón de salida. El gesto atrás
@@ -210,10 +210,6 @@ export function usePortalCore(initialSession?: SessionState) {
       setCoursesSheet(false);
       return true;
     }
-    if (preview) {
-      setPreview(null);
-      return true;
-    }
     if (searchOpen) {
       setSearchOpen(false);
       return true;
@@ -227,17 +223,7 @@ export function usePortalCore(initialSession?: SessionState) {
       return true;
     }
     return false;
-  }, [
-    coursesSheet,
-    preview,
-    searchOpen,
-    sidebarOpen,
-    screen,
-    setCoursesSheet,
-    setPreview,
-    setScreen,
-    setSidebarOpen,
-  ]);
+  }, [coursesSheet, searchOpen, sidebarOpen, screen, setCoursesSheet, setScreen, setSidebarOpen]);
 
   useHardwareBack(handleHardwareBack);
 
@@ -476,7 +462,7 @@ export function usePortalCore(initialSession?: SessionState) {
     (activityCurrent ? activitySync.error : "") || communicationError;
   const notificationsLoading = !combinedCommunicationError && !communicationsReady;
 
-  const enterCourse = useCallback(
+  const openCourse = useCallback(
     (next: Course) => {
       const latest = activity.find((item) => item.courseId === next.id)?.createdAt;
       const merged = latest ? { ...seen, [next.id]: latest } : seen;
@@ -491,11 +477,6 @@ export function usePortalCore(initialSession?: SessionState) {
       });
     },
     [activity, seen]
-  );
-
-  const openCourse = useCallback(
-    (next: Course) => (mobile ? setPreview(next) : enterCourse(next)),
-    [enterCourse, mobile, setPreview]
   );
 
   const urlHydrated = useRef(false);
@@ -563,7 +544,7 @@ export function usePortalCore(initialSession?: SessionState) {
       if (item.source === "announcement") {
         persistRead([announcementCursorKey(item.courseId)]);
         const target = courses.find((c) => c.id === item.courseId);
-        if (target) enterCourse(target);
+        if (target) openCourse(target);
         return;
       }
       const threadId = item.threadId ?? "";
@@ -572,7 +553,7 @@ export function usePortalCore(initialSession?: SessionState) {
         dispatchNav({ type: "OPEN_THREAD", key: `${item.courseId}:${threadId}` })
       );
     },
-    [courses, enterCourse, persistRead]
+    [courses, openCourse, persistRead]
   );
 
   // Implements: REQ-NOTIF-04
@@ -737,12 +718,10 @@ export function usePortalCore(initialSession?: SessionState) {
       retryCommunications,
       screen,
       course,
-      preview,
       coursesSheet,
       focusThread,
       setScreen,
       setCoursesSheet,
-      setPreview,
       sidebarOpen,
       sidebarMode,
       setSidebarOpen,
@@ -754,7 +733,6 @@ export function usePortalCore(initialSession?: SessionState) {
       notifications,
       notificationsLoading,
       unreadCommunications,
-      enterCourse,
       openCourse,
       openNotification,
       markAllNotifications,
@@ -787,12 +765,10 @@ export function usePortalCore(initialSession?: SessionState) {
       retryCommunications,
       screen,
       course,
-      preview,
       coursesSheet,
       focusThread,
       setScreen,
       setCoursesSheet,
-      setPreview,
       sidebarOpen,
       sidebarMode,
       setSidebarOpen,
@@ -804,7 +780,6 @@ export function usePortalCore(initialSession?: SessionState) {
       notifications,
       notificationsLoading,
       unreadCommunications,
-      enterCourse,
       openCourse,
       openNotification,
       markAllNotifications,

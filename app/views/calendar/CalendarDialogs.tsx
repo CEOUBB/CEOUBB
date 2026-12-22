@@ -1,7 +1,9 @@
 "use client";
 
+import type { MouseEvent } from "react";
 import { TrashSimple, X } from "@phosphor-icons/react";
 import type { PlannerItem } from "../../../lib/planner";
+import { afterExit } from "../../../lib/view-transition";
 import type { AnchorRect } from "./calendar-constants";
 import { CalendarPopover } from "./CalendarPopover";
 
@@ -40,6 +42,14 @@ export function ShortcutsPopover({ anchor, onClose }: { anchor: AnchorRect; onCl
   );
 }
 
+function openOnMount(dialog: HTMLDialogElement | null) {
+  if (dialog && !dialog.open) dialog.showModal();
+}
+
+function closeParentDialog(event: MouseEvent<HTMLButtonElement>) {
+  event.currentTarget.closest("dialog")?.close();
+}
+
 export function DeleteBlockDialog({
   item,
   onClose,
@@ -53,16 +63,13 @@ export function DeleteBlockDialog({
     <dialog
       aria-labelledby="delete-dialog-title"
       className="planner-dialog publication-confirm-dialog"
-      onCancel={onClose}
-      onClose={onClose}
-      ref={(dialog) => {
-        if (dialog && !dialog.open) dialog.showModal();
-      }}
+      onClose={(event) => afterExit(event.currentTarget, onClose)}
+      ref={openOnMount}
     >
       <form method="dialog" onSubmit={onConfirm}>
         <header>
           <h2 id="delete-dialog-title">¿Eliminar bloque?</h2>
-          <button aria-label="Cerrar" onClick={onClose} type="button">
+          <button aria-label="Cerrar" onClick={closeParentDialog} type="button">
             <X aria-hidden="true" size={16} weight="bold" />
           </button>
         </header>
@@ -70,7 +77,7 @@ export function DeleteBlockDialog({
           ¿Eliminar “<strong>{item.title}</strong>”? Esta acción no se puede deshacer.
         </p>
         <footer>
-          <button className="planner-dialog-cancel" onClick={onClose} type="button">
+          <button className="planner-dialog-cancel" onClick={closeParentDialog} type="button">
             Cancelar
           </button>
           <button className="confirmation-danger" type="submit">

@@ -228,8 +228,6 @@ for (const width of [320, 390, 1440]) {
     expect(targets.every((height) => height >= 44)).toBe(true);
     await page.locator(".account-menu summary").click();
     await page.getByRole("button", { name: "Entrar al aula de Termodinámica I" }).click();
-    if (width < 768)
-      await page.getByRole("button", { name: "Entrar al aula", exact: true }).click();
     await expect(page.getByRole("tablist", { name: "Secciones del aula" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Moodle", exact: true })).toBeHidden();
     await page.locator(".classroom-imports summary").click();
@@ -246,7 +244,7 @@ for (const width of [320, 390, 1440]) {
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
     await page.locator(".classroom-imports summary").click();
-    await page.getByRole("button", { name: "Ver participantes", exact: true }).click();
+    await page.getByRole("tab", { name: "Participantes", exact: true }).click();
     await expect(page.getByRole("tab", { name: "Participantes", exact: true })).toHaveAttribute(
       "aria-selected",
       "true"

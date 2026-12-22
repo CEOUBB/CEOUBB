@@ -2,7 +2,8 @@
 
 // Implements: REQ-QMD-07
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { CaretRight, Package, WarningCircle } from "@phosphor-icons/react";
+import { Package, WarningCircle } from "@phosphor-icons/react";
+import { Fold } from "../../../components/Fold";
 import type { InteropTool } from "../../../lib/interop/client";
 
 export function InteropAuthoringPanel({
@@ -38,14 +39,7 @@ export function InteropAuthoringPanel({
   };
 
   return (
-    <details className="interop-authoring" open={defaultOpen || undefined}>
-      <summary>
-        <CaretRight className="interop-caret" size={16} weight="bold" aria-hidden="true" />
-        <span>
-          <strong>Agregar recurso</strong>
-          <small>Sube un paquete de aprendizaje o vincula una herramienta externa.</small>
-        </span>
-      </summary>
+    <Fold className="interop-authoring" open={defaultOpen} title="Agregar recurso">
       <div className="interop-authoring-grid">
         <section className="interop-authoring-pane">
           <h3>Objeto de aprendizaje</h3>
@@ -135,6 +129,6 @@ export function InteropAuthoringPanel({
           )}
         </form>
       </div>
-    </details>
+    </Fold>
   );
 }

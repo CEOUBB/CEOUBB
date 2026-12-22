@@ -47,6 +47,17 @@ jobs:
       - name: Sync Capacitor Android
         run: pnpm exec cap sync android
 
+      - name: Build unsigned Play bundle
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew bundleRelease --no-daemon --stacktrace
+          cp app/build/outputs/bundle/release/app-release.aab ../ceoubb-play-sin-firmar.aab
+          if unzip -l ../ceoubb-play-sin-firmar.aab | grep -Eq 'META-INF/.*\.(RSA|DSA|EC)$'; then
+            echo "::error::El AAB para Play debe salir sin firmar; se firma con la clave de subida fuera de GitHub."
+            exit 1
+          fi
+
       - name: Configure Production Keystore
         id: keystore
         env:
@@ -65,7 +76,6 @@ jobs:
 
       - name: Build Android APK
         run: |
-          chmod +x android/gradlew
           cd android
           ./gradlew assembleRelease --no-daemon --stacktrace
           cp app/build/outputs/apk/release/app-release.apk ../ceoubb-release.apk
@@ -74,6 +84,14 @@ jobs:
         if: always()
         run: |
           rm -f android/keystore.jks android/keystore.properties
+
+      - name: Upload Play bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: ceoubb-play-sin-firmar
+          path: ceoubb-play-sin-firmar.aab
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload APK to GitHub Release
         uses: softprops/action-gh-release@v2

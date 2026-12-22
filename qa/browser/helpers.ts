@@ -80,11 +80,11 @@ export async function login(page: Page, role: Exclude<QaRole, "public">, baseURL
   }
   await page.goto(baseURL);
   await expect(page.locator(".app-header")).toBeVisible();
-  await expect(page.getByRole("heading", { name: /^Hola,/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Próximas entregas", exact: true })).toBeVisible();
   // Confirm the browser SDK restored the emulator identity and its real Firestore
   // subscription before taking stable checkpoints of the authenticated shell.
   const sectionName = QA_SECTION_NAMES[role === "outsider" ? "other" : "active"];
-  const expectedPosts = role === "outsider" ? "3 publicaciones" : "5 publicaciones";
+  const expectedPosts = role === "outsider" ? "3 publicaciones nuevas" : "5 publicaciones nuevas";
   await expect(
     page
       .locator(".course-card")
@@ -122,35 +122,23 @@ export async function course(page: Page, kind: "active" | "empty" | "archived" =
     kind
   ];
   const heading = page.getByRole("heading", { name, exact: true, level: 1 });
-  if (await heading.isVisible()) {
-    await expect(page.getByRole("tablist", { name: "Secciones del aula" })).toBeVisible();
-    return;
-  }
-  if (kind === "archived") {
-    const archive = page.locator(".archived-courses summary");
-    if (await archive.count()) await archive.click();
-    await page.getByRole("button", { name: `Abrir en solo lectura el ramo ${name}` }).click();
-    const enter = page
-      .getByRole("dialog", { name, exact: true })
-      .getByRole("button", { name: "Entrar al aula", exact: true });
-    await expect(heading.or(enter).first()).toBeVisible();
+  const entry =
+    kind === "archived"
+      ? page.getByRole("button", { name: "Ramos archivados", exact: true })
+      : page.getByRole("button", { name: `Entrar al aula de ${name}` });
+  await expect(heading.or(entry).first()).toBeVisible();
 
-    if (await enter.isVisible()) await enter.click();
-  } else {
-    const enterCard = page.getByRole("button", { name: `Entrar al aula de ${name}` });
-    await expect(enterCard).toBeVisible();
-    await expect(async () => {
-      if (await heading.isVisible()) return;
-      const enter = page.getByRole("button", { name: "Entrar al aula", exact: true });
-      if (!(await enter.isVisible())) await enterCard.click();
-      await expect(heading.or(enter).first()).toBeVisible();
-      if (await enter.isVisible()) {
-        await enter.click();
-      }
-      await expect(heading).toBeVisible();
-    }).toPass({ timeout: 45_000, intervals: [500, 1000, 2000] });
-  }
-  await expect(heading).toBeVisible();
+  await expect(async () => {
+    if (await heading.isVisible()) return;
+
+    if (await entry.isVisible()) await entry.click({ timeout: 2_000 });
+
+    if (kind === "archived")
+      await page
+        .getByRole("button", { name: `Abrir en solo lectura el ramo ${name}` })
+        .click({ timeout: 2_000 });
+    await expect(heading).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 45_000, intervals: [500, 1000, 2000] });
   await expect(page.getByRole("tablist", { name: "Secciones del aula" })).toBeVisible();
 }
 

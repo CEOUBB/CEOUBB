@@ -2,6 +2,7 @@
 
 // Implements: REQ-QUIZ-01, REQ-QUIZ-02
 import {
+  CaretDown,
   DownloadSimple,
   Exam,
   FileCsv,
@@ -10,6 +11,7 @@ import {
   WarningCircle,
 } from "@phosphor-icons/react";
 import { type ChangeEvent, type FormEvent, useMemo, useState } from "react";
+import { Fold } from "../../../components/Fold.tsx";
 import type { Course } from "../../../lib/courses.ts";
 import { publishQuiz, type ClassroomState } from "../../../lib/firebase-classroom-client.ts";
 import {
@@ -120,12 +122,6 @@ function QuizBuilderForm({
 
   return (
     <form className="quiz-builder" onSubmit={submit}>
-      <div className="section-title compact-title">
-        <div>
-          <h2>Importar y publicar</h2>
-        </div>
-        <span className="quiz-limit">máx. {MAX_QUIZ_QUESTIONS}</span>
-      </div>
       <div className="quiz-builder-fields">
         <label>
           Nombre del cuestionario
@@ -186,7 +182,9 @@ function QuizBuilderForm({
         )}
         <span>
           <strong>{fileName || "Seleccionar banco GIFT, CSV o QTI"}</strong>
-          <small>.txt, .gift, .csv, .xml o .zip · hasta {formatBytes(MAX_QUIZ_FILE_BYTES)}</small>
+          <small>
+            Hasta {MAX_QUIZ_QUESTIONS} preguntas y {formatBytes(MAX_QUIZ_FILE_BYTES)}
+          </small>
         </span>
         <input
           accept=".txt,.gift,.csv,.xml,.zip,text/plain,text/csv,application/xml,application/zip"
@@ -194,16 +192,23 @@ function QuizBuilderForm({
           type="file"
         />
       </label>
-      <p className="quiz-format-note">
-        CSV: columnas <code>tipo</code>, <code>pregunta</code>, <code>respuesta_correcta</code> y{" "}
-        <code>opcion_1…10</code>. GIFT admite alternativa única, V/F, respuesta corta y numérica.
-        QTI 2.1 admite ítems de alternativa única, texto sin distinción de mayúsculas y respuesta
-        numérica; las funciones no compatibles aparecen como advertencias.
-      </p>
+      <details className="quiz-format-note">
+        <summary>
+          Formatos y columnas admitidas
+          <CaretDown aria-hidden="true" size={14} weight="bold" />
+        </summary>
+        <p>
+          CSV: columnas <code>tipo</code>, <code>pregunta</code>, <code>respuesta_correcta</code> y{" "}
+          <code>opcion_1…10</code>. GIFT admite alternativa única, V/F, respuesta corta y numérica.
+          QTI 2.1 admite ítems de alternativa única, texto sin distinción de mayúsculas y respuesta
+          numérica; las funciones no compatibles aparecen como advertencias.
+        </p>
+      </details>
       {warnings.length > 0 && (
         <details className="quiz-import-warnings">
           <summary>
             {warnings.length} advertencia{warnings.length === 1 ? "" : "s"} de importación
+            <CaretDown aria-hidden="true" size={14} weight="bold" />
           </summary>
           <ul>
             {warnings.slice(0, 20).map((warning) => (
@@ -309,12 +314,7 @@ function QuizCatalogList({
 
   return (
     <div className="quiz-catalog">
-      <div className="section-title compact-title">
-        <div>
-          <h2>Cuestionarios publicados</h2>
-        </div>
-        <span className="quiz-count">{quizzes.length}</span>
-      </div>
+      <h2 className="sr-only">Cuestionarios publicados</h2>
       {loading ? (
         <QuizLoading teacher />
       ) : quizzes.length === 0 ? (
@@ -328,7 +328,11 @@ function QuizCatalogList({
               </div>
               <div>
                 <h3>{quiz.title}</h3>
-                {quiz.description && <p>{quiz.description}</p>}
+                <p className="num">
+                  {quiz.questions.length} {quiz.questions.length === 1 ? "pregunta" : "preguntas"} ·{" "}
+                  {quiz.durationMinutes} min ·{" "}
+                  {gradeItemsById.get(quiz.gradeItemId)?.name ?? quiz.gradeItemId}
+                </p>
                 <button
                   className="secondary-button"
                   type="button"
@@ -353,20 +357,6 @@ function QuizCatalogList({
                   <DownloadSimple size={18} aria-hidden="true" />
                   Exportar QTI
                 </button>
-                <dl className="num">
-                  <div>
-                    <dt>Preguntas</dt>
-                    <dd>{quiz.questions.length}</dd>
-                  </div>
-                  <div>
-                    <dt>Tiempo</dt>
-                    <dd>{quiz.durationMinutes} min</dd>
-                  </div>
-                  <div>
-                    <dt>Nota</dt>
-                    <dd>{gradeItemsById.get(quiz.gradeItemId)?.name ?? quiz.gradeItemId}</dd>
-                  </div>
-                </dl>
               </div>
             </article>
           ))}
@@ -393,22 +383,24 @@ export function TeacherQuizzes({
 }) {
   return (
     <section className="quiz-workspace">
-      <div className="quiz-teacher-grid">
-        <QuizBuilderForm
-          classroom={classroom}
-          course={course}
-          note={note}
-          quizzes={quizzes}
-          readOnly={readOnly}
-        />
-        <QuizCatalogList
-          course={course}
-          gradebook={classroom.gradebook}
-          loading={loading}
-          note={note}
-          quizzes={quizzes}
-        />
-      </div>
+      <QuizCatalogList
+        course={course}
+        gradebook={classroom.gradebook}
+        loading={loading}
+        note={note}
+        quizzes={quizzes}
+      />
+      {!readOnly && (
+        <Fold open={!loading && quizzes.length === 0} title="Nuevo cuestionario">
+          <QuizBuilderForm
+            classroom={classroom}
+            course={course}
+            note={note}
+            quizzes={quizzes}
+            readOnly={readOnly}
+          />
+        </Fold>
+      )}
     </section>
   );
 }

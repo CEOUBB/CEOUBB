@@ -3,7 +3,7 @@
 import React, { ViewTransition } from "react";
 import { ArrowRight } from "@phosphor-icons/react";
 import { AnimatedUnderline } from "@/components/motion/animated-underline-link";
-import { coursePattern, type Course } from "../../lib/courses";
+import { courseCover, type Course } from "../../lib/courses";
 
 export type CourseActivitySummary = {
   total: number;
@@ -18,32 +18,25 @@ export type CourseCardProps = {
 
 // Implements: REQ-MOTION-04
 function CourseCardComponent({ course, summary, onOpen }: CourseCardProps) {
-  const total = summary?.total ?? 0;
   const unseen = summary?.unseen ?? 0;
 
   return (
     <article
       className="course-card"
-      style={{ "--course-tone": course.tone } as React.CSSProperties}
+      style={{ "--course-tone": course.tone, ...courseCover(course.code) } as React.CSSProperties}
     >
-      <div className="course-cover" data-pattern={coursePattern(course.code)}>
-        <ViewTransition default="none" name={`course-${course.id}`} share="course-divider">
-          <span className="course-code num">{course.code}</span>
-        </ViewTransition>
-        <span className="course-section num">Sección {course.section}</span>
-      </div>
+      <ViewTransition default="none" name={`course-${course.id}`} share="course-divider">
+        <div aria-hidden="true" className="course-print" />
+      </ViewTransition>
       <div className="course-body">
         <h3>{course.name}</h3>
-        {total > 0 && (
-          <div className="course-meta">
-            <span
-              className={unseen ? "num fresh" : "num"}
-              title={unseen ? `${unseen} ${unseen === 1 ? "nueva" : "nuevas"}` : undefined}
-            >
-              {total} {total === 1 ? "publicación" : "publicaciones"}
-            </span>
-            {unseen > 0 && <span className="sr-only">{unseen} sin leer</span>}
-          </div>
+        <p>
+          {course.code}, sección {course.section}
+        </p>
+        {unseen > 0 && (
+          <p className="course-fresh">
+            {unseen} {unseen === 1 ? "publicación nueva" : "publicaciones nuevas"}
+          </p>
         )}
       </div>
       <button
