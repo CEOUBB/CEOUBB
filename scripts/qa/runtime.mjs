@@ -4,7 +4,6 @@ import { createServer } from "node:net";
 import { generateKeyPairSync } from "node:crypto";
 import { existsSync, openSync, closeSync, readdirSync } from "node:fs";
 import {
-  copyFile,
   mkdir,
   readFile,
   readdir,
@@ -191,10 +190,29 @@ export function exited(child) {
   });
 }
 
+async function stopDetached(runDir) {
+  if (process.platform !== "linux") return;
+
+  for (const pid of await readdir("/proc")) {
+    if (!/^\d+$/.test(pid)) continue;
+    const variables = await readFile(`/proc/${pid}/environ`, "utf8").catch(() => "");
+
+    if (!variables.split("\0").includes(`QA_EMULATOR_OWNER=${runDir}`)) continue;
+    try {
+      process.kill(Number(pid), "SIGKILL");
+    } catch {
+      /* Already exited. */
+    }
+  }
+}
+
 async function preserveEmulatorLogs(runDir, output, attempt) {
   for (const name of await readdir(runDir))
     if (name.endsWith("-debug.log"))
       await cp(join(runDir, name), join(output, `emulators-${attempt}-${name}`));
+
+  const log = await readFile(join(runDir, "firebase-debug.log"), "utf8").catch(() => "");
+  console.error(log.split("\n").slice(-15).join("\n"));
 }
 
 // Implements: REQ-QA-02
@@ -338,12 +356,9 @@ export async function startRuntime(root, runId, output, signal, mode = "developm
       signal?.removeEventListener("abort", abort);
       const crashed = emulator && (emulator.exitCode !== null || emulator.signalCode !== null);
       for (const child of [...children].reverse()) await stop(child);
+      await stopDetached(runDir);
 
-      if (crashed)
-        await copyFile(
-          join(runDir, "firebase-debug.log"),
-          join(output, "firebase-debug.log")
-        ).catch(() => undefined);
+      if (crashed) await preserveEmulatorLogs(runDir, output, "crashed");
       await restoreNextEnv?.();
       if ((await lstat(runDir)).isSymbolicLink())
         throw new Error("QA_PATH_REFUSED: run directory was replaced by a link.");
@@ -493,7 +508,7 @@ export async function startRuntime(root, runId, output, signal, mode = "developm
           "auth,firestore,storage,functions",
           "--non-interactive",
         ],
-        environment,
+        { ...environment, QA_EMULATOR_OWNER: runDir },
         runDir,
         join(output, "emulators.log")
       );
@@ -521,6 +536,7 @@ export async function startRuntime(root, runId, output, signal, mode = "developm
         if (attempt > 1 || (emulator.exitCode === null && emulator.signalCode === null))
           throw error;
         await stop(emulator);
+        await stopDetached(runDir);
         children.splice(children.indexOf(emulator), 1);
         console.log("[qa] Firebase emulators exited during startup; retrying once.");
       }
