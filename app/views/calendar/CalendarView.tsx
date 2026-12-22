@@ -280,6 +280,7 @@ export function CalendarView({
         <QuickCreate
           anchor={quick.anchor}
           courses={courses}
+          key={`${quick.range.day}-${quick.range.start}-${quick.range.end}`}
           onClose={() => setQuick(null)}
           onMore={(values) => {
             setQuick(null);

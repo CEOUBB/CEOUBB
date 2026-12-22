@@ -50,7 +50,7 @@ export function CalendarPopover({
 
         if (popover.matches(":popover-open")) return;
         afterExit(popover, () => {
-          if (!popover.matches(":popover-open")) onClose();
+          if (popover.isConnected && !popover.matches(":popover-open")) onClose();
         });
       }}
       popover="auto"

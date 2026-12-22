@@ -6,6 +6,7 @@ import { AnimatePresence } from "motion/react";
 import { useHydratedReducedMotion } from "../../../lib/hooks/use-hydrated-reduced-motion";
 import {
   ArrowClockwise,
+  CaretDown,
   CheckCircle,
   CircleNotch,
   File,
@@ -627,7 +628,10 @@ function SubmissionReceiptDetails({ receipt }: { receipt: StudentSubmission }) {
   const uploader = receipt.submittedByName?.trim() ?? "";
   return (
     <details className="grades-receipt-trace num">
-      <summary>{formatDay(receipt.createdAt.slice(0, 10))}</summary>
+      <summary>
+        Entregado el {formatDay(receipt.createdAt.slice(0, 10))}
+        <CaretDown aria-hidden="true" size={14} weight="bold" />
+      </summary>
       <span>{formatBytes(receipt.size)}</span>
       {receipt.memberIds.length > 1 && (
         <span>

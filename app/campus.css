@@ -1262,6 +1262,29 @@ button.agenda-row {
     min-height: 44px;
     padding-inline: 8px;
   }
+  @media (max-width: 389px) {
+    .classroom-meta {
+      gap: 2px 0;
+      margin-inline-start: -4px;
+    }
+    .app-shell .classroom-meta > .publication-cta {
+      padding-inline: 12px;
+      &:nth-child(odd) {
+        margin-inline-start: 4px;
+      }
+    }
+    .app-shell .classroom-meta > .review-cta,
+    .app-shell .classroom-imports > summary {
+      padding-inline: 4px;
+    }
+  }
+  @media (max-width: 359px) {
+    .classroom-meta {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: start;
+    }
+  }
   .app-shell .classroom-main > .classroom-bar {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1690,7 +1713,7 @@ div.page-text {
     gap: 16px;
     min-height: 60px;
     padding: 14px 20px;
-    border-radius: inherit;
+    border-radius: var(--radius-lg);
     cursor: pointer;
     list-style: none;
     transition: background-color var(--transition-fast);
@@ -1734,7 +1757,7 @@ div.page-text {
   color: var(--text-muted);
   transition: transform var(--transition-fast);
   .fold[open] > summary & {
-    transform: rotate(90deg);
+    transform: rotate(180deg);
   }
 }
 .fold-body {
@@ -1761,9 +1784,14 @@ div.page-text {
     padding-block: 12px;
   }
   :is(.grades-matrix-head, .grades-matrix-row) {
-    padding-inline: 20px;
+    padding-inline: 0 20px;
     & > span:first-child {
       flex-grow: 1;
+      padding-inline-start: 20px;
+      @media (max-width: 700px) {
+        flex-basis: 156px;
+        padding-inline-start: 16px;
+      }
     }
     & > span:last-child {
       flex-basis: 72px;
@@ -2099,10 +2127,10 @@ div.page-text {
 .app-shell .grades-editor > .empty-row {
   padding: 0;
 }
-.classroom-layout .grades-editor {
+:is(.classroom-layout, .teacher-config-panel) .grades-editor {
   container-type: inline-size;
 }
-.classroom-layout .grades-editor-row {
+:is(.classroom-layout, .teacher-config-panel) .grades-editor-row {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   grid-template-areas: "name name" "weight date" "mode mode" "remove remove";
   margin-block-end: var(--space-sm);
@@ -2123,7 +2151,7 @@ div.page-text {
   }
 }
 @container (width >= 34rem) {
-  .classroom-layout .grades-editor-row {
+  :is(.classroom-layout, .teacher-config-panel) .grades-editor-row {
     grid-template-columns: minmax(0, 1fr) 96px 156px;
     grid-template-areas: "name weight date" "mode remove remove";
     & > .remove-row {
@@ -2131,9 +2159,9 @@ div.page-text {
     }
   }
 }
-@container (width >= 52rem) {
-  .classroom-layout .grades-editor-row {
-    grid-template-columns: minmax(0, 1.6fr) 96px 156px minmax(260px, 1.4fr) auto;
+@container (width >= 44rem) {
+  :is(.classroom-layout, .teacher-config-panel) .grades-editor-row {
+    grid-template-columns: minmax(0, 1.6fr) 96px 156px minmax(190px, 1.2fr) auto;
     grid-template-areas: "name weight date mode remove";
     margin-block-end: 0;
     & > .remove-row {
@@ -2169,12 +2197,12 @@ div.page-text {
   font-size: var(--type-caption);
   font-weight: 600;
 }
-@container (width >= 52rem) {
-  .classroom-layout .grades-editor-row.grades-editor-head {
+@container (width >= 44rem) {
+  :is(.classroom-layout, .teacher-config-panel) .grades-editor-row.grades-editor-head {
     display: grid;
     padding-inline-end: 38px;
   }
-  .classroom-layout .grades-editor-row > label > span {
+  :is(.classroom-layout, .teacher-config-panel) .grades-editor-row > label > span {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -3725,7 +3753,7 @@ button.planner-headday {
     box-shadow: inset 0 1px 0 var(--planner-line);
   }
   &[data-weekend] {
-    background: color-mix(in oklch, var(--paper) 40%, white);
+    background: color-mix(in oklab, var(--paper) 40%, white);
   }
   &[data-outside] {
     & .planner-month-number {
@@ -5606,6 +5634,62 @@ button.planner-headday {
     min-height: 36px;
     padding: 0 12px;
     font-size: 13.5px;
+  }
+}
+
+.app-shell :is(.publish-inspector h2, .pending-band > h2 > .num) {
+  font-family: var(--font-core);
+}
+.app-shell .final-grade-table small,
+.moodle-import-dialog small {
+  font-size: var(--type-caption);
+}
+:is(.quiz-format-note, .quiz-import-warnings, .grades-receipt-trace) > summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  cursor: pointer;
+  &::-webkit-details-marker {
+    display: none;
+  }
+  & > svg {
+    flex: none;
+    transition: transform var(--transition-fast);
+  }
+  [open] > & > svg {
+    transform: rotate(180deg);
+  }
+}
+
+@media (pointer: coarse) {
+  .app-header .header-notifications {
+    width: 44px;
+    height: 44px;
+  }
+  .app-shell
+    :is(
+      .classroom-back,
+      .grades-matrix-row input,
+      .pagination-btn,
+      .primary-button,
+      .secondary-button,
+      .utility-button
+    ) {
+    min-height: 44px;
+  }
+  .app-shell .grades-teacher {
+    .grade-cell {
+      grid-template-columns: 68px 44px 44px;
+    }
+    :is(.grade-feedback-action, .grade-history-action) {
+      width: 44px;
+      height: 44px;
+    }
+    .grades-matrix-head > .grade-column,
+    .grades-matrix-row > .grade-cell {
+      flex-basis: 172px;
+    }
   }
 }
 

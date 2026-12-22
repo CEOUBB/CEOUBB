@@ -512,7 +512,6 @@
 }
 .sheet-row small {
   display: block;
-  font-family: var(--font-mono);
   font-size: var(--type-caption);
   color: var(--text-faint);
 }

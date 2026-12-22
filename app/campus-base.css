@@ -1257,7 +1257,7 @@ input[role="combobox"]:focus-visible {
   justify-content: space-between;
   min-height: 48px;
   padding: 0 18px;
-  background: color-mix(in oklch, var(--paper) 55%, var(--surface-card));
+  background: color-mix(in oklab, var(--paper) 55%, var(--surface-card));
   color: var(--color-primary);
   font-size: 14px;
   font-weight: 600;
@@ -6314,7 +6314,23 @@ div.editor-latex-token {
 }
 
 .grades-matrix {
-  overflow-x: auto;
+  max-height: 680px;
+  overflow: auto;
+}
+.grades-matrix-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.grades-matrix-row {
+  background: var(--surface-card);
+}
+:is(.grades-matrix-head, .grades-matrix-row) > span:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: inherit;
+  contain: inline-size;
 }
 
 /* Implements: REQ-CAP-08 (exclusión deliberada) */
@@ -6754,14 +6770,14 @@ div.editor-latex-token {
     inset-inline: 16px;
     height: 7px;
     border-radius: 0 0 var(--radius-md) var(--radius-md);
-    background: color-mix(in oklch, var(--paper) 45%, var(--surface-card));
+    background: color-mix(in oklab, var(--paper) 45%, var(--surface-card));
   }
   &::after {
     inset-inline: 32px;
     height: 6px;
     margin-top: 7px;
     border-radius: 0 0 var(--radius-sm) var(--radius-sm);
-    background: color-mix(in oklch, var(--paper) 80%, var(--surface-card));
+    background: color-mix(in oklab, var(--paper) 80%, var(--surface-card));
   }
   &[data-depth="1"]::before,
   &[data-depth="2"]::before,
@@ -8772,8 +8788,10 @@ div.editor-latex-token {
 }
 
 .grades-editor .tool-status {
-  min-height: 20px;
   margin: 0;
+  &:empty {
+    position: absolute;
+  }
 }
 
 .teacher-assistant-form {
@@ -8924,15 +8942,6 @@ div.editor-latex-token {
     flex: 0 0 min(232px, 70vw);
     background: var(--surface-card);
   }
-
-  .teacher-config-panel .grades-editor-row {
-    grid-template-columns: minmax(0, 1fr) 100px;
-  }
-
-  .teacher-config-panel .grades-editor-row label:nth-child(3),
-  .teacher-config-panel .grades-editor-row label:nth-child(4) {
-    grid-column: 1 / 2;
-  }
 }
 
 @media (max-width: 600px) {
@@ -9009,14 +9018,6 @@ div.editor-latex-token {
 
   .app-shell .teacher-config-panel .grades-editor {
     gap: 24px;
-  }
-
-  .teacher-config-panel .grades-editor-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .teacher-config-panel .grades-editor-row label:nth-child(3) {
-    grid-column: auto;
   }
 
   .teacher-config-panel .grades-editor-foot {
@@ -10780,6 +10781,8 @@ div.editor-latex-token {
 }
 
 .review-bar-context span {
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   color: var(--text-secondary);
   font-size: 14px;
@@ -11455,6 +11458,7 @@ div.editor-latex-token {
 
   .review-evaluation {
     grid-column: 1 / -1;
+    margin-block-start: 8px;
   }
 
   .review-evaluation select {

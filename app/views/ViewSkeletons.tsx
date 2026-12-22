@@ -978,7 +978,9 @@ export function SettingsSkeleton({ user }: { user: User }) {
         <section className="settings-panel">
           <div className="settings-panel-head">
             <h2>Accesibilidad</h2>
-            <p className="settings-note">Apagado, manda la preferencia de tu dispositivo.</p>
+            <p className="settings-note">
+              Si está apagado, se usa la preferencia de tu dispositivo.
+            </p>
           </div>
           <SettingsSwitchSkeleton
             checked={preferences.reducedMotion}
@@ -1187,25 +1189,16 @@ export function GradeHistorySkeleton() {
     <div
       aria-busy="true"
       aria-label="Cargando historial de la nota…"
-      className="grade-history-skeleton overflow-hidden rounded-xl border border-surface-border bg-surface-raised"
+      className="grade-history-skeleton overflow-hidden"
       ref={skeletonWave}
       role="status"
     >
-      <div className="flex items-center justify-between border-b px-4 py-2.5">
-        <strong className="text-xs">Auditoría de rectificaciones</strong>
-        <span className="text-xs">Más recientes primero</span>
-      </div>
       <div className="overflow-x-auto">
         <table className="w-full table-fixed border-collapse text-left text-sm num">
-          <colgroup>
-            {[28, 18, 18, 14, 22].map((width, index) => (
-              <col key={index} style={{ width: `${width}%` }} />
-            ))}
-          </colgroup>
           <thead>
             <tr>
-              {["Fecha y Acción", "Nota Anterior", "Nota Nueva", "Delta", "Autor"].map((label) => (
-                <th key={label} className="px-3 py-2.5 text-xs">
+              {["Cambio", "Antes", "Después", "Diferencia", "Responsable"].map((label) => (
+                <th key={label} className="py-3 pr-3 text-xs">
                   {label}
                 </th>
               ))}
@@ -1213,9 +1206,9 @@ export function GradeHistorySkeleton() {
           </thead>
           <tbody>
             {[0, 1, 2].map((row) => (
-              <tr key={row} className="border-t">
+              <tr key={row}>
                 {[0, 1, 2, 3, 4].map((column) => (
-                  <td key={column} className="px-3 py-2.5">
+                  <td key={column} className="py-3 pr-3">
                     <Line w={column === 0 ? "80%" : "52%"} />
                     {column === 0 && <Line w="56%" quiet />}
                   </td>

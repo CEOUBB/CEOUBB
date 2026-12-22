@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { CaretRight } from "@phosphor-icons/react";
+import { CaretDown } from "@phosphor-icons/react";
 
 export function Fold({
   title,
@@ -21,7 +21,7 @@ export function Fold({
           <h2>{title}</h2>
           {hint && <small className="num">{hint}</small>}
         </span>
-        <CaretRight aria-hidden="true" className="fold-caret" size={16} weight="bold" />
+        <CaretDown aria-hidden="true" className="fold-caret" size={16} weight="bold" />
       </summary>
       <div className="fold-body">{children}</div>
     </details>

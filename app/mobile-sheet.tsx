@@ -4,6 +4,24 @@ import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "rea
 import { Drawer } from "vaul";
 import { afterExit } from "../lib/view-transition";
 
+export function useSheetFocus() {
+  const opener = useRef<Element | null>(null);
+
+  return {
+    onOpenAutoFocus: (event: Event) => {
+      event.preventDefault();
+      opener.current = document.activeElement;
+      if (event.currentTarget instanceof HTMLElement)
+        event.currentTarget.focus({ preventScroll: true });
+    },
+    onCloseAutoFocus: (event: Event) => {
+      event.preventDefault();
+      if (document.activeElement === document.body && opener.current instanceof HTMLElement)
+        opener.current.focus({ preventScroll: true });
+    },
+  };
+}
+
 // Implements: REQ-CAP-05
 export function MobileSheet({
   open,
@@ -18,6 +36,7 @@ export function MobileSheet({
   description?: string;
   children: ReactNode;
 }) {
+  const sheetFocus = useSheetFocus();
   const content = useRef<HTMLDivElement>(null);
   const [dismissed, setDismissed] = useState(false);
   const finishDismissal = useEffectEvent(() => {
@@ -37,7 +56,7 @@ export function MobileSheet({
     >
       <Drawer.Portal>
         <Drawer.Overlay className="sheet-overlay" />
-        <Drawer.Content className="sheet-content" ref={content}>
+        <Drawer.Content className="sheet-content" ref={content} {...sheetFocus}>
           <Drawer.Handle className="sheet-handle" />
           <div className="sheet-head">
             <Drawer.Title className="sheet-title">{title}</Drawer.Title>

@@ -101,8 +101,18 @@ function ClassroomActions({
       if (menu?.open && event.target instanceof Node && !menu.contains(event.target))
         menu.open = false;
     };
+    const onKeyDown = (event: KeyboardEvent) => {
+      const menu = importsRef.current;
+      if (event.key !== "Escape" || !menu?.open || menu.querySelector("dialog[open]")) return;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    };
     window.addEventListener("pointerdown", onPointerDown);
-    return () => window.removeEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
   }, []);
 
   return (

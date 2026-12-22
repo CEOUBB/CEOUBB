@@ -360,6 +360,8 @@ Align the section picker with the top of the course editor. Group the code, sect
 
 Use `components/Fold.tsx` for setup that a person touches a few times per term: grade weights, record closing, new quiz, participant import, resource authoring. The fold is one sheet with a title, an optional short hint and a caret. It stays closed when the screen already has content and opens by itself only when there is nothing else to do. Never hide the main task of the screen in a fold.
 
+The gradebook has one scroll container for both axes, `.grades-matrix`. Its header and the student column are sticky inside it, so a grade never separates from its evaluation or its student. Never nest a second scroller in the rows.
+
 ### Notas, corrección y publicación
 
 - **Gradebook.** The matrix comes first. Search and filters appear above ten students, pagination only with more than one page, and the history button of a cell shows on hover, focus and touch.
@@ -377,7 +379,7 @@ Show up to three upcoming dates as rows of one sheet: day, title with its course
 
 ### Páginas públicas y estados del sistema
 
-Ayuda, contacto, preguntas frecuentes y políticas son documentos de lectura: cabecera con la marca y "Volver al portal" como botón secundario, y una hoja de 48 por 56px de padding con títulos de 34px, párrafos de 16px con interlineado 1.65 y medida de 68ch. El índice de cláusulas es una rejilla tranquila sobre el escritorio con destinos de 32px. La página 404 y el error del sistema usan la misma silueta de separador: una hoja con la pestaña "Error 404" o "Error del sistema", título de 30px y dos acciones, la principal en azul.
+Ayuda, contacto, preguntas frecuentes y políticas son documentos de lectura: cabecera con la marca y "Volver al portal" como botón secundario, y una hoja de 48 por 56px de padding con títulos de 34px, párrafos de 16px con interlineado 1.65 y medida de 68ch. El índice de cláusulas es una rejilla tranquila sobre el escritorio con destinos de 32px. La página 404 y el error del sistema usan la misma hoja: título de 30px, una explicación breve y dos acciones, la principal en azul.
 
 ### Estados como texto
 

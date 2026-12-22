@@ -2,6 +2,7 @@
 
 // Implements: REQ-QUIZ-01, REQ-QUIZ-02
 import {
+  CaretDown,
   DownloadSimple,
   Exam,
   FileCsv,
@@ -192,7 +193,10 @@ function QuizBuilderForm({
         />
       </label>
       <details className="quiz-format-note">
-        <summary>Formatos y columnas admitidas</summary>
+        <summary>
+          Formatos y columnas admitidas
+          <CaretDown aria-hidden="true" size={14} weight="bold" />
+        </summary>
         <p>
           CSV: columnas <code>tipo</code>, <code>pregunta</code>, <code>respuesta_correcta</code> y{" "}
           <code>opcion_1…10</code>. GIFT admite alternativa única, V/F, respuesta corta y numérica.
@@ -204,6 +208,7 @@ function QuizBuilderForm({
         <details className="quiz-import-warnings">
           <summary>
             {warnings.length} advertencia{warnings.length === 1 ? "" : "s"} de importación
+            <CaretDown aria-hidden="true" size={14} weight="bold" />
           </summary>
           <ul>
             {warnings.slice(0, 20).map((warning) => (
@@ -323,6 +328,11 @@ function QuizCatalogList({
               </div>
               <div>
                 <h3>{quiz.title}</h3>
+                <p className="num">
+                  {quiz.questions.length} {quiz.questions.length === 1 ? "pregunta" : "preguntas"} ·{" "}
+                  {quiz.durationMinutes} min ·{" "}
+                  {gradeItemsById.get(quiz.gradeItemId)?.name ?? quiz.gradeItemId}
+                </p>
                 <button
                   className="secondary-button"
                   type="button"
@@ -347,11 +357,6 @@ function QuizCatalogList({
                   <DownloadSimple size={18} aria-hidden="true" />
                   Exportar QTI
                 </button>
-                <p className="num">
-                  {quiz.questions.length} {quiz.questions.length === 1 ? "pregunta" : "preguntas"} ·{" "}
-                  {quiz.durationMinutes} min ·{" "}
-                  {gradeItemsById.get(quiz.gradeItemId)?.name ?? quiz.gradeItemId}
-                </p>
               </div>
             </article>
           ))}

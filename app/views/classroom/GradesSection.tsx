@@ -676,6 +676,7 @@ function TeacherGradesMatrix({
     <div
       className="grades-matrix"
       id="teacher-grades-matrix"
+      ref={parentRef}
       role="region"
       aria-label="Libro de notas"
       // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- La matriz desplazable necesita foco para usar las flechas del teclado.
@@ -702,51 +703,42 @@ function TeacherGradesMatrix({
       )}
       {paginatedItems.length > 0 && (
         <div
-          ref={parentRef}
           style={{
-            maxHeight: "680px",
-            overflowY: "auto",
+            height: `${rowVirtualizer.getTotalSize()}px`,
+            width: "100%",
             position: "relative",
           }}
         >
-          <div
-            style={{
-              height: `${rowVirtualizer.getTotalSize()}px`,
-              width: "100%",
-              position: "relative",
-            }}
-          >
-            {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-              const student = paginatedItems[virtualRow.index];
-              if (!student) return null;
-              return (
-                <div
+          {rowVirtualizer.getVirtualItems().map((virtualRow) => {
+            const student = paginatedItems[virtualRow.index];
+            if (!student) return null;
+            return (
+              <div
+                key={student.userId}
+                data-index={virtualRow.index}
+                ref={rowVirtualizer.measureElement}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "100%",
+                  transform: `translateY(${virtualRow.start}px)`,
+                }}
+              >
+                <TeacherStudentRow
+                  gradebook={gradebook}
+                  feedback={classFeedback[student.userId] ?? EMPTY_FEEDBACK}
                   key={student.userId}
-                  data-index={virtualRow.index}
-                  ref={rowVirtualizer.measureElement}
-                  style={{
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    width: "100%",
-                    transform: `translateY(${virtualRow.start}px)`,
-                  }}
-                >
-                  <TeacherStudentRow
-                    gradebook={gradebook}
-                    feedback={classFeedback[student.userId] ?? EMPTY_FEEDBACK}
-                    key={student.userId}
-                    onEditFeedback={onEditFeedback}
-                    onViewHistory={onViewHistory}
-                    onSetScore={onSetScore}
-                    scores={classScores[student.userId] ?? EMPTY_SCORES}
-                    student={student}
-                    readOnly={readOnly}
-                  />
-                </div>
-              );
-            })}
-          </div>
+                  onEditFeedback={onEditFeedback}
+                  onViewHistory={onViewHistory}
+                  onSetScore={onSetScore}
+                  scores={classScores[student.userId] ?? EMPTY_SCORES}
+                  student={student}
+                  readOnly={readOnly}
+                />
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

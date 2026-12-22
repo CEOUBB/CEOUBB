@@ -102,7 +102,7 @@ function FinalGradeRecordTable({
         <div>
           <dt>Promedio sección</dt>
           <dd className="num">
-            {statistics.sectionAverage === null ? "—" : formatGrade(statistics.sectionAverage)}
+            {statistics.sectionAverage === null ? "–" : formatGrade(statistics.sectionAverage)}
           </dd>
         </div>
         <div>
@@ -141,7 +141,7 @@ function FinalGradeRecordTable({
                   <small>{record.email}</small>
                 </th>
                 <td className="num">
-                  {record.partialAverage === null ? "—" : formatGrade(record.partialAverage)}
+                  {record.partialAverage === null ? "–" : formatGrade(record.partialAverage)}
                 </td>
                 <td>{conditionLabel(record)}</td>
                 <td>
@@ -163,7 +163,7 @@ function FinalGradeRecordTable({
                   )}
                 </td>
                 <td className="num">
-                  {record.finalGrade === null ? "—" : formatGrade(record.finalGrade)}
+                  {record.finalGrade === null ? "–" : formatGrade(record.finalGrade)}
                 </td>
                 <td>{finalGradeOutcomeLabel(record.outcome)}</td>
               </tr>

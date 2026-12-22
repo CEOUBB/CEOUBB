@@ -659,7 +659,7 @@ function CourseEvaluations({ course }: { course: ManagedCourse }) {
   return (
     <section className="teacher-config-panel">
       <div className="teacher-panel-intro">
-        <h3>Evaluaciones</h3>
+        <h3 className="sr-only">Evaluaciones</h3>
         <p>Define el esquema completo; la suma debe ser exactamente 100%.</p>
       </div>
       {loading && <GradebookEditorSkeleton />}
@@ -765,7 +765,7 @@ function CourseAssistants({ course }: { course: ManagedCourse }) {
   return (
     <section className="teacher-config-panel">
       <div className="teacher-panel-intro">
-        <h3>Ayudantes</h3>
+        <h3 className="sr-only">Ayudantes</h3>
         <p>Designa estudiantes ya registrados con su correo institucional UBB.</p>
       </div>
       <form className="teacher-assistant-form" onSubmit={assign}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ClockCounterClockwise, LockKey, X } from "@phosphor-icons/react";
 import { formatGrade } from "../../../lib/grades";
 import { afterExit } from "../../../lib/view-transition";
@@ -21,192 +21,52 @@ export type GradeHistorySelection = {
   gradeItemName: string;
 };
 
-/* ─────────────────────────────────────────────────────────
- * DIFF TABLE (beautifului.dev)
- * Renderiza auditoría y rectificaciones de notas con diffs
- * visuales: valor anterior tachado en rojo, nuevo en esmeralda,
- * delta numérico con .num, autor y justificación.
- * ───────────────────────────────────────────────────────── */
+function changeOf(previous: number | null, next: number | null) {
+  if (previous === null || next === null)
+    return { action: next === null ? "Nota retirada" : "Nota registrada", difference: "" };
+  const difference = Math.round((next - previous) * 10) / 10;
+  const sign = difference > 0 ? "+" : difference < 0 ? "−" : "";
+  return { action: "Nota rectificada", difference: `${sign}${formatGrade(Math.abs(difference))}` };
+}
 
-export function DiffTable({
-  items,
-  className = "",
-}: {
-  items: GradeHistoryEntry[];
-  className?: string;
-}) {
+export function DiffTable({ items }: { items: GradeHistoryEntry[] }) {
   return (
-    <div
-      className={`relative overflow-hidden rounded-xl border border-(--border-hairline) bg-white shadow-sm ${className}`}
-    >
-      <div className="flex items-center justify-between border-b border-(--border-hairline) bg-(--canvas-soft) px-4 py-2.5">
-        <span className="text-xs font-semibold text-(--text-body)">
-          Auditoría de rectificaciones ({items.length})
-        </span>
-        <span className="text-[11px] font-medium text-(--text-muted)">Más recientes primero</span>
-      </div>
-
-      <div className="overflow-x-auto">
-        <table className="w-full table-fixed border-collapse text-left text-sm">
-          <colgroup>
-            <col className="w-[28%]" />
-            <col className="w-[18%]" />
-            <col className="w-[18%]" />
-            <col className="w-[14%]" />
-            <col className="w-[22%]" />
-          </colgroup>
-          <thead>
-            <tr className="border-b border-(--border-hairline) bg-(--canvas-soft)/60 text-xs font-semibold text-(--text-muted)">
-              <th className="px-3 py-2.5">Fecha y Acción</th>
-              <th className="px-3 py-2.5 text-center">Nota Anterior</th>
-              <th className="px-3 py-2.5 text-center">Nota Nueva</th>
-              <th className="px-3 py-2.5 text-center">Delta</th>
-              <th className="px-3 py-2.5">Autor</th>
-            </tr>
-          </thead>
-          <tbody>
-            {items.map((entry) => {
-              const prevVal = entry.previousValue;
-              const newVal = entry.newValue;
-              const action =
-                newVal === null
-                  ? "Nota retirada"
-                  : prevVal === null
-                    ? "Nota registrada"
-                    : "Nota rectificada";
-
-              const hasPrevious = prevVal !== null;
-              const hasNew = newVal !== null;
-
-              let deltaNode: ReactNode = null;
-              if (hasPrevious && hasNew) {
-                const diff = Math.round(((newVal ?? 0) - (prevVal ?? 0)) * 10) / 10;
-                if (diff > 0) {
-                  deltaNode = (
-                    <span className="inline-flex items-center rounded-full bg-[oklch(0.7_0.17_155_/_0.12)] px-2 py-0.5 text-xs font-semibold text-[oklch(0.38_0.15_155)] num">
-                      +{diff.toFixed(1)}
-                    </span>
-                  );
-                } else if (diff < 0) {
-                  deltaNode = (
-                    <span className="inline-flex items-center rounded-full bg-[oklch(0.55_0.22_25_/_0.12)] px-2 py-0.5 text-xs font-semibold text-[oklch(0.5_0.22_25)] num">
-                      {diff.toFixed(1)}
-                    </span>
-                  );
-                } else {
-                  deltaNode = (
-                    <span className="inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-medium text-(--text-muted) num">
-                      0.0
-                    </span>
-                  );
-                }
-              } else if (!hasPrevious && hasNew && newVal !== null) {
-                deltaNode = (
-                  <span className="inline-flex items-center rounded-full bg-[oklch(0.7_0.17_155_/_0.12)] px-2 py-0.5 text-xs font-semibold text-[oklch(0.38_0.15_155)] num">
-                    +{formatGrade(newVal)}
-                  </span>
-                );
-              } else if (hasPrevious && !hasNew && prevVal !== null) {
-                deltaNode = (
-                  <span className="inline-flex items-center rounded-full bg-[oklch(0.55_0.22_25_/_0.12)] px-2 py-0.5 text-xs font-semibold text-[oklch(0.5_0.22_25)] num">
-                    -{formatGrade(prevVal)}
-                  </span>
-                );
-              }
-
-              return (
-                <tr
-                  key={entry.id}
-                  className="border-b border-(--border-hairline) transition-colors duration-200 last:border-0 hover:bg-(--canvas-soft)/40"
-                >
-                  <td className="px-3 py-2.5 align-top">
-                    <div className="flex flex-col">
-                      <strong className="text-xs font-semibold text-(--text-body)">{action}</strong>
-                      <time
-                        className="num text-[11px] text-(--text-muted) mt-0.5"
-                        dateTime={entry.changedAt}
-                        title={entry.changedAt}
-                      >
-                        {formatGradeHistoryDate(entry.changedAt)}
-                      </time>
-                      <span className="text-[11px] text-(--text-muted) italic mt-0.5">
-                        {newVal === null
-                          ? "Retiro de nota"
-                          : prevVal === null
-                            ? "Ingreso inicial"
-                            : "Corrección oficial"}
-                      </span>
-                    </div>
-                  </td>
-
-                  <td
-                    className="px-3 py-2.5 text-center align-middle"
-                    style={{
-                      background: hasPrevious ? "oklch(0.55 0.22 25 / 0.05)" : undefined,
-                    }}
-                  >
-                    {prevVal !== null ? (
-                      <span
-                        className="num text-sm font-semibold transition-colors"
-                        style={{
-                          color: "oklch(0.55 0.22 25)",
-                          textDecorationLine: "line-through",
-                          textDecorationColor:
-                            "color-mix(in srgb, oklch(0.55 0.22 25) 50%, transparent)",
-                        }}
-                      >
-                        {formatGrade(prevVal)}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-(--text-muted) italic">Sin nota</span>
-                    )}
-                  </td>
-
-                  <td
-                    className="px-3 py-2.5 text-center align-middle"
-                    style={{
-                      background: hasNew ? "oklch(0.7 0.17 155 / 0.06)" : undefined,
-                    }}
-                  >
-                    {newVal !== null ? (
-                      <span
-                        className="num text-sm font-semibold transition-colors"
-                        style={{ color: "oklch(0.38 0.15 155)" }}
-                      >
-                        {formatGrade(newVal)}
-                      </span>
-                    ) : (
-                      <span className="num text-xs font-medium text-[oklch(0.55_0.22_25)] italic">
-                        Sin nota
-                      </span>
-                    )}
-                  </td>
-
-                  <td className="px-3 py-2.5 text-center align-middle">{deltaNode}</td>
-
-                  <td className="px-3 py-2.5 align-top">
-                    <div className="flex flex-col min-w-0">
-                      <span className="truncate text-xs font-semibold text-(--text-body)">
-                        {entry.actorName || entry.actorEmail || entry.actorUid}
-                      </span>
-                      {entry.actorEmail && (
-                        <span className="truncate text-[11px] text-(--text-muted)">
-                          {entry.actorEmail}
-                        </span>
-                      )}
-                      {!entry.actorEmail && entry.actorName && (
-                        <span className="truncate text-[10px] text-(--text-muted) num">
-                          ID: {entry.actorUid}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
+    <div className={styles.changes}>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Cambio</th>
+            <th scope="col">Antes</th>
+            <th scope="col">Después</th>
+            <th scope="col">Diferencia</th>
+            <th scope="col">Responsable</th>
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((entry) => {
+            const { action, difference } = changeOf(entry.previousValue, entry.newValue);
+            return (
+              <tr key={entry.id}>
+                <td>
+                  <strong>{action}</strong>
+                  <time dateTime={entry.changedAt}>{formatGradeHistoryDate(entry.changedAt)}</time>
+                </td>
+                <td className="num">
+                  {entry.previousValue === null ? "–" : formatGrade(entry.previousValue)}
+                </td>
+                <td className="num">
+                  <b>{entry.newValue === null ? "–" : formatGrade(entry.newValue)}</b>
+                </td>
+                <td className="num">{difference || "–"}</td>
+                <td>
+                  <span>{entry.actorName || entry.actorEmail || entry.actorUid}</span>
+                  {entry.actorName && <small>{entry.actorEmail || entry.actorUid}</small>}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

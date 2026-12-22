@@ -863,7 +863,7 @@ export function SettingsView({
             Accesibilidad
           </h2>
           <p className="settings-note" id="settings-motion-note">
-            Apagado, manda la preferencia de tu dispositivo.
+            Si está apagado, se usa la preferencia de tu dispositivo.
           </p>
         </div>
 
