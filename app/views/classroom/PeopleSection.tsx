@@ -2,8 +2,10 @@
 
 import {
   ArrowDown,
+  Check,
   CheckSquare,
   Copy,
+  CopySimple,
   EnvelopeSimple,
   MagnifyingGlass,
   UsersThree,
@@ -176,12 +178,18 @@ export function PeopleSection({
   sectionRole,
   students,
   canTeach,
+  courseReference,
+  copiedCourseReference,
+  copyCourseReference,
 }: {
   course: Course;
   user: User;
   sectionRole: SectionRole | null;
   students: ClassroomStudent[];
   canTeach: boolean;
+  courseReference: string;
+  copiedCourseReference: boolean;
+  copyCourseReference: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -458,6 +466,24 @@ export function PeopleSection({
 
       <div className="participants-toolbar">
         <h2 id="participants-title">Directorio del ramo</h2>
+        <button
+          aria-label={copiedCourseReference ? "Código copiado" : `Copiar código ${courseReference}`}
+          className="course-reference swap-button"
+          data-copied={copiedCourseReference ? "true" : undefined}
+          onClick={copyCourseReference}
+          type="button"
+        >
+          <span aria-hidden="true" className="swap-wrapper">
+            <span className="swap-content state-default">
+              <CopySimple aria-hidden="true" size={16} />
+              Copiar código
+            </span>
+            <span className="swap-content state-copied">
+              <Check aria-hidden="true" size={16} weight="bold" />
+              Copiado
+            </span>
+          </span>
+        </button>
         <div className="participant-search">
           <label className="sr-only" htmlFor="participant-search-input">
             Buscar participantes

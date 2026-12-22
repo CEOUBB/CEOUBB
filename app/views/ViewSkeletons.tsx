@@ -10,16 +10,11 @@ import {
   ArrowCounterClockwise,
   ArrowRight,
   Bell,
-  Check,
-  CopySimple,
   Eye,
   IdentificationCard,
   Image as ImageIcon,
-  Info,
-  LinkSimple,
   LockKey,
   MagnifyingGlass,
-  Megaphone,
   PencilSimpleLine,
   Plus,
   SignOut,
@@ -789,132 +784,28 @@ export function CoursePageSkeleton() {
       ref={skeletonWave}
       role="status"
     >
-      {[0, 1].map((section) => (
-        <section className="page-section" key={section}>
+      {[0, 1, 2].map((section) => (
+        <section className="page-section" data-collapsed={section > 0} key={section}>
           <header className="page-section-head">
             <h2>
               <span className="page-section-toggle">
-                <span aria-hidden="true" className="page-section-mark" />
-                <Line w={`${34 + section * 14}%`} />
+                <Line w={`${8 + section * 2}em`} />
               </span>
             </h2>
           </header>
-          <div className="page-section-body">
-            <div className="page-item">
-              <div className="academic-prose rich-text">
-                <p>
-                  <Line w="96%" quiet />
-                  <Line w="88%" quiet />
-                  <Line w={`${52 + section * 10}%`} quiet />
-                </p>
-              </div>
-            </div>
-            <div className="page-item" data-type="file">
-              <span className="page-file">
-                <Bone h={36} r="var(--radius-md)" w={36} />
-                <span className="page-file-text">
-                  <Line w="42%" />
-                  <Line w="18%" quiet />
+          {section === 0 && (
+            <div className="page-section-body">
+              {[14, 11, 16].map((width) => (
+                <span className="page-file" key={width}>
+                  <Bone h={24} w={24} />
+                  <Line w={`${width}em`} />
                 </span>
-              </span>
+              ))}
             </div>
-          </div>
+          )}
         </section>
       ))}
     </div>
-  );
-}
-
-function CourseRailSkeleton({
-  course,
-  canTeach,
-  readOnly,
-}: {
-  course: Course;
-  canTeach: boolean;
-  readOnly: boolean;
-}) {
-  return (
-    <aside className="course-rail" inert>
-      <section className="rail-announcements">
-        <div className="section-title compact-title">
-          <h2>
-            <Megaphone size={19} weight="fill" aria-hidden="true" />
-            Avisos
-          </h2>
-        </div>
-        <div className="course-notices-card">
-          <div className="course-notices-list">
-            {[0, 1].map((row) => (
-              <span className="course-notice-row" key={row}>
-                <Line w={`${62 + row * 18}%`} />
-                <Line w="92%" quiet />
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-      <div className="section-title compact-title">
-        <h2>
-          <Info size={19} weight="fill" aria-hidden="true" />
-          Información del ramo
-        </h2>
-      </div>
-      <div className="course-facts">
-        <dl>
-          <div>
-            <dt>Coordinación</dt>
-            <dd>
-              <b>{course.teacher}</b>
-              <small>Cuenta docente institucional</small>
-            </dd>
-          </div>
-          {canTeach && (
-            <div>
-              <dt>Matrícula de la sección</dt>
-              <dd>
-                <button className="course-reference" tabIndex={-1} type="button">
-                  Ver participantes
-                </button>
-              </dd>
-            </div>
-          )}
-          <div>
-            <dt>Código de la sección</dt>
-            <dd>
-              <button className="course-reference swap-button" tabIndex={-1} type="button">
-                <span className="num">{`${course.code} - ${course.section}`}</span>
-                <span className="swap-wrapper" aria-hidden="true">
-                  <span className="swap-content state-default">
-                    <CopySimple aria-hidden="true" size={14} />
-                    Copiar
-                  </span>
-                  <span className="swap-content state-copied">
-                    <Check aria-hidden="true" size={14} weight="bold" />
-                    Copiado
-                  </span>
-                </span>
-              </button>
-            </dd>
-          </div>
-        </dl>
-      </div>
-      {canTeach && !readOnly && (
-        <details className="rail-card live-class-editor">
-          <summary tabIndex={-1}>
-            <span className="rail-card-icon" aria-hidden="true">
-              <LinkSimple size={16} />
-            </span>
-            <span className="rail-card-heading">
-              <strong>Enlace de clase en vivo</strong>
-              <small>
-                <Line w="8em" quiet />
-              </small>
-            </span>
-          </summary>
-        </details>
-      )}
-    </aside>
   );
 }
 
@@ -946,8 +837,7 @@ export function ClassroomSkeleton({
           <div className="classroom-archive-notice">
             <LockKey aria-hidden="true" size={19} weight="fill" />
             <span>
-              <strong>Solo lectura.</strong> Este ramo pertenece a {course.period} y conserva sus
-              materiales, entregas y notas como historial académico.
+              <strong>Solo lectura.</strong> Este ramo pertenece a {course.period}.
             </span>
           </div>
         )}
@@ -982,15 +872,12 @@ export function ClassroomSkeleton({
             )}
           </ClassroomHeader>
         </div>
-        <ClassroomTabs inert tab="home" />
-        <div>
-          <div className="classroom-columns">
-            <section className="course-page">
-              <CoursePageSkeleton />
-            </section>
-            <CourseRailSkeleton canTeach={canTeach} course={course} readOnly={readOnly} />
-          </div>
+        <div className="classroom-bar">
+          <ClassroomTabs inert tab="home" />
         </div>
+        <section className="course-page">
+          <CoursePageSkeleton />
+        </section>
       </div>
     </div>
   );

@@ -47,8 +47,6 @@ async function loadingSkeleton(page: Page, id: string, capture: Capture) {
         .click();
     else if (id === "classroom.loading") {
       await page.getByRole("button", { name: `Entrar al aula de ${label}` }).click();
-      const enter = page.getByRole("button", { name: "Entrar al aula", exact: true });
-      if (await enter.isVisible()) await enter.click();
     } else await page.getByRole("option").filter({ hasText: label }).first().click();
     await expect(page.getByRole("status", { name: announcement, exact: true })).toBeVisible();
     await expect(page.getByRole("status", { name: announcement, exact: true })).toHaveAttribute(

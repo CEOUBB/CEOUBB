@@ -2,7 +2,6 @@
 
 import Image from "next/image";
 import {
-  ArrowRight,
   Bell,
   Books,
   CalendarBlank,
@@ -16,14 +15,12 @@ import {
 import { skeletonWave } from "../lib/skeleton-wave";
 import { MobileBottomNav, type MobileTab } from "./mobile-shell";
 import { navItems } from "./portal-types";
-import { SiteFooter } from "./site-footer";
-import { Bone, Line } from "./views/skeleton-bones";
+import { AgendaSkeleton, Bone, Line } from "./views/skeleton-bones";
 import "./campus-base.css";
 import "./mobile-shell.css";
 import "./campus.css";
 
 const SHARED_VIEWS = navItems.filter((item) => item.key !== "teacher" && item.key !== "admin");
-const NEUTRAL_TONE = { "--course-tone": "oklch(0.62 0.01 265)" } as React.CSSProperties;
 const MOBILE_TABS: MobileTab[] = [
   { key: "courses", label: "Inicio", Icon: House, active: true },
   { key: "list", label: "Cursos", Icon: Stack, active: false },
@@ -34,29 +31,16 @@ const MOBILE_TABS: MobileTab[] = [
 
 function CourseCardSkeleton({ index }: { index: number }) {
   return (
-    <article className="course-card" style={NEUTRAL_TONE}>
-      <div className="course-cover">
-        <span className="course-code">
-          <Line w="4.6em" />
-        </span>
-        <span className="course-section">
-          <Line quiet w="4em" />
-        </span>
-      </div>
+    <article className="course-card">
+      <div className="course-print sk" />
       <div className="course-body">
         <h3>
           <Line w={index === 0 ? "74%" : "62%"} />
         </h3>
-        <div className="course-meta">
-          <span>
-            <Line quiet w="9em" />
-          </span>
-        </div>
+        <p>
+          <Line quiet w="9em" />
+        </p>
       </div>
-      <button className="course-action" tabIndex={-1} type="button">
-        <Line w="6.5em" />
-        <ArrowRight aria-hidden="true" size={15} />
-      </button>
     </article>
   );
 }
@@ -152,49 +136,22 @@ export function LoadingScreen() {
 
       <main className="app-main">
         <div className="portal-main">
-          <section className="page-head lead dashboard-heading">
-            <div>
-              <h1>
-                <span className="sr-only">Cargando área personal</span>
-                <Line w="7em" />
-              </h1>
-              <p>
-                <Line quiet w="19em" />
-              </p>
+          <section className="dashboard-agenda">
+            <div className="dashboard-title">
+              <h1>Próximas entregas</h1>
+            </div>
+            <AgendaSkeleton />
+          </section>
+          <section className="dashboard-courses">
+            <div className="dashboard-title">
+              <h2>Mis cursos</h2>
+            </div>
+            <div className="course-grid">
+              {[0, 1].map((card) => (
+                <CourseCardSkeleton index={card} key={card} />
+              ))}
             </div>
           </section>
-          <div className="dashboard-workspace">
-            <section className="dashboard-section dashboard-courses">
-              <div className="section-title">
-                <h2>Mis cursos</h2>
-              </div>
-              <div className="course-grid">
-                {[0, 1].map((card) => (
-                  <CourseCardSkeleton index={card} key={card} />
-                ))}
-              </div>
-            </section>
-            <section className="dashboard-section dashboard-agenda">
-              <div className="section-title">
-                <h2>En tu agenda</h2>
-                <span className="agenda-calendar-link">
-                  <CalendarBlank size={16} aria-hidden="true" />
-                </span>
-              </div>
-              <div className="agenda-sheet">
-                <div className="agenda-next">
-                  <div className="agenda-summary">
-                    <Bone w={44} h={50} />
-                    <span className="agenda-copy">
-                      <Line w="88%" />
-                      <Line quiet w="60%" />
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </section>
-          </div>
-          <SiteFooter />
         </div>
       </main>
       <div className="sk-contents" inert>

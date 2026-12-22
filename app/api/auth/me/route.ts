@@ -27,6 +27,7 @@ import {
 import {
   MAX_PAGE_SIZE,
   listUserSections,
+  withCourseTones,
   listUserSectionMemberships,
 } from "../../../../lib/services/academic-catalog.ts";
 
@@ -67,7 +68,7 @@ export async function GET(request: Request) {
       user,
       sectionIds,
       memberships,
-      sections: [...current.items, ...archived.items],
+      sections: await withCourseTones([...current.items, ...archived.items]),
       archivedNextCursor: archived.nextCursor,
     },
     { headers: { "Cache-Control": "private, no-store" } }
