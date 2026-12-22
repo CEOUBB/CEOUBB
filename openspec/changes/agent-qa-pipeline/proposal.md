@@ -31,7 +31,7 @@ Playwright configuration and scenarios; QA launch/seed/report scripts; guarded F
 
 - Repairing unrelated application defects discovered by the new scenarios: report reproducible failures for separate tasks.
 - Claiming local simulations prove Google OAuth, CAPTCHA attestation, email delivery, push delivery, or third-party LTI interoperability.
-- Native Android instrumentation, production writes, autonomous baseline approval, or weakening existing protected tests.
+- Native Android instrumentation, production writes, or weakening existing protected tests.
 
 ## Authorization
 

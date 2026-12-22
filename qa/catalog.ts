@@ -48,6 +48,7 @@ function scenario(
 ): QaScenario {
   return { id, area, sources, role, state, critical, checkpoints };
 }
+const publicChrome = ["app/site-footer.tsx", "app/policy-head.tsx"];
 const shell = [
   "app/access-screen.tsx",
   "app/campus/page.tsx",
@@ -62,6 +63,14 @@ const shell = [
   "app/mobile-shell.tsx",
   "app/usePortalCore.tsx",
   "app/command-palette.tsx",
+  "app/layout.tsx",
+  "app/client-portal.tsx",
+  "app/mobile-sheet.tsx",
+  "app/portal-sheets.tsx",
+  "app/portal-notifications-drawer.tsx",
+  "app/LoadingScreen.tsx",
+  "app/views/skeleton-bones.tsx",
+  "components/AppToaster.tsx",
 ];
 const courses = [
   "app/views/CoursesDashboard.tsx",
@@ -70,6 +79,8 @@ const courses = [
   "lib/portal-utils.ts",
   "lib/hooks/use-clock.ts",
   "lib/planner.ts",
+  "app/views/classroom/EmptyState.tsx",
+  "components/motion/animated-underline-link.tsx",
 ];
 const classroom = [
   "firebase/functions/activity-projection.js",
@@ -79,6 +90,11 @@ const classroom = [
   "app/views/classroom/CoursePage.tsx",
   "app/views/classroom/AnnouncementsPanel.tsx",
   "app/views/classroom/CourseRail.tsx",
+  "app/views/classroom/ClassroomChrome.tsx",
+  "app/views/classroom/EmptyState.tsx",
+  "app/views/classroom/PaginationActions.tsx",
+  "app/views/classroom/RichText.tsx",
+  "app/components/ClassroomErrorBoundary.tsx",
 ];
 const coursePage = [
   "lib/course-page.ts",
@@ -91,6 +107,10 @@ const coursePage = [
   "app/views/classroom/use-page-editing.ts",
   "app/views/classroom/CourseTrashDialog.tsx",
   "app/views/classroom/PageDialog.tsx",
+  "app/views/classroom/EmptyState.tsx",
+  "app/views/classroom/RichPostEditor.tsx",
+  "app/views/classroom/RichText.tsx",
+  "app/mobile-sheet.tsx",
 ];
 const publications = [
   "app/views/classroom/PublishView.tsx",
@@ -98,18 +118,28 @@ const publications = [
   "app/views/classroom/MultimodalEditor.tsx",
   "lib/publication-workflow.ts",
   "lib/firebase/posts.ts",
+  "app/views/classroom/RichPostEditor.tsx",
+  "app/views/classroom/RichText.tsx",
+  "app/views/classroom/multimodal-editor/EditorModals.tsx",
 ];
 const grades = [
   "app/views/classroom/GradesSection.tsx",
   "app/views/classroom/GradebookSettingsEditor.tsx",
   "lib/firebase/grades.ts",
   "lib/grades.ts",
+  "app/views/classroom/EvaluationTeamsEditor.tsx",
+  "app/views/classroom/GradeHistoryLookup.tsx",
+  "app/views/classroom/PaginationActions.tsx",
+  "app/views/classroom/EmptyState.tsx",
+  "app/mobile-sheet.tsx",
+  "components/Fold.tsx",
 ];
 const submissions = [
   "app/views/classroom/SubmissionSlot.tsx",
   "app/views/classroom/SubmissionReviewTray.tsx",
   "app/views/classroom/PDFViewerPane.tsx",
   "lib/firebase/storage.ts",
+  "app/views/classroom/EmptyState.tsx",
 ];
 const quizzes = [
   "app/views/classroom/TeacherQuizzes.tsx",
@@ -117,6 +147,7 @@ const quizzes = [
   "app/views/classroom/QuizViews.tsx",
   "lib/firebase/quizzes.ts",
   "firebase/functions/quiz-engine.js",
+  "app/views/classroom/EmptyState.tsx",
 ];
 const communications = [
   "app/views/CommunicationsCenter.tsx",
@@ -134,6 +165,16 @@ const calendar = [
   "app/views/calendar/QuickCreate.tsx",
   "app/views/calendar/usePlannerDrag.ts",
   "lib/firebase/calendar.ts",
+  "app/views/calendar/CalendarDialogs.tsx",
+  "app/views/calendar/CalendarHeader.tsx",
+  "app/views/calendar/CalendarParts.tsx",
+  "app/views/calendar/CalendarPopover.tsx",
+  "app/views/calendar/CalendarSide.tsx",
+  "app/views/calendar/CalendarStage.tsx",
+  "app/views/calendar/ItemPeek.tsx",
+  "app/views/calendar/MiniMonth.tsx",
+  "app/views/calendar/PlannerColumn.tsx",
+  "app/views/calendar/PlannerRibbon.tsx",
 ];
 const people = [
   "app/views/classroom/PeopleSection.tsx",
@@ -147,6 +188,7 @@ const imports = [
   "lib/services/bulk-enrollment.ts",
   "lib/services/moodle-import.ts",
   "lib/services/adecca-import.ts",
+  "components/Fold.tsx",
 ];
 const interop = [
   "app/views/classroom/InteropSection.tsx",
@@ -154,6 +196,8 @@ const interop = [
   "app/views/classroom/InteropToolRegistration.tsx",
   "lib/services/interop.ts",
   "lib/interop/config.ts",
+  "app/views/classroom/EmptyState.tsx",
+  "components/Fold.tsx",
 ];
 const teacher = [
   "app/views/TeacherCoursesView.tsx",
@@ -473,24 +517,36 @@ export const QA_SCENARIOS: readonly QaScenario[] = [
   scenario(
     "public.faq",
     "public",
-    ["app/faq/page.tsx", "app/faq/FaqBrowser.tsx"],
+    [...publicChrome, "app/faq/page.tsx", "app/faq/FaqBrowser.tsx"],
     "public",
     "default"
   ),
   scenario(
     "public.contact",
     "public",
-    ["app/contacto/page.tsx", "app/contacto/ContactForm.tsx"],
+    [...publicChrome, "app/contacto/page.tsx", "app/contacto/ContactForm.tsx"],
     "public",
     "form"
   ),
   scenario("public.contact-invalid", "public", ["app/contacto/ContactForm.tsx"], "public", "error"),
-  scenario("public.privacy", "public", ["app/privacidad/page.tsx"], "public", "default"),
-  scenario("public.terms", "public", ["app/terminos/page.tsx"], "public", "default"),
+  scenario(
+    "public.privacy",
+    "public",
+    [...publicChrome, "app/privacidad/page.tsx"],
+    "public",
+    "default"
+  ),
+  scenario(
+    "public.terms",
+    "public",
+    [...publicChrome, "app/terminos/page.tsx"],
+    "public",
+    "default"
+  ),
   scenario(
     "public.accessibility",
     "public",
-    ["app/accesibilidad/page.tsx"],
+    [...publicChrome, "app/accesibilidad/page.tsx"],
     "public",
     "default",
     true
@@ -498,13 +554,24 @@ export const QA_SCENARIOS: readonly QaScenario[] = [
   scenario(
     "public.delete-account",
     "public",
-    ["app/eliminar-cuenta/page.tsx"],
+    [...publicChrome, "app/eliminar-cuenta/page.tsx"],
     "public",
     "default",
     true
   ),
-  scenario("public.preview", "public", ["app/preview/docente/page.tsx"], "public", "default"),
-  scenario("public.not-found", "public", ["app/not-found.tsx"], "public", "error"),
+  scenario(
+    "public.preview",
+    "public",
+    [
+      "app/preview/docente/page.tsx",
+      "app/preview/docente/TeacherWorkspacePreview.tsx",
+      "app/preview/docente/teacher-preview-panels.tsx",
+      "app/preview/docente/teacher-preview-dialogs.tsx",
+    ],
+    "public",
+    "default"
+  ),
+  scenario("public.not-found", "public", [...publicChrome, "app/not-found.tsx"], "public", "error"),
 ].map((entry) =>
   ["people.loading", "people.error", "teacher.error", "admin.error", "settings.error"].includes(
     entry.id
@@ -515,7 +582,7 @@ export const QA_SCENARIOS: readonly QaScenario[] = [
 
 export const QA_AREAS = [...new Set(QA_SCENARIOS.map((entry) => entry.area))];
 
-export const QA_FIXTURE_MUTATIONS = [
+export const QA_EXCLUSIVE_WRITES = [
   "communications.reply",
   "shell.motion",
   "imports.motion",
@@ -527,8 +594,6 @@ export const QA_FIXTURE_MUTATIONS = [
   "quizzes.submit-error",
   "interop.scorm",
   "interop.xapi",
-];
-export const QA_EXCLUSIVE_WRITES = [
   "grades.history-loading",
   "grades.history-error",
   "grades.feedback-saving",
@@ -541,13 +606,10 @@ export const QA_EXCLUSIVE_WRITES = [
   "page.preview",
   "page.trash",
   "page.edit",
+  "page.dialogs",
 ];
-
-export function mutatesFixtures(id: string) {
-  return id.endsWith("persistence") || QA_FIXTURE_MUTATIONS.includes(id);
-}
 
 // Implements: REQ-QA-02
 export function runsExclusively(id: string) {
-  return mutatesFixtures(id) || QA_EXCLUSIVE_WRITES.includes(id);
+  return id.endsWith("persistence") || QA_EXCLUSIVE_WRITES.includes(id);
 }

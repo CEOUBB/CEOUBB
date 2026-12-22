@@ -1,17 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { QA_SCENARIOS, mutatesFixtures } from "../catalog.ts";
+import { QA_SCENARIOS, runsExclusively } from "../catalog.ts";
 import { isFirestoreNavigationCancellation } from "../browser-errors.ts";
 import { resetQaFixtures } from "../../scripts/qa/seed.ts";
-import {
-  installQaDate,
-  login,
-  removeQaLoginSessions,
-  removeQaMutationDocuments,
-} from "./helpers.ts";
+import { installQaDate, login, removeQaLoginSessions } from "./helpers.ts";
 import { portalScenario } from "./portal-scenarios.ts";
 import { classroomScenario } from "./classroom-scenarios.ts";
 import { stateScenario } from "./state-scenarios.ts";
-import { checkpoint } from "./visual.ts";
+import { capturing, checkpoint } from "./visual.ts";
+
+class CaptureComplete extends Error {}
 
 // Implements: REQ-QA-03, REQ-QA-04, REQ-QA-05, REQ-QA-06
 const selected = process.env.QA_SCENARIOS?.split(",").filter(Boolean);
@@ -36,7 +33,7 @@ for (const scenario of QA_SCENARIOS.filter((entry) => !selected || selected.incl
         navigating = false;
       }
     };
-    const mutates = mutatesFixtures(scenario.id);
+    const exclusive = runsExclusively(scenario.id);
     page.on("request", (request) => {
       if (request.isNavigationRequest() && request.frame() === page.mainFrame()) navigating = true;
     });
@@ -83,6 +80,9 @@ for (const scenario of QA_SCENARIOS.filter((entry) => !selected || selected.incl
         console.log(`[qa] Prepared scenario: ${scenario.id}. Ready for agent inspection.`);
         await page.pause();
       }
+
+      if (capturing && scenario.checkpoints.every((entry) => executed.has(entry)))
+        throw new CaptureComplete();
     };
     testInfo.annotations.push({ type: "scenario", description: JSON.stringify(scenario) });
     if (scenario.controlledFailure)
@@ -103,8 +103,7 @@ for (const scenario of QA_SCENARIOS.filter((entry) => !selected || selected.incl
           "This UI state uses an explicitly simulated external delivery response; actual delivery is not verified.",
       });
     try {
-      if (mutates) {
-        await removeQaMutationDocuments();
+      if (exclusive) {
         await resetQaFixtures();
       }
       if (scenario.role !== "public") await login(page, scenario.role, baseURL);
@@ -141,6 +140,12 @@ for (const scenario of QA_SCENARIOS.filter((entry) => !selected || selected.incl
         ).toBe(true);
       } else expect(errors, "Unhandled browser errors").toEqual([]);
     } catch (error) {
+      if (error instanceof CaptureComplete) {
+        for (const message of errors)
+          testInfo.annotations.push({ type: "browser-error", description: message });
+        return;
+      }
+
       if (!page.isClosed()) {
         const path = testInfo.outputPath("failure-before-cleanup.png");
         try {
@@ -175,8 +180,8 @@ for (const scenario of QA_SCENARIOS.filter((entry) => !selected || selected.incl
           body: JSON.stringify(errors),
           contentType: "application/json",
         });
-      if (mutates) {
-        await removeQaMutationDocuments();
+      if (exclusive) {
+        await page.close();
         await resetQaFixtures();
       }
       await removeQaLoginSessions();

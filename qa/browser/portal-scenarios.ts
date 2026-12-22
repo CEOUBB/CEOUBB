@@ -93,11 +93,16 @@ export async function portalScenario(
   }
   if (id.startsWith("shell.")) {
     if (id === "shell.sidebar") {
-      if (!(await page.locator(".mobile-nav").isVisible())) {
+      const bottomNav = page.locator(".mobile-nav");
+
+      if (await bottomNav.isVisible()) {
+        await bottomNav.getByRole("button", { name: "Cursos", exact: true }).click();
+        await expect(page.getByRole("dialog", { name: "Mis ramos" })).toBeVisible();
+      } else {
         const toggle = page.getByRole("button", { name: /^(Abrir|Cerrar) el menú$/ });
         if ((await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
+        await expect(page.getByRole("navigation", { name: "Navegación principal" })).toBeVisible();
       }
-      await expect(page.getByRole("navigation", { name: "Navegación principal" })).toBeVisible();
     } else if (id === "shell.account") await accountMenu(page);
     else if (id === "shell.notifications") {
       await page.locator(".notifications-menu > summary").click();
@@ -257,6 +262,7 @@ export async function portalScenario(
         .click();
       const quick = page.getByRole("dialog", { name: "Nuevo bloque" });
       await expect(quick.getByLabel("Título", { exact: true })).toBeFocused();
+      await capture("dialog");
       await page.keyboard.press("Escape");
       await expect(quick).toHaveCount(0);
     } else {
@@ -451,6 +457,7 @@ export async function portalScenario(
     await navigate(page, "Administración");
     await expect(page.getByRole("heading", { name: "Administración de cuentas" })).toBeVisible();
     if (id === "admin.search-empty") {
+      await expect(page.locator(".admin-row").first()).toBeVisible();
       await page.getByRole("searchbox", { name: "Buscar cuentas" }).fill("no-such-qa-user");
       await expect(
         page.getByText(/No se encontraron|No hay cuentas|Sin resultados/).first()

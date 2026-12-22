@@ -3,6 +3,7 @@ name: Agent QA
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore: ["**/*.md", "**/*.mdc", "docs/**", "openspec/**", "android/**", ".agents/**"]
   schedule:
     - cron: "0 7 * * *"
   workflow_dispatch:
@@ -10,14 +11,10 @@ on:
       mode:
         description: Verification scope
         type: choice
-        default: full
-        options: [full, area, staging]
+        default: capture
+        options: [capture, full, area, staging]
       area:
         description: Catalog area when mode is area
-        type: string
-        default: ""
-      reference_path:
-        description: Optional reviewed reference directory present in the checkout
         type: string
         default: ""
 
@@ -40,18 +37,17 @@ jobs:
           exit 1
 
   local:
-    name: Local application and state catalog (${{ matrix.shard }})
+    name: ${{ github.event_name == 'pull_request' && 'Critical journeys' || 'Interface states' }} (${{ matrix.shard }})
     if: github.event_name != 'workflow_dispatch' || inputs.mode != 'staging'
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 20 || 180 }}
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 15 || 90 }}
     strategy:
       fail-fast: false
       matrix:
-        shard: ["1/6", "2/6", "3/6", "4/6", "5/6", "6/6", "api"]
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '["1/3","2/3","3/3"]' || inputs.mode == 'full' && '["1/6","2/6","3/6","4/6","5/6","6/6"]' || '["1/1"]') }}
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 0
           persist-credentials: false
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
@@ -66,50 +62,47 @@ jobs:
         run: |
           pnpm install --frozen-lockfile --ignore-scripts
           pnpm --dir firebase/functions install --frozen-lockfile --ignore-scripts
+      - id: playwright
+        run: echo "version=$(pnpm exec playwright --version | cut -d ' ' -f 2)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ steps.playwright.outputs.version }}-${{ inputs.mode == 'full' && 'all' || 'chromium' }}
       - name: Install browser engines
-        if: matrix.shard != 'api'
-        run: |
-          if [ "${{ github.event_name }}" = "pull_request" ]; then
-            pnpm exec playwright install --with-deps chromium
-          else
-            pnpm exec playwright install --with-deps chromium firefox webkit
-          fi
+        run: pnpm exec playwright install ${{ inputs.mode == 'full' && '--with-deps chromium firefox webkit' || '--only-shell chromium' }}
       - uses: actions/cache@v6
         with:
           path: ~/.cache/firebase/emulators
           key: ${{ runner.os }}-agent-qa-emulators-${{ hashFiles('firebase/firebase.json', 'pnpm-lock.yaml') }}
       - name: Verify the QA safety and reporting contracts
-        if: matrix.shard == '1/6'
+        if: startsWith(matrix.shard, '1/')
         run: pnpm qa:check
-      # Implements: REQ-QA-08, REQ-QA-10, REQ-QA-11
-      - name: Run affected checks or the complete catalog
-        if: matrix.shard != 'api'
+      # Implements: REQ-QA-08, REQ-QA-10, REQ-QA-11, REQ-QA-13
+      - name: Run critical journeys or capture every interface state
         env:
-          QA_EVENT: ${{ github.event_name }}
-          QA_BASE_BRANCH: ${{ github.base_ref }}
-          QA_REQUESTED_MODE: ${{ inputs.mode }}
-          QA_REQUESTED_AREA: ${{ inputs.area }}
-          QA_REFERENCE_PATH: ${{ inputs.reference_path }}
+          QA_MODE: ${{ github.event_name == 'pull_request' && 'critical' || inputs.mode || 'capture' }}
+          QA_AREA: ${{ inputs.area }}
           QA_SHARD: ${{ matrix.shard }}
         shell: bash
         run: |
-          args=(--screenshots --shard "$QA_SHARD")
-          if [ "$QA_EVENT" = "pull_request" ]; then
-            args+=(--base "origin/$QA_BASE_BRANCH" --browser chromium-1440 --production)
-          elif [ "$QA_REQUESTED_MODE" = "area" ]; then
-            test -n "$QA_REQUESTED_AREA" || { echo "An area is required."; exit 1; }
-            args+=(--area "$QA_REQUESTED_AREA" --production)
-          else
-            args+=(--all --production)
-          fi
-          if [ -n "$QA_REFERENCE_PATH" ]; then
-            test -d "$QA_REFERENCE_PATH" || { echo "Reviewed reference directory is missing."; exit 1; }
-            args+=(--reference "$QA_REFERENCE_PATH")
-          fi
-          pnpm qa "${args[@]}"
-      - name: Verify API authorization and persistence contracts
-        if: matrix.shard == 'api'
-        run: pnpm qa --all --browser api --production
+          case "$QA_MODE" in
+            critical) args=(--critical) ;;
+            capture) args=(--capture --all) ;;
+            full) args=(--all --screenshots) ;;
+            area)
+              test -n "$QA_AREA" || { echo "An area is required."; exit 1; }
+              args=(--area "$QA_AREA" --screenshots)
+              ;;
+          esac
+          pnpm qa "${args[@]}" --shard "$QA_SHARD"
+      - name: List missing captures
+        if: always()
+        shell: bash
+        run: |
+          shopt -s nullglob
+          for gallery in qa-results/*/gallery.json; do
+            jq -r '"\(.captures | length) captures, \(.missing | length) missing", (.missing[] | "- \(.id) \(.checkpoint) \(.viewport) px: \(.reason // "no result")")' "$gallery" >> "$GITHUB_STEP_SUMMARY"
+          done
       - name: Retain reports, screenshots and failing traces
         if: always()
         uses: actions/upload-artifact@v7

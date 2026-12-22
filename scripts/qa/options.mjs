@@ -19,6 +19,19 @@ const aliases = {
   publicacion: "publications",
 };
 
+const widths = ["chromium-320", "chromium-390", "chromium-768", "chromium-1440"];
+export const QA_PROJECTS = [...widths, "firefox-critical", "webkit-critical", "api"];
+
+// Implements: REQ-QA-08, REQ-QA-13
+export function selectProjects(options) {
+  if (options.browser) return [options.browser];
+  if (options.explore) return ["chromium-1440"];
+  if (options.capture) return options.all ? widths : ["chromium-390", "chromium-1440"];
+  const projects = options.all ? QA_PROJECTS : ["chromium-1440", "api"];
+  const skipApi = options.area || options.scenario || !/^1\//.test(options.shard ?? "1/1");
+  return skipApi ? projects.filter((project) => project !== "api") : projects;
+}
+
 // Implements: REQ-QA-01, REQ-QA-10
 export function parseArgs(args) {
   const { values, positionals } = parseNodeArgs({
@@ -29,16 +42,17 @@ export function parseArgs(args) {
       list: { type: "boolean" },
       json: { type: "boolean" },
       all: { type: "boolean" },
+      critical: { type: "boolean" },
+      capture: { type: "boolean" },
       screenshots: { type: "boolean" },
       explore: { type: "boolean" },
-      production: { type: "boolean" },
+      dev: { type: "boolean" },
       staging: { type: "boolean" },
-      "update-snapshots": { type: "boolean" },
       area: { type: "string" },
       scenario: { type: "string" },
       base: { type: "string" },
       browser: { type: "string" },
-      reference: { type: "string" },
+      compare: { type: "string" },
       shard: { type: "string" },
     },
   });
@@ -53,17 +67,23 @@ export function parseArgs(args) {
       throw new Error("--shard index and total must be safe integers");
     if (current > total) throw new Error("--shard index cannot be greater than total");
   }
-  if ([values.all, values.area, values.scenario].filter(Boolean).length > 1)
-    throw new Error("--all, --area and --scenario cannot be used together.");
-  if (values["update-snapshots"] && !values.screenshots)
-    throw new Error("--update-snapshots requires --screenshots and explicit visual review.");
-  if (values.staging && (values.explore || values["update-snapshots"]))
-    throw new Error("Staging cannot be used together with exploration or reference updates.");
+  if ([values.all, values.critical, values.area, values.scenario].filter(Boolean).length > 1)
+    throw new Error("--all, --critical, --area and --scenario cannot be used together.");
+  if ([values.capture, values.explore, values.staging].filter(Boolean).length > 1)
+    throw new Error("--capture, --explore and --staging cannot be used together.");
   if (values.staging && values.shard) throw new Error("Staging cannot be split into shards.");
-  if (values.staging && values.production)
-    throw new Error("--production builds local QA and cannot be combined with --staging.");
-  if (values.explore && values.browser && !values.browser.startsWith("chromium-"))
-    throw new Error("--explore requires a Chromium browser project for agent attachment.");
+  if (values.staging && values.dev)
+    throw new Error("--dev serves the local application and cannot be combined with --staging.");
+  if (values.compare && !values.capture)
+    throw new Error("--compare requires --capture and the directory of an earlier capture.");
+  if (values.browser && !QA_PROJECTS.includes(values.browser))
+    throw new Error(`Unknown browser project. Use one of: ${QA_PROJECTS.join(", ")}.`);
+  if (
+    (values.explore || values.capture) &&
+    values.browser &&
+    !values.browser.startsWith("chromium-")
+  )
+    throw new Error("--explore and --capture require a Chromium browser project.");
   return { ...values, area: aliases[values.area] ?? values.area };
 }
 
@@ -109,17 +129,21 @@ export function selectScenarios(catalog, options, changed) {
   } else if (options.area) {
     selected = catalog.filter((entry) => entry.area === options.area);
     reason = `area:${options.area}`;
-  } else if (options.all || options.list || changed === null) {
+  } else if (options.critical) {
+    selected = catalog.filter((entry) => entry.critical);
+    reason = "critical-journeys";
+  } else if (options.all || options.capture || options.list || changed === null) {
     selected = catalog;
     reason =
-      changed === null && !options.all && !options.list
+      changed === null && !options.all && !options.capture && !options.list
         ? "git-unavailable-full-fallback"
         : "complete-catalog";
   } else {
     const code = changed.filter(
       (file) =>
-        !/^(docs\/|openspec\/|\.agents\/|\.github\/|\.jules\/|tests\/)/.test(file) &&
-        !/\.(md|mdc)$/.test(file)
+        !/^(docs\/|openspec\/|\.agents\/|\.github\/|\.jules\/|tests\/|android\/|capacitor\/)/.test(
+          file
+        ) && !/\.(md|mdc)$/.test(file)
     );
     const matches = (entry, file) =>
       entry.sources.some((source) =>

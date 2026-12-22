@@ -2,7 +2,7 @@ import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
 import { generateKeyPairSync } from "node:crypto";
-import { existsSync, openSync, closeSync } from "node:fs";
+import { existsSync, openSync, closeSync, readdirSync } from "node:fs";
 import {
   mkdir,
   readFile,
@@ -18,6 +18,25 @@ import { resolve, join, delimiter, relative, sep, isAbsolute } from "node:path";
 import { resolveQaRuntime } from "../../lib/qa-runtime.ts";
 
 const require = createRequire(import.meta.url);
+
+export function chromiumExecutable(headless = true) {
+  const browsers = process.env.PLAYWRIGHT_BROWSERS_PATH;
+  const [, revision] =
+    /chromium-(\d+)/.exec(require("@playwright/test").chromium.executablePath()) ?? [];
+
+  if (!browsers || !revision) return undefined;
+  const build = headless ? "chromium_headless_shell-" : "chromium-";
+
+  if (!existsSync(browsers) || existsSync(join(browsers, build + revision))) return undefined;
+  const folder = readdirSync(browsers).findLast((name) => name.startsWith(build));
+  const binary =
+    folder &&
+    readdirSync(join(browsers, folder), { recursive: true }).find((path) =>
+      /[\\/](?:chrome|chrome-headless-shell|headless_shell)$/.test(String(path))
+    );
+  return binary ? join(browsers, folder, String(binary)) : undefined;
+}
+
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // Implements: REQ-QA-02
@@ -62,7 +81,7 @@ export async function localEnvironment(
   /** @type {Record<string, string | undefined>} */
   const environment = {};
   const osKeys =
-    /^(PATH|PATHEXT|SYSTEMROOT|WINDIR|COMSPEC|TEMP|TMP|TMPDIR|HOME|USERPROFILE|APPDATA|LOCALAPPDATA|PNPM_HOME|COREPACK_HOME|JAVA_HOME|PROGRAMFILES|PROGRAMFILES\(X86\)|SYSTEMDRIVE|PROCESSOR_ARCHITECTURE|NUMBER_OF_PROCESSORS|CI|GITHUB_ACTIONS|TERM|LANG|LC_ALL|FUNCTIONS_DISCOVERY_TIMEOUT)$/i;
+    /^(PATH|PATHEXT|SYSTEMROOT|WINDIR|COMSPEC|TEMP|TMP|TMPDIR|HOME|USERPROFILE|APPDATA|LOCALAPPDATA|PNPM_HOME|COREPACK_HOME|JAVA_HOME|PROGRAMFILES|PROGRAMFILES\(X86\)|SYSTEMDRIVE|PROCESSOR_ARCHITECTURE|NUMBER_OF_PROCESSORS|CI|GITHUB_ACTIONS|TERM|LANG|LC_ALL|FUNCTIONS_DISCOVERY_TIMEOUT|NODE_EXTRA_CA_CERTS|PLAYWRIGHT_BROWSERS_PATH|DISPLAY|WAYLAND_DISPLAY|XAUTHORITY)$/i;
   for (const [key, value] of Object.entries(inherited))
     if (osKeys.test(key) && value !== undefined) environment[key] = value;
   // Define dotenv keys as empty so Next cannot reload production credentials from this checkout.
@@ -171,10 +190,29 @@ export function exited(child) {
   });
 }
 
+async function stopDetached(runDir) {
+  if (process.platform !== "linux") return;
+
+  for (const pid of await readdir("/proc")) {
+    if (!/^\d+$/.test(pid)) continue;
+    const variables = await readFile(`/proc/${pid}/environ`, "utf8").catch(() => "");
+
+    if (!variables.split("\0").includes(`QA_EMULATOR_OWNER=${runDir}`)) continue;
+    try {
+      process.kill(Number(pid), "SIGKILL");
+    } catch {
+      /* Already exited. */
+    }
+  }
+}
+
 async function preserveEmulatorLogs(runDir, output, attempt) {
   for (const name of await readdir(runDir))
     if (name.endsWith("-debug.log"))
       await cp(join(runDir, name), join(output, `emulators-${attempt}-${name}`));
+
+  const log = await readFile(join(runDir, "firebase-debug.log"), "utf8").catch(() => "");
+  console.error(log.split("\n").slice(-15).join("\n"));
 }
 
 // Implements: REQ-QA-02
@@ -215,8 +253,11 @@ export async function preserveNextEnv(root, runDir, mode = "development") {
 }
 
 async function stop(child) {
-  if (!child.pid || child.exitCode !== null || child.signalCode !== null) return;
+  if (!child.pid) return;
+  const running = child.exitCode === null && child.signalCode === null;
+
   if (process.platform === "win32") {
+    if (!running) return;
     const kill = spawn("taskkill.exe", ["/PID", String(child.pid), "/T", "/F"], {
       windowsHide: true,
       stdio: "ignore",
@@ -227,10 +268,11 @@ async function stop(child) {
     });
   } else {
     try {
-      process.kill(-child.pid, "SIGTERM");
+      process.kill(-child.pid, running ? "SIGTERM" : "SIGKILL");
     } catch {
       /* Already exited. */
     }
+    if (!running) return;
     await Promise.race([exited(child), pause(3000)]);
     if (child.exitCode === null && child.signalCode === null) {
       try {
@@ -265,7 +307,7 @@ export async function ready(url, children, timeout = 180_000, signal, checkReady
       signal?.throwIfAborted();
       /* Service is still starting. */
     }
-    await pause(300);
+    await pause(100);
   }
   throw new Error(`QA service did not become ready: ${url}`);
 }
@@ -302,6 +344,7 @@ export async function startRuntime(root, runId, output, signal, mode = "developm
     throw new Error("QA_PATH_REFUSED: .qa must be a real workspace directory.");
   await mkdir(runDir);
   const children = [];
+  let emulator;
   let restoreNextEnv;
   let cleanupPromise;
   const abort = () => {
@@ -311,7 +354,11 @@ export async function startRuntime(root, runId, output, signal, mode = "developm
   const cleanup = () =>
     (cleanupPromise ??= (async () => {
       signal?.removeEventListener("abort", abort);
+      const crashed = emulator && (emulator.exitCode !== null || emulator.signalCode !== null);
       for (const child of [...children].reverse()) await stop(child);
+      await stopDetached(runDir);
+
+      if (crashed) await preserveEmulatorLogs(runDir, output, "crashed");
       await restoreNextEnv?.();
       if ((await lstat(runDir)).isSymbolicLink())
         throw new Error("QA_PATH_REFUSED: run directory was replaced by a link.");
@@ -409,56 +456,6 @@ export async function startRuntime(root, runId, output, signal, mode = "developm
         2
       )
     );
-    const firebase = firebaseInvocation();
-    signal?.throwIfAborted();
-    console.log("[qa] Starting isolated Auth, Firestore, Storage and Functions emulators...");
-    let emulator;
-
-    for (let attempt = 1; ; attempt++) {
-      emulator = start(
-        firebase.executable,
-        [
-          ...firebase.args,
-          "emulators:start",
-          "--project",
-          "demo-ceoubb-qa",
-          "--config",
-          configPath,
-          "--only",
-          "auth,firestore,storage,functions",
-          "--non-interactive",
-        ],
-        environment,
-        runDir,
-        join(output, "emulators.log")
-      );
-      children.push(emulator);
-
-      try {
-        for (const service of ["auth", "firestore", "storage", "functions"])
-          await ready(
-            `http://127.0.0.1:${ports[service]}${service === "storage" ? "/v0/b/demo-ceoubb-qa.firebasestorage.app/o?maxResults=1" : "/"}`,
-            children,
-            180_000,
-            signal,
-            service === "functions"
-              ? async () =>
-                  (await readFile(join(output, "emulators.log"), "utf8")).includes(
-                    "All emulators ready"
-                  )
-              : undefined
-          );
-        break;
-      } catch (error) {
-        await preserveEmulatorLogs(runDir, output, attempt);
-        signal?.throwIfAborted();
-
-        if (attempt > 1 || (emulator.exitCode === null && emulator.signalCode === null))
-          throw error;
-        children.pop();
-        console.log("[qa] Firebase emulators exited during startup; retrying once.");
-      }
-    }
     restoreNextEnv = await preserveNextEnv(root, runDir, mode);
     const serve = () => {
       const next = start(
@@ -493,6 +490,57 @@ export async function startRuntime(root, runId, output, signal, mode = "developm
       children.push(child);
       build = exited(child).catch((error) => error);
     }
+    const firebase = firebaseInvocation();
+    signal?.throwIfAborted();
+    console.log("[qa] Starting isolated Auth, Firestore, Storage and Functions emulators...");
+
+    for (let attempt = 1; ; attempt++) {
+      emulator = start(
+        firebase.executable,
+        [
+          ...firebase.args,
+          "emulators:start",
+          "--project",
+          "demo-ceoubb-qa",
+          "--config",
+          configPath,
+          "--only",
+          "auth,firestore,storage,functions",
+          "--non-interactive",
+        ],
+        { ...environment, QA_EMULATOR_OWNER: runDir },
+        runDir,
+        join(output, "emulators.log")
+      );
+      children.push(emulator);
+
+      try {
+        for (const service of ["auth", "firestore", "storage", "functions"])
+          await ready(
+            `http://127.0.0.1:${ports[service]}${service === "storage" ? "/v0/b/demo-ceoubb-qa.firebasestorage.app/o?maxResults=1" : "/"}`,
+            [emulator],
+            180_000,
+            signal,
+            service === "functions"
+              ? async () =>
+                  (await readFile(join(output, "emulators.log"), "utf8")).includes(
+                    "All emulators ready"
+                  )
+              : undefined
+          );
+        break;
+      } catch (error) {
+        await preserveEmulatorLogs(runDir, output, attempt);
+        signal?.throwIfAborted();
+
+        if (attempt > 1 || (emulator.exitCode === null && emulator.signalCode === null))
+          throw error;
+        await stop(emulator);
+        await stopDetached(runDir);
+        children.splice(children.indexOf(emulator), 1);
+        console.log("[qa] Firebase emulators exited during startup; retrying once.");
+      }
+    }
     console.log("[qa] Seeding synthetic identities, sections and learning data...");
     signal?.throwIfAborted();
     const seed = start(
@@ -517,29 +565,30 @@ export async function startRuntime(root, runId, output, signal, mode = "developm
       origin.password
     )
       throw new Error("QA_CONFIG_INVALID: callable readiness requires the owned loopback runtime.");
-    const callableDeadline = Date.now() + 180_000;
-
-    for (const callable of [
-      "publishQuiz",
-      "startQuizAttempt",
-      "submitQuizAttempt",
-      "saveAuditedStudentScores",
-      "saveAuditedGradeFeedback",
-      "registerTeamSubmission",
-      "saveAuditedGradebook",
-      "deleteMyAccount",
-    ])
-      await ready(
-        `${runtime.functions.origin}/${runtime.projectId}/southamerica-west1/${callable}`,
-        [emulator],
-        Math.max(0, callableDeadline - Date.now()),
-        signal,
-        (response) => response.status === 204,
-        {
-          method: "OPTIONS",
-          headers: { Origin: origin.origin, "Access-Control-Request-Method": "POST" },
-        }
-      );
+    await Promise.all(
+      [
+        "publishQuiz",
+        "startQuizAttempt",
+        "submitQuizAttempt",
+        "saveAuditedStudentScores",
+        "saveAuditedGradeFeedback",
+        "registerTeamSubmission",
+        "saveAuditedGradebook",
+        "deleteMyAccount",
+      ].map((callable) =>
+        ready(
+          `${runtime.functions.origin}/${runtime.projectId}/southamerica-west1/${callable}`,
+          [emulator],
+          180_000,
+          signal,
+          (response) => response.status === 204,
+          {
+            method: "OPTIONS",
+            headers: { Origin: origin.origin, "Access-Control-Request-Method": "POST" },
+          }
+        )
+      )
+    );
     console.log("[qa] Starting the real web application...");
     let next = development;
 

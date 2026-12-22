@@ -1,30 +1,41 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { availableParallelism } from "node:os";
+import { access, mkdir, writeFile } from "node:fs/promises";
 import { resolve, join } from "node:path";
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { QA_SCENARIOS, QA_AREAS, runsExclusively } from "../qa/catalog.ts";
-import { parseArgs, selectScenarios, changedFiles } from "./qa/options.mjs";
+import {
+  QA_PROJECTS,
+  changedFiles,
+  parseArgs,
+  selectProjects,
+  selectScenarios,
+} from "./qa/options.mjs";
 import { startRuntime, exited } from "./qa/runtime.mjs";
 import { writeReport } from "./qa/report.mjs";
+import { writeGallery } from "./qa/gallery.mjs";
 
 const help = `CEOUBB agent QA
 
+pnpm qa --capture                        Screenshot every registered UI state into one gallery
+pnpm qa --capture --area cuestionarios   Screenshot one area
+pnpm qa --capture --compare PATH         Rebuild the gallery and show what changed since PATH
 pnpm qa                                  Verify affected areas and critical journeys
-pnpm qa --list [--json]                   Discover scenario IDs and states
+pnpm qa --critical                       Verify only the critical journeys
 pnpm qa --area cuestionarios             Verify a selected area
 pnpm qa --scenario auth.session          Verify one reproducible state
-pnpm qa --all --screenshots               Run the complete catalog and capture states
-pnpm qa --all --production --screenshots  Build isolated production and verify final cache headers
+pnpm qa --all                            Verify the complete catalog on every browser project
 pnpm qa --explore --scenario grades.teacher  Keep the prepared browser open
-pnpm qa --browser chromium-1440           Select one browser/viewport project
+pnpm qa --list [--json]                  Discover scenario IDs and states
+pnpm qa --browser chromium-390           Select one browser/viewport project
 pnpm qa --base origin/main               Choose the change-comparison base
-pnpm qa --reference PATH --screenshots    Compare reviewed, platform-matched references
-pnpm qa --screenshots --update-snapshots  Explicitly record reviewed references
-pnpm qa --staging                        Verify configured staging test integrations
+pnpm qa --screenshots                    Attach screenshots to a verification run
+pnpm qa --dev                            Serve next dev instead of a production build
 pnpm qa --shard 1/4                      Run one shard of the selected scenarios
+pnpm qa --staging                        Verify configured staging test integrations
 
 Areas: ${QA_AREAS.join(", ")}
-Projects: chromium-320, chromium-390, chromium-768, chromium-1440, firefox-critical, webkit-critical, api
+Projects: ${QA_PROJECTS.join(", ")}
 Local prerequisites: pnpm install; pnpm --dir firebase/functions install --frozen-lockfile;
 Java 21+; pnpm exec playwright install chromium firefox webkit.
 `;
@@ -41,7 +52,12 @@ async function main() {
   const selection = selectScenarios(
     QA_SCENARIOS,
     options,
-    options.all || options.area || options.scenario || options.list
+    options.all ||
+      options.critical ||
+      options.capture ||
+      options.area ||
+      options.scenario ||
+      options.list
       ? []
       : changedFiles(options.base)
   );
@@ -58,11 +74,6 @@ async function main() {
     );
     return;
   }
-  if (
-    options.browser &&
-    !/^(chromium-(320|390|768|1440)|firefox-critical|webkit-critical|api)$/.test(options.browser)
-  )
-    throw new Error("Unknown browser project. Use pnpm qa --help.");
   if (options.browser?.endsWith("-critical")) {
     selection.scenarios = selection.scenarios.filter((scenario) => scenario.critical);
     selection.ids = selection.scenarios.map((scenario) => scenario.id);
@@ -76,6 +87,14 @@ async function main() {
     selection.ids = selection.scenarios.map((entry) => entry.id);
     selection.reason = "interactive-first-selected-scenario";
   }
+  const projects = selectProjects(options);
+  const mode = options.dev || options.explore ? "development" : "production";
+  const compare = options.compare && resolve(options.compare);
+
+  if (compare)
+    await access(join(compare, "gallery.json")).catch(() => {
+      throw new Error(`--compare needs a directory with gallery.json: ${compare}`);
+    });
   const runId = `${new Date().toISOString().replace(/[^0-9TZ]/g, "")}-${randomUUID().slice(0, 8)}`;
   const output = resolve(root, "qa-results", runId);
   await mkdir(output, { recursive: true });
@@ -83,18 +102,13 @@ async function main() {
     runId,
     startedAt: new Date().toISOString(),
     environment: options.staging ? "staging" : "local-emulators",
-    applicationMode: options.staging
-      ? "staging"
-      : options.production
-        ? "production"
-        : "development",
+    applicationMode: options.staging ? "staging" : mode,
     selection: selection.reason,
     changedFiles: selection.changed,
     scenarios: selection.scenarios,
-    browser: options.browser ?? (options.explore ? "chromium-1440" : "complete-matrix"),
-    screenshots: !!(options.screenshots || options.explore),
-    mode: options.explore ? "explore" : "verify",
-    reference: resolve(options.reference ?? ".qa/references"),
+    projects,
+    screenshots: !!(options.screenshots || options.explore || options.capture),
+    mode: options.capture ? "capture" : options.explore ? "explore" : "verify",
     shard: options.shard ?? null,
   };
   await writeFile(join(output, "manifest.json"), JSON.stringify(manifest, null, 2));
@@ -121,38 +135,32 @@ async function main() {
   process.once("SIGINT", interrupted);
   process.once("SIGTERM", interrupted);
   try {
-    runtime = await startRuntime(
-      root,
-      runId,
-      output,
-      controller.signal,
-      options.production ? "production" : "development"
-    );
+    runtime = await startRuntime(root, runId, output, controller.signal, mode);
     const environment = {
       QA_OUTPUT_DIR: output,
-      QA_AREAS: [...new Set(selection.scenarios.map((scenario) => scenario.area))].join(","),
-      QA_SCREENSHOTS: options.screenshots ? "1" : "0",
+      QA_SCREENSHOTS: manifest.screenshots ? "1" : "0",
+      QA_CAPTURE: options.capture ? "1" : "0",
       QA_EXPLORE: options.explore ? "1" : "0",
       QA_CDP_PORT: options.explore ? String(runtime.ports.inspect) : "",
-      QA_REFERENCE_DIR: resolve(options.reference ?? ".qa/references"),
-      QA_UPDATE_SNAPSHOTS: options["update-snapshots"] ? "1" : "0",
     };
-    const args = [];
-    if (options.browser || options.explore)
-      args.push("--project", options.browser ?? "chromium-1440");
+    const browsers = projects.filter((project) => project !== "api");
     const parallel =
-      options.explore || options.browser === "api"
-        ? []
-        : selection.ids.filter((id) => !runsExclusively(id));
+      options.explore || !browsers.length ? [] : selection.ids.filter((id) => !runsExclusively(id));
     const serial = selection.ids.filter((id) => !parallel.includes(id));
     const phases = [
       {
         name: "parallel",
         ids: parallel,
-        args: ["--fully-parallel", "--workers", "50%", "--grep-invert", "@api"],
+        projects: browsers,
+        args: ["--fully-parallel", "--workers", String(Math.min(availableParallelism(), 6))],
       },
-      { name: "serial", ids: serial, args: [] },
-    ].filter((phase) => phase.ids.length || (phase.name === "serial" && !options.browser));
+      {
+        name: "serial",
+        ids: serial,
+        projects: serial.length ? projects : projects.filter((project) => project === "api"),
+        args: [],
+      },
+    ].filter((phase) => phase.projects.length && (phase.ids.length || phase.name === "serial"));
     console.log(`[qa] Application: ${runtime.environment.QA_BASE_URL}`);
     if (options.explore) {
       const endpoint = `http://127.0.0.1:${runtime.ports.inspect}`;
@@ -177,11 +185,14 @@ async function main() {
     for (const phase of phases) {
       console.log(`[qa] ${phase.name} phase: ${phase.ids.length} scenarios`);
       const code = await exited(
-        runtime.startTest([...args, ...phase.args], {
-          ...environment,
-          QA_PHASE: phase.name,
-          QA_SCENARIOS: phase.ids.join(","),
-        })
+        runtime.startTest(
+          [...phase.projects.flatMap((project) => ["--project", project]), ...phase.args],
+          {
+            ...environment,
+            QA_PHASE: phase.name,
+            QA_SCENARIOS: phase.ids.join(","),
+          }
+        )
       );
       exitCode ||= code;
     }
@@ -196,9 +207,18 @@ async function main() {
     process.removeListener("SIGINT", interrupted);
     process.removeListener("SIGTERM", interrupted);
     const summary = await writeReport(output, manifest, failure, exitCode);
+    let captured = false;
+
+    if (options.capture && !failure) {
+      const gallery = await writeGallery(output, summary, compare);
+      captured = gallery.captures.length > 0;
+      console.log(
+        `[qa] ${gallery.captures.length} captures, ${gallery.missing.length} missing. Agents: read ${join(output, "gallery.json")} and the sheets it lists. Gallery: ${join(output, "gallery.html")}`
+      );
+    }
     console.log(`[qa] ${summary.status}. Report: ${join(output, "index.html")}`);
     if (failure) console.error(failure.message);
-    process.exitCode = summary.status === "passed" ? 0 : 1;
+    process.exitCode = captured || summary.status === "passed" ? 0 : 1;
   }
 }
 

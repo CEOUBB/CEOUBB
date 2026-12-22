@@ -1006,7 +1006,7 @@ button.agenda-row {
 }
 .app-shell .classroom-top {
   position: relative;
-  isolation: isolate;
+  z-index: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-content: start;
@@ -1283,6 +1283,9 @@ button.agenda-row {
       display: flex;
       flex-wrap: wrap;
       justify-content: start;
+    }
+    .app-shell .classroom-import-actions {
+      inset-inline: 0 auto;
     }
   }
   .app-shell .classroom-main > .classroom-bar {

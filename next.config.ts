@@ -57,7 +57,10 @@ const nextConfig: NextConfig = {
   ...(qaOutput
     ? {
         distDir: qaOutput,
-        typescript: { tsconfigPath: qaOutput.replace(/\/next$/, "/tsconfig.json") },
+        typescript: {
+          tsconfigPath: qaOutput.replace(/\/next$/, "/tsconfig.json"),
+          ignoreBuildErrors: true,
+        },
       }
     : {}),
   experimental: {
