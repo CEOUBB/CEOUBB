@@ -162,9 +162,6 @@ export function Portal({
             data-sidebar={sidebarMode}
           >
             <PortalHeader
-              context={
-                screen === "courses" || screen === "course" || screen === "teacher" ? "" : context
-              }
               mobile={mobile}
               notifications={notifications}
               notificationsLoading={notificationsLoading}

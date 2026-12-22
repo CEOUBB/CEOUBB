@@ -155,7 +155,6 @@ function useDismissablePopovers(
 export const PortalHeader = memo(function PortalHeader({
   sidebarOpen,
   user,
-  context,
   onLogout,
   onHome,
   onCommunications,
@@ -173,7 +172,6 @@ export const PortalHeader = memo(function PortalHeader({
 }: {
   sidebarOpen: boolean;
   user: User;
-  context: string;
   onLogout: () => void;
   onHome: () => void;
   onCommunications: () => void;
@@ -268,15 +266,6 @@ export const PortalHeader = memo(function PortalHeader({
         />
         <strong>Centro de Estudio UBB</strong>
       </button>
-      {/* El contexto vive en su propia miga: pegarlo dentro de la marca deja el rótulo sin separación. */}
-      {context && (
-        <p className="header-context">
-          <span aria-hidden="true" className="header-context-sep">
-            /
-          </span>
-          <span className="header-context-label">{context}</span>
-        </p>
-      )}
       {/* El rótulo se oculta en pantallas angostas: el nombre accesible tiene que sobrevivir a eso. */}
       <button
         aria-keyshortcuts="Control+K Meta+K"
@@ -490,7 +479,7 @@ export const PortalSidebar = memo(function PortalSidebar({
       {/*
         El grupo se ancla abajo. Ayuda y contacto es una fila de navegación
         igual que las de arriba, porque lleva a una vista más de la plataforma.
-        Accesibilidad vive en el pie del sitio.
+        El pie completo del sitio vive en Configuración y en las páginas públicas.
       */}
       <div className="side-foot-group">
         <Link className="side-item" href="/contacto">
@@ -499,6 +488,8 @@ export const PortalSidebar = memo(function PortalSidebar({
           </span>
           <span className="side-label">Ayuda y contacto</span>
         </Link>
+        <p className="side-note">Plataforma estudiantil independiente, no oficial de la UBB.</p>
+        <div aria-hidden="true" className="side-art" />
       </div>
     </aside>
   );
@@ -664,7 +655,7 @@ export function PortalMainView({
                 <AdminView />
               </Deferred>
             )}
-            <SiteFooter />
+            {screen === "settings" && <SiteFooter />}
           </div>
         </PortalScreen>
       )}

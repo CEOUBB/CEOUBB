@@ -1,26 +1,27 @@
 ---
 name: CEOUBB Design System
-description: CEOUBB campus with a navy navigation rail, white paper surfaces, section dividers, an illustrated entry and a chronological student agenda.
+description: CEOUBB campus printed on warm paper, with a cream navigation rail, blue ink, Merriweather titles, Manrope controls and one vermilion accent for what is urgent.
 colors:
-  primary: "oklch(0.5 0.19 258)"
-  primary-active: "oklch(0.43 0.17 258)"
-  primary-wash: "oklch(0.5 0.19 258 / 0.08)"
-  primary-tint: "oklch(0.5 0.19 258 / 0.13)"
-  canvas-soft: "oklch(0.971 0.006 252)"
-  navigation: "oklch(0.265 0.061 256)"
-  navigation-text: "oklch(0.93 0.02 251)"
-  navigation-muted: "oklch(0.81 0.035 251)"
-  surface: "#ffffff"
-  ink: "oklch(0.245 0.045 257)"
-  ink-secondary: "oklch(0.385 0.037 257)"
-  ink-muted: "oklch(0.48 0.031 257)"
-  ink-faint: "oklch(0.517 0.026 257)"
-  hairline: "oklch(0.2 0.01 265 / 0.09)"
-  control-border: "oklch(0.64 0.01 265)"
-  fill-quiet: "oklch(0.2 0.01 265 / 0.05)"
-  fill-quiet-strong: "oklch(0.2 0.01 265 / 0.09)"
-  danger: "oklch(0.52 0.2 27)"
-  danger-wash: "oklch(0.52 0.2 27 / 0.09)"
+  primary: "oklch(0.47 0.17 257)"
+  primary-active: "oklch(0.39 0.15 258)"
+  primary-wash: "oklch(0.47 0.17 257 / 0.08)"
+  primary-tint: "oklch(0.47 0.17 257 / 0.14)"
+  canvas-soft: "oklch(0.978 0.011 82)"
+  navigation: "oklch(0.937 0.051 80)"
+  navigation-text: "oklch(0.36 0.06 260)"
+  navigation-muted: "oklch(0.42 0.05 260)"
+  surface: "oklch(0.996 0.003 85)"
+  ink: "oklch(0.24 0.075 260)"
+  ink-secondary: "oklch(0.38 0.05 260)"
+  ink-muted: "oklch(0.46 0.038 261)"
+  ink-faint: "oklch(0.495 0.033 262)"
+  hairline: "oklch(0.35 0.06 75 / 0.13)"
+  control-border: "oklch(0.6 0.035 75)"
+  fill-quiet: "oklch(0.35 0.06 80 / 0.07)"
+  fill-quiet-strong: "oklch(0.35 0.06 80 / 0.125)"
+  danger: "oklch(0.52 0.19 32)"
+  danger-wash: "oklch(0.52 0.19 32 / 0.09)"
+  signal: "oklch(0.67 0.21 40)"
   state-ok: "oklch(0.42 0.11 155)"
   state-pending: "oklch(0.47 0.11 65)"
   tone-sky: "#38bdf8"
@@ -31,52 +32,51 @@ colors:
   tone-purple: "#8b5cf6"
 typography:
   page-title:
-    fontFamily: 'Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'
-    fontSize: "32px"
+    fontFamily: "Merriweather, Georgia, serif"
+    fontSize: "30px"
     fontWeight: 700
-    lineHeight: 1.15
-    letterSpacing: "-0.026em"
-    fontVariation: "opsz auto"
+    lineHeight: 1.2
+    letterSpacing: "-0.02em"
   section-title:
-    fontFamily: "Inter, sans-serif"
+    fontFamily: "Merriweather, Georgia, serif"
     fontSize: "19px"
-    fontWeight: 650
+    fontWeight: 700
     lineHeight: 1.3
     letterSpacing: "-0.015em"
   card-title:
-    fontFamily: "Inter, sans-serif"
+    fontFamily: "Merriweather, Georgia, serif"
     fontSize: "18px"
-    fontWeight: 650
+    fontWeight: 700
     lineHeight: 1.3
     letterSpacing: "-0.018em"
   item-title:
-    fontFamily: "Inter, sans-serif"
+    fontFamily: "Manrope, sans-serif"
     fontSize: "16px"
     fontWeight: 650
     lineHeight: 1.4
     letterSpacing: "-0.012em"
   body:
-    fontFamily: "Inter, sans-serif"
+    fontFamily: "Manrope, sans-serif"
     fontSize: "14px"
     fontWeight: 400
     lineHeight: 1.5
   lead:
-    fontFamily: "Inter, sans-serif"
+    fontFamily: "Manrope, sans-serif"
     fontSize: "15px"
     fontWeight: 400
     lineHeight: 1.5
   button:
-    fontFamily: "Inter, sans-serif"
+    fontFamily: "Manrope, sans-serif"
     fontSize: "14px"
     fontWeight: 600
     letterSpacing: "-0.005em"
   metadata:
-    fontFamily: "Inter, sans-serif"
+    fontFamily: "Manrope, sans-serif"
     fontSize: "13px"
     fontWeight: 400
     lineHeight: 1.45
   tab-label:
-    fontFamily: "Inter, sans-serif"
+    fontFamily: "Manrope, sans-serif"
     fontSize: "12px"
     fontWeight: 650
     letterSpacing: "0.02em"
@@ -84,9 +84,9 @@ typography:
 rounded:
   xs: "5px"
   sm: "7px"
-  md: "8px"
+  md: "9px"
   lg: "12px"
-  xl: "16px"
+  xl: "14px"
   full: "9999px"
 spacing:
   xxs: "4px"
@@ -135,8 +135,8 @@ components:
     padding: "9px 12px"
     height: "44px"
   side-item-active:
-    backgroundColor: "{colors.primary}"
-    textColor: "{colors.surface}"
+    backgroundColor: "{colors.canvas-soft}"
+    textColor: "{colors.ink}"
   sheet:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.lg}"
@@ -204,32 +204,37 @@ components:
 
 ## Overview
 
-**Creative North Star: "Separadores de archivador"**
+**Creative North Star: "Lámina"**
 
-A section keeps its color from the course list through the calendar and classroom. The course code moves from its cover into the classroom breadcrumb. White sheets sit on a cool paper workspace beside a navy navigation rail.
+The campus is printed with the same materials as the entry screen: warm paper, blue ink, a vermilion sun and an engraving of the Biobío. The entry keeps its own composition; everything behind it shares its paper, its ink and its letters.
 
-La densidad es de herramienta de trabajo: títulos de 32px, cuerpo de 14px, filas de 38 a 58px. Inter con eje óptico organiza todo el campus; el azul UBB queda reservado para acciones e indicadores de estado, y el color de sección nunca compite con él porque identifica, no ordena.
+The interface stays a working tool. Titles are Merriweather. Everything that is read, typed or pressed is Manrope. The engraving appears in three places only: the entry, the foot of the navigation rail and the course covers. Tables, forms, the calendar and the gradebook carry no illustration.
 
-**Alcance y fuente:** `app/globals.css` declara los tokens en `:root:has(.app-shell, .policy-page, .public-page)`, de modo que el campus, las páginas públicas de ayuda y políticas, la página 404 y el error del sistema comparten el sistema, y los diálogos y hojas montados en `body` lo heredan. `app/campus.css` compone el campus; `app/campus-base.css` contiene la base de componentes que consume esos tokens y `app/mobile-shell.css` el comportamiento móvil. `app/layout.tsx` carga Inter con eje `opsz` y sin precarga. El código construido prevalece sobre las capturas en `.impeccable/review`.
+**One rule for every screen:** one main thing per screen, one line per item, detail when the item is opened. A fact is written once. If the title, the rail or the header already says it, the content does not repeat it.
 
-The entry screen uses Merriweather for titles and Manrope for controls. Reuse the Biobío landscape on the right of the campus greeting. Set the name and academic period on warm paper. Keep the campus greeting short so the next deadline and course list are immediately visible. Keep the independent platform disclosure and inactive store marks visible.
+**Scope and source:** `app/globals.css` declares the tokens in `:root:has(.app-shell, .policy-page, .public-page)`, so the campus, the public help and policy pages, the 404 page and the system error share the system, and dialogs mounted in `body` inherit it. `app/campus.css` composes the campus, `app/campus-base.css` holds the component base that consumes the tokens and `app/mobile-shell.css` the phone shell. `app/layout.tsx` loads Manrope and Merriweather 700.
 
 **Key Characteristics:**
 
-- Escritorio gris frío (`canvas-soft`) y hojas blancas sin borde con sombra en capas.
-- Section colors connect course covers, classroom headers and calendar events.
-- El tono de sección es idéntico como pestaña, marca del riel, bloque de calendario y chip de publicación.
-- Azul UBB sólo para acciones y estado; nunca como decoración ni como color de sección.
-- Inter con tamaño óptico; cifras tabulares para datos y proporcionales para identificadores.
+- Warm paper (`canvas-soft`) with borderless sheets (`surface`) lifted by a warm layered shadow.
+- A cream rail whose active destination is a paper divider that joins the workspace.
+- Section colors connect covers, rail marks, classroom headers and calendar events.
+- Blue acts. Vermilion warns about time and errors. Nothing else is colored for decoration.
+- Tabular figures for data and proportional figures for identifiers.
 
 ## Colors
 
-Neutros fríos casi sin croma, un azul institucional para actuar y un conjunto acotado de tonos de sección que pertenecen a los datos, no a la interfaz.
+Warm neutrals, one blue to act, one vermilion to warn and a bounded set of section tones that belong to the data.
 
 ### Primary
 
-- **Azul UBB** (`primary`): botones principales, enlaces de acción ("Entrar al aula", "Ver calendario"), foco, cursor de texto y controles nativos mediante `accent-color`. `primary-active` oscurece el hover.
-- **Velo azul** (`primary-wash`, `primary-tint`): selección clara en listas (día elegido del calendario, conversación abierta en Avisos y mensajes), campana abierta y hover de las acciones azules del panel de notificaciones. Las filas no leídas no se tiñen: el no leído es un punto.
+- **Blue** (`primary`): main buttons, action links, focus, caret and native controls through `accent-color`. `primary-active` darkens the hover.
+- **Blue wash** (`primary-wash`, `primary-tint`): light selection in lists such as the chosen calendar day or the open conversation.
+
+### Signal
+
+- **Vermilion** (`signal`): the notification counter, with `ink` text on top. It is the sun of the entry engraving. Never use it as text on paper.
+- **Vermilion ink** (`danger`): the text version. Urgent dates, destructive actions and error messages.
 
 ### Secondary
 
@@ -237,12 +242,11 @@ Neutros fríos casi sin croma, un azul institucional para actuar y un conjunto a
 
 ### Neutral
 
-- The workspace uses `canvas-soft`, the toolbar uses `surface`, and the rail uses `navigation` with dedicated light text tokens.
+- The workspace and the toolbar share `canvas-soft`, so the toolbar has no edge. The rail uses `navigation` with its own ink tokens.
 - **Hoja** (`surface`): fichas, paneles, listas, diálogos, campos y la tira de pestañas del aula.
 - **Tinta** (`ink`, `ink-secondary`, `ink-muted`, `ink-faint`): título y cuerpo, texto secundario, metadatos, separadores tipográficos y marcadores de posición.
 - **Rellenos tranquilos** (`fill-quiet`, `fill-quiet-strong`): buscador de cabecera, filtro de cursos, botones discretos, hover de filas y fondo del conmutador de vista.
 - **Línea fina** (`hairline`): sombra de 0.5px bajo la cabecera y sobre la navegación inferior; anillo de 0.5px dentro de las sombras de hoja. `control-border` delimita campos nativos.
-- **Peligro** (`danger`, `danger-wash`): eliminar, urgencia de evaluaciones de hoy o próximas, contador de notificaciones de la cabecera y avisos de error en Avisos y mensajes.
 - **Estado escrito** (`state-ok`, `state-pending`): verde y ámbar oscuros, sólo como color de texto o de icono, nunca como fondo. `state-ok` marca lo correcto, abierto o al día (el icono de "Todo al día"); `state-pending` marca lo pendiente ("Por responder" en el directorio del docente, el contador de caracteres del compositor). Viven como `--state-ok` y `--state-pending` en el bloque de tokens de `app/globals.css`; dentro de ese bloque los alias heredados `--academic-emerald-deep`, `--shield-red` y `--shield-red-deep` apuntan a `--state-ok` y `--danger`, de modo que ningún componente del campus conserve verdes o rojos propios. Los avisos en línea (falta configurar algo, ramo archivado) son relleno tranquilo con el icono en `state-pending`, sin borde ni fondo ámbar.
 
 ### Named Rules
@@ -253,16 +257,16 @@ Keep each section tone consistent across the rail, cover, classroom, calendar an
 
 ## Typography
 
-**Display Font:** Inter mediante `--font-inter`, con respaldo -apple-system, BlinkMacSystemFont, Segoe UI y Roboto. `--font-display` apunta a la misma familia dentro del campus.
-**Body Font:** Inter, la misma familia, con `font-optical-sizing: auto`.
+**Display Font:** Merriweather 700 through `--font-display`. It is used by `h1`, `h2`, course names on covers and the brand.
+**Body Font:** Manrope through `--font-core`, for everything else, including small `h2` headings inside dense panels such as the calendar side column.
 
-**Character:** una sola familia que cambia de carácter con el tamaño gracias al eje óptico: compacta y firme en los títulos, abierta y legible en el texto de 13 y 14px. Los títulos llevan tracking negativo; los pesos intermedios (550, 650) separan jerarquías sin saltos bruscos.
+Only weight 700 of Merriweather is loaded. Do not set another weight on a serif title. Never use the serif below 16px, in tables, in controls or for counters.
 
 ### Hierarchy
 
-- **Page title** (700, 32px, 1.15) for the campus greeting and view titles.
-- **Section title** (650, 19px, 1.3): encabezados de bloque del dashboard, columnas del aula y grupos de recursos.
-- **Card title** (650, 18px, 1.3): nombre del curso en la ficha y título de la próxima evaluación.
+- **Page title** (Merriweather 700, 30px, 1.2) for view titles.
+- **Section title** (Merriweather 700, 19px, 1.3): encabezados de bloque del dashboard, columnas del aula y grupos de recursos.
+- **Card title** (Merriweather 700, 18px, 1.3): nombre del curso en la ficha y título de la próxima evaluación.
 - **Item title** (650, 16px, 1.4): publicaciones.
 - **Lead** (400, 15px, 1.5): descripción bajo el título de página, máximo 72ch.
 - **Body** (400, 14px, 1.5): navegación, docente, filas y formularios.
@@ -289,17 +293,15 @@ The planner manages its own scroll area and collapses the calendar sidebar when 
 
 ## Elevation & Depth
 
-La profundidad viene de la diferencia entre escritorio y hoja más una sombra en capas que incluye un anillo de 0.5px en lugar de borde. Toda superficie elevada pierde el borde y gana `--shadow-1`; popovers, paleta de comandos y diálogos suben a `--shadow-2`. Las fichas de curso usan `drop-shadow` en lugar de `box-shadow` para que la sombra siga el contorno de la pestaña que sobresale.
+Depth comes from the difference between paper and sheet plus a warm layered shadow. Shadows are brown (hue 70), never gray or blue. Popovers, the command palette and dialogs rise to `--shadow-2`.
 
 ### Shadow Vocabulary
 
-- **Hoja** (`0 0 0 0.5px oklch(0.2 0.01 265 / 0.09), 0 1px 2px oklch(0.2 0.01 265 / 0.06), 0 6px 16px -6px oklch(0.2 0.01 265 / 0.12)`): paneles, listas, publicaciones, tablas y el destino activo del riel.
-- **Hoja levantada** (`0 0 0 0.5px oklch(0.2 0.01 265 / 0.09), 0 2px 4px oklch(0.2 0.01 265 / 0.05), 0 10px 24px -6px oklch(0.2 0.01 265 / 0.12)`): hover de botones secundarios y del menú de importación; en reposo, la columna de conversación de escritorio y el botón circular que baja al último mensaje.
-- **Flotante** (`0 0 0 0.5px oklch(0.2 0.01 265 / 0.1), 0 6px 14px oklch(0.2 0.01 265 / 0.07), 0 24px 56px -12px oklch(0.2 0.01 265 / 0.24)`): popovers, paleta, diálogos y riel superpuesto.
-- **Control** (`0 0 0 0.5px oklch(0.2 0.01 265 / 0.16), 0 1px 1.5px oklch(0.2 0.01 265 / 0.08)`): botón secundario, tecla del buscador, opción elegida del conmutador.
-- **Separador** (`drop-shadow(0 0 0.5px oklch(0.2 0.01 265 / 0.24)) drop-shadow(0 4px 8px oklch(0.2 0.01 265 / 0.08))`, en hover `0 10px 18px` a 0.11): ficha de curso con su pestaña y pila de sección en Avisos y mensajes.
-- **Burbuja** (`0 0 0 0.5px var(--hairline), 0 1px 1.5px oklch(0.2 0.01 265 / 0.06)`): burbuja entrante de un mensaje sobre el escritorio; la burbuja propia, azul, no lleva sombra.
-- **Foco de campo** (`0 0 0 4px oklch(0.5 0.19 258 / 0.22)`): halo azul de campos enfocados junto con el borde azul.
+- **Sheet** (`--shadow-1`): panels, lists, tables and cards.
+- **Lifted sheet** (`--shadow-lift`): hover of cards and secondary buttons.
+- **Floating** (`--shadow-2`): popovers, palette, dialogs and the overlay rail.
+- **Control** (`--shadow-control`): secondary button and the chosen option of a switch.
+- **Foco de campo** (`--shadow-focus`): halo azul de campos enfocados junto con el borde azul.
 - **Anillo de foco** (`--focus-outline`, 2px sólido en `primary`): foco de teclado de botones, enlaces y resúmenes plegables. Dentro de carriles con desplazamiento, como las pestañas del aula, el anillo se dibuja hacia adentro con radio `md` para que el recorte no lo corte.
 
 ### Named Rules
@@ -327,7 +329,7 @@ The course cover and tool strip form a single header. The active tab uses a blue
 ### Cards / Containers
 
 - **Corner style** uses the large radius.
-- **Background:** hoja blanca sobre escritorio gris.
+- **Background:** hoja sobre papel.
 - **Shadow Strategy:** hoja; flotante para lo que se superpone (ver Elevation & Depth).
 - **Border:** ninguno.
 - **Internal Padding:** 20 a 22px en publicaciones, 18px en la próxima evaluación, 28px en estados vacíos del aula.
@@ -339,9 +341,9 @@ The course cover and tool strip form a single header. The active tab uses a blue
 
 ### Navigation
 
-- The navy rail uses light labels and a solid blue active destination. Keep course links available on the dashboard and in other views. Show the section color and name. Include the code and section for repeated names.
-- The white toolbar contains search, notifications and the account menu. Omit repeated titles on the dashboard, in the classroom and in course management.
-- Mobile navigation reserves the bottom safe area. Color and icon weight distinguish the current destination.
+- The cream rail uses ink labels. The active destination is a paper tab that reaches the right edge of the rail and joins the workspace with two concave corners of 12px. The foot of the rail holds help, the independence note and the araucaria engraving, which hides on windows shorter than 760px. Keep course links available on the dashboard and in other views. Show the section color and name. Include the code and section for repeated names.
+- The toolbar sits on the paper and contains search, notifications and the account menu. It never repeats the title of the view. The full site footer appears in Configuración and in the public pages, not under work screens.
+- The phone bar uses the rail cream and reserves the bottom safe area. The current destination sits on a paper tab with a filled icon.
 
 ### Course Card (signature)
 
@@ -436,12 +438,12 @@ El movimiento explica continuidad, nunca decora. Todo vive en `app/globals.css` 
 - **Do** usar cifras tabulares para datos y proporcionales para códigos y secciones.
 - **Do** mantener 44px de área táctil con puntero grueso y la navegación inferior móvil de 58px más área segura.
 - **Do** respetar el movimiento reducido: el campus fija transiciones, animaciones y desplazamiento automático a 0ms y los componentes React animados usan `useReducedMotion()`.
-- **Do** conservar el descargo de independencia en el pie y los distintivos de tiendas sin enlace.
+- **Do** keep the independence note in the rail and in the footer, and the store badges without links.
 
 ### Don't:
 
-- **Don't** aplicar este sistema a la pantalla de acceso ni a selectores raíz fuera de ese bloque; el login mantiene Merriweather, Manrope y su composición.
-- **Don't** usar azul UBB como color de sección ni como decoración.
+- **Don't** apply these tokens to the access screen or to root selectors outside the block. The access screen owns its composition.
+- **Don't** use blue as decoration or vermilion for anything that is not urgent, unread or wrong.
 - **Don't** dibujar líneas divisorias entre cabecera, riel, pie o filas.
 - **Don't** poner rótulos pequeños en mayúsculas, píldoras de etiqueta ni textos sobre los títulos.
 - **Don't** usar `transition: all`, gradientes de texto, resplandores saturados ni emojis como iconos; los iconos son de `@phosphor-icons/react`.

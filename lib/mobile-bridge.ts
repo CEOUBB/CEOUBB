@@ -79,7 +79,7 @@ export function useStatusBar(tone: "hero" | "canvas") {
       }
 
       await Promise.all([
-        StatusBar.setBackgroundColor({ color: hero ? "#002b5c" : "#f4f6f9" }),
+        StatusBar.setBackgroundColor({ color: hero ? "#002b5c" : "#fdf7ee" }),
         StatusBar.setStyle({ style: hero ? Style.Dark : Style.Light }),
       ]);
     });

@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono, Manrope, Merriweather } from "next/font/google";
+import { JetBrains_Mono, Manrope, Merriweather } from "next/font/google";
 import "./globals.css";
 
 const manrope = Manrope({
@@ -23,14 +23,6 @@ const merriweather = Merriweather({
   display: "swap",
   weight: ["700"],
   style: ["normal"],
-});
-
-const inter = Inter({
-  variable: "--font-inter",
-  subsets: ["latin"],
-  display: "swap",
-  axes: ["opsz"],
-  preload: false,
 });
 
 // Implements: REQ-SEO-03
@@ -94,7 +86,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html
-      className={`${manrope.variable} ${merriweather.variable} ${inter.variable} ${jetBrainsMono.variable}`}
+      className={`${manrope.variable} ${merriweather.variable} ${jetBrainsMono.variable}`}
       lang="es"
     >
       <body>{children}</body>

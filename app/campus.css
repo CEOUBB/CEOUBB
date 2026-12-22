@@ -1,24 +1,24 @@
-/* Campus «Separadores»: los tokens viven en globals.css; aquí, la composición del campus. */
+/* Campus «Lámina»: los tokens viven en globals.css; aquí, la composición del campus. */
 
 .app-shell [style*="--course-tone"],
 .sheet-content [style*="--course-tone"] {
   --tone-wash: color-mix(in oklch, var(--course-tone) 15%, white);
   --tone-wash-strong: color-mix(in oklch, var(--course-tone) 26%, white);
   --tone-ink: color-mix(in oklch, var(--course-tone) 52%, oklch(0.17 0.02 265));
+  --course-ink: oklch(from var(--course-tone) 0.45 min(c, 0.13) h);
 }
 
 .app-shell {
   --rail-width: clamp(232px, 18vw, 276px);
   grid-template-columns: var(--rail-width) minmax(0, 1fr);
   font-family: var(--font-core);
-  font-optical-sizing: auto;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   color: var(--text-body);
 }
 .app-shell ::selection {
-  background: oklch(0.5 0.19 258 / 0.2);
+  background: oklch(0.47 0.17 257 / 0.2);
   color: var(--ink-900);
 }
 .app-shell :focus-visible {
@@ -38,6 +38,13 @@
 }
 .app-shell :is(h1, h2, h3, h4) {
   letter-spacing: -0.017em;
+}
+.app-shell :is(h1, h2) {
+  font-family: var(--font-display);
+  font-feature-settings: "lnum" 1;
+}
+.app-shell :is(.planner-side h2, .planner-popover h2, .page-section-count, .section-count) {
+  font-family: var(--font-core);
 }
 .app-shell .num,
 .app-shell time,
@@ -61,16 +68,17 @@
 .app-shell .app-header {
   gap: 12px;
   padding-inline: 16px 24px;
-  background: var(--surface-card);
+  background: var(--paper);
   border: 0;
-  box-shadow: 0 2px 14px oklch(0.25 0.04 257 / 0.05);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
 }
 @media (min-width: 901px) {
   .app-shell:not([data-sidebar="closed"]) .app-header {
     background: linear-gradient(
       to right,
       var(--navigation) var(--rail-width),
-      var(--surface-card) var(--rail-width)
+      var(--paper) var(--rail-width)
     );
     .app-brand {
       width: calc(var(--rail-width) - 78px);
@@ -81,7 +89,6 @@
         background: none;
       }
       strong {
-        color: var(--white);
         font-size: 16px;
         line-height: 1.15;
         max-width: 12ch;
@@ -89,30 +96,18 @@
         text-wrap: balance;
       }
       img {
-        height: 36px;
+        height: 38px;
       }
     }
-    .menu-button,
-    .icon-button:first-child {
-      color: var(--navigation-muted);
-      &:hover {
-        color: var(--white);
-        background: var(--navigation-hover);
-      }
+    .menu-button:hover,
+    .icon-button:first-child:hover {
+      background: var(--navigation-hover);
     }
     .header-context {
       padding-left: clamp(12px, 2vw, 32px);
     }
     .header-context-sep {
       display: none;
-    }
-    .header-context-label {
-      font-size: 15px;
-      color: var(--text-secondary);
-      font-weight: 550;
-    }
-    & :is(.icon-button, .app-brand):focus-visible {
-      outline-color: var(--white);
     }
   }
 }
@@ -121,25 +116,23 @@
   color: var(--text-secondary);
 }
 .app-header .app-brand {
-  gap: 10px;
+  gap: 11px;
 }
 .app-header .app-brand img {
-  height: 28px;
+  height: 30px;
   width: auto;
 }
 .app-header .app-brand strong {
   font-size: 15px;
-  font-weight: 650;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.02em;
 }
 .app-header .header-context {
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 .app-header .header-context-sep {
   color: var(--text-faint);
-  opacity: 0.6;
 }
 .app-header .header-search {
   margin-inline-start: auto;
@@ -147,7 +140,7 @@
   min-height: 40px;
   border: 0;
   border-radius: var(--radius-md);
-  background: var(--paper);
+  background: var(--fill-quiet);
   color: var(--text-muted);
   font-size: 14px;
   transition: background var(--transition-fast);
@@ -158,12 +151,11 @@
 }
 .app-header .header-search kbd {
   border: 0;
-  border-radius: var(--radius-xs);
-  background: var(--surface-card);
-  box-shadow: var(--shadow-control);
+  background: none;
   color: var(--text-muted);
-  font-size: 11.5px;
-  font-weight: 550;
+  font-family: var(--font-core);
+  font-size: 12px;
+  font-weight: 600;
 }
 .app-header .header-notifications,
 .app-header .account-menu > summary {
@@ -175,15 +167,14 @@
   background: var(--fill-quiet);
 }
 .app-header .header-notification-count {
-  background: var(--danger);
-  box-shadow: 0 0 0 2px var(--paper);
-}
-.app-header .avatar {
-  box-shadow: 0 0 0 0.5px var(--hairline);
+  background: var(--signal);
+  color: var(--ink-900);
+  font-weight: 800;
+  box-shadow: none;
 }
 .app-header .account-copy strong {
-  font-size: 13.5px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
 }
 .app-header .account-copy small {
   font-size: 12px;
@@ -194,85 +185,120 @@
 
 .app-sidebar {
   width: var(--rail-width);
-  padding: 20px 14px 16px;
-  gap: 30px;
+  padding: 14px 0 0 14px;
+  gap: 24px;
   border: 0;
   background: var(--navigation);
   color: var(--navigation-text);
-  scrollbar-color: var(--navigation-hover) transparent;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
   .side-nav,
   .side-group {
-    gap: 4px;
+    gap: 2px;
   }
   .side-item {
     min-height: 44px;
-    padding: 9px 12px;
+    padding: 9px 14px 9px 12px;
     gap: 12px;
-    border-radius: var(--radius-md);
+    border-radius: var(--radius-md) 0 0 var(--radius-md);
     color: var(--navigation-text);
-    font-size: 14px;
-    font-weight: 500;
+    font-size: 15px;
+    font-weight: 600;
     transition: background var(--transition-fast);
     &:hover {
       background: var(--navigation-hover);
-      color: var(--white);
+      color: var(--text-body);
     }
     &.active {
-      background: var(--color-primary);
-      color: var(--white);
-      font-weight: 600;
+      z-index: 1;
+      background: var(--paper);
+      color: var(--text-body);
+      font-weight: 750;
     }
-    &.active::before {
-      display: none;
+    &.active::before,
+    &.active::after {
+      content: "";
+      position: absolute;
+      inset: -12px 0 auto auto;
+      width: 12px;
+      height: 12px;
+      border-radius: 0;
+      background: radial-gradient(circle at 0 0, transparent 11.5px, var(--paper) 12px);
+      pointer-events: none;
+    }
+    &.active::after {
+      inset: auto 0 -12px auto;
+      transform: scaleY(-1);
     }
     &:is(:hover, .active) .side-icon:not(.tone) {
-      color: var(--white);
+      color: var(--text-body);
     }
     &:focus-visible {
-      outline-color: var(--white);
       outline-offset: -2px;
     }
   }
   .side-icon {
-    width: 20px;
-    height: 20px;
-    flex-basis: 20px;
+    width: 21px;
+    height: 21px;
+    flex-basis: 21px;
     color: var(--navigation-muted);
   }
   .side-icon.tone {
-    color: color-mix(in oklch, var(--course-tone) 76%, white);
+    color: var(--course-ink);
   }
   .side-label small,
-  .side-empty,
-  .side-group > .side-group-title {
+  .side-empty {
     color: var(--navigation-muted);
-    font-size: 12.5px;
+    font-size: 13px;
+    font-weight: 500;
     letter-spacing: 0;
   }
   .side-group > .side-group-title {
     padding: 0 12px 6px;
     margin: 0;
-    font-weight: 600;
+    color: var(--text-body);
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0;
     text-transform: none;
   }
   .side-label small {
-    margin-top: 3px;
+    margin-top: 2px;
     font-family: var(--font-core);
     font-variant-numeric: var(--num);
     overflow-wrap: anywhere;
-  }
-  .active .side-label small {
-    color: var(--white);
   }
   .side-empty {
     padding: 0 12px;
     line-height: 1.5;
   }
   .side-group .side-item {
-    font-size: 13.5px;
+    font-size: 14.5px;
   }
-  .side-group .side-item.active {
-    background: var(--navigation-hover);
+  .side-foot-group {
+    position: relative;
+    isolation: isolate;
+    flex-shrink: 0;
+  }
+  .side-note {
+    padding: 0 16px 14px 12px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--navigation-muted);
+    text-wrap: pretty;
+  }
+  .side-art {
+    height: 200px;
+    margin: -28px 0 0 -14px;
+    background: url("/brand/campus/araucaria.webp") 0 100% / 276px auto no-repeat;
+    mask-image: linear-gradient(transparent, currentColor 72px);
+    z-index: -1;
+    pointer-events: none;
+    @media (max-height: 760px) {
+      display: none;
+    }
   }
 }
 
@@ -305,10 +331,10 @@
 .app-shell .page-head h1,
 .app-shell .page-head.lead h1,
 .app-shell .teacher-manager-hero h1 {
-  font-size: 32px;
+  font-size: 30px;
   font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: -0.026em;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   color: var(--text-body);
 }
 .app-shell .page-head p {
@@ -336,7 +362,7 @@
 .app-shell .classroom-columns h2,
 .app-shell .res-group-title h2 {
   font-size: 19px;
-  font-weight: 650;
+  font-weight: 700;
   line-height: 1.3;
   letter-spacing: -0.015em;
 }
@@ -348,8 +374,8 @@
   font-weight: 500;
   color: var(--text-muted);
 }
-.app-shell :is(.course-card h3, .agenda-next h3, .classroom-top h1, .agenda-clear h3) {
-  font-family: var(--font-core);
+.app-shell .course-card h3 {
+  font-family: var(--font-display);
 }
 
 /* ── Acciones ─────────────────────────────────────────── */
@@ -372,9 +398,6 @@
 .app-shell :is(.primary-button, .publication-cta, .library-cta) {
   background: var(--color-primary);
   color: var(--color-on-primary);
-  box-shadow:
-    0 1px 2px oklch(0.3 0.15 258 / 0.25),
-    inset 0 0.5px 0 oklch(1 0 0 / 0.18);
 }
 .app-shell :is(.primary-button, .publication-cta, .library-cta):hover {
   background: var(--color-primary-active);
@@ -493,7 +516,7 @@
     select,
     textarea
   ):hover:not(:disabled, :focus) {
-  border-color: oklch(0.5 0.01 265);
+  border-color: oklch(0.48 0.04 75);
 }
 .app-shell
   :is(
@@ -1155,8 +1178,8 @@
   border-radius: 0 0 var(--radius-xl) var(--radius-xl);
   background: var(--surface-card);
   box-shadow:
-    0 1px 2px oklch(0.2 0.01 265 / 0.05),
-    0 6px 16px -6px oklch(0.2 0.01 265 / 0.1);
+    0 1px 2px oklch(0.35 0.05 75 / 0.05),
+    0 6px 16px -6px oklch(0.35 0.05 75 / 0.1);
 }
 .app-shell .course-tabs > button {
   min-height: 52px;
@@ -2262,7 +2285,7 @@ html[data-input="keyboard"] .settings-switch-track {
 /* ── Calendario ──────────────────────────────────────────── */
 .planner {
   --planner-side: 272px;
-  --planner-line: oklch(0.2 0.01 265 / 0.075);
+  --planner-line: oklch(0.35 0.05 75 / 0.075);
   --planner-control: 42px;
   display: flex;
   flex-direction: column;
@@ -2995,14 +3018,14 @@ button.planner-headday {
     repeating-linear-gradient(
       to bottom,
       transparent 0 calc(var(--planner-row) / 2),
-      oklch(0.2 0.01 265 / 0.035) calc(var(--planner-row) / 2) calc(var(--planner-row) / 2 + 1px),
+      oklch(0.35 0.05 75 / 0.035) calc(var(--planner-row) / 2) calc(var(--planner-row) / 2 + 1px),
       transparent calc(var(--planner-row) / 2 + 1px) var(--planner-row)
     );
   &[data-weekend] {
-    background-color: oklch(0.2 0.01 265 / 0.018);
+    background-color: oklch(0.35 0.05 75 / 0.018);
   }
   &[data-today] {
-    background-color: oklch(0.5 0.19 258 / 0.028);
+    background-color: oklch(0.47 0.17 257 / 0.028);
   }
 }
 .planner-spent {
@@ -3012,7 +3035,7 @@ button.planner-headday {
   height: 100%;
   transform: scaleY(var(--planner-spent, 0));
   transform-origin: top;
-  background: oklch(0.966 0.004 265 / 0.6);
+  background: oklch(0.97 0.012 82 / 0.6);
   pointer-events: none;
   transition: transform 600ms cubic-bezier(0.2, 0, 0, 1);
 }
@@ -3829,7 +3852,7 @@ button.planner-headday {
   width: 100%;
   padding: 2px 0 7px;
   border: 0;
-  border-bottom: 1.5px solid oklch(0.2 0.01 265 / 0.16);
+  border-bottom: 1.5px solid oklch(0.35 0.05 75 / 0.16);
   border-radius: 0;
   background: none;
   font-size: 18px;
@@ -4134,8 +4157,8 @@ button.planner-headday {
     padding: 0;
     border-radius: var(--radius-xl);
     box-shadow:
-      0 1px 2px oklch(0.3 0.15 258 / 0.3),
-      0 10px 24px -6px oklch(0.3 0.15 258 / 0.45);
+      0 1px 2px oklch(0.3 0.12 257 / 0.3),
+      0 10px 24px -6px oklch(0.3 0.12 257 / 0.45);
     & svg {
       width: 24px;
       height: 24px;

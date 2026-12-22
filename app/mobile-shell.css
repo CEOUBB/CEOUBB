@@ -44,10 +44,10 @@
     align-items: stretch;
     height: calc(var(--mobile-nav-height) + var(--safe-bottom));
     padding-bottom: var(--safe-bottom);
-    box-shadow: 0 -4px 18px oklch(0.25 0.04 257 / 0.08);
     /* Superficie opaca: sin blur en móvil (REQ-CAP-09) el velo translúcido
        dejaría el rótulo activo ilegible sobre el feed que pasa por debajo. */
-    background: var(--white);
+    background: var(--navigation);
+    padding-inline: 6px;
   }
 
   .mobile-nav-item {
@@ -61,39 +61,38 @@
     padding: 6px 4px;
     border: 0;
     background: none;
-    color: var(--text-muted);
+    border-radius: var(--radius-lg);
+    color: var(--navigation-text);
     font: inherit;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
   }
 
   .mobile-nav-item[data-active="true"] {
-    color: var(--color-primary);
+    margin-block: 5px;
+    background: var(--paper);
+    color: var(--text-body);
   }
   .mobile-nav-item:active {
-    background: color-mix(in srgb, var(--color-primary) 6%, transparent);
+    background: var(--navigation-hover);
   }
 
   .mobile-nav-icon {
     display: grid;
     place-items: center;
-    height: 28px;
-    transition: transform var(--transition-fast);
-  }
-  html[data-input="pointer"] .mobile-nav-item[data-active="true"] .mobile-nav-icon {
-    transform: translateY(-2px);
+    height: 24px;
   }
   .mobile-nav-item:focus-visible {
     outline-offset: -3px;
   }
 
   .mobile-nav-label {
-    font-size: 11px;
-    font-weight: 500;
+    font-size: 12px;
+    font-weight: 600;
     letter-spacing: -0.005em;
   }
   .mobile-nav-item[data-active="true"] .mobile-nav-label {
-    font-weight: 600;
+    font-weight: 750;
   }
 
   .app-shell:has(.mobile-nav) .header-context {
