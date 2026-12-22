@@ -60,7 +60,7 @@
   "tests/publication-workflow.test.ts": "ad3d3b91d62a107ab43ee4f1462d7952a9ef32327cf5fbb12f938deba93ed8af",
   "tests/quiz-engine.test.ts": "66389e5cf1305ac1274a24f8a595f8846af75503e9c9bd5f7e1a9673dfaf2b30",
   "tests/quizzes.test.ts": "49c8b531c30d5b33f895e8ffd36d414c73e6c45ef0392e5b62228ecbf84ae54b",
-  "tests/rendered-html.test.mjs": "87a776067df654c3d0d3853d2415505dd7c5c76cd09c749a98ef807fdac65407",
+  "tests/rendered-html.test.mjs": "f1a3a0cb68a525b9abad0d43b917ad552b5fc73cb3047d70df15e89ceaa8b223",
   "tests/rich-text.test.ts": "d267285850afbe9165d05f4593fc72f192a13c39ce87f0355ccd90c340e588d4",
   "tests/security-audit-081.test.ts": "2e657e9b8620c094af8e9329ab8560bc10659f4b4c3d6263048ffc668b90b30e",
   "tests/semester-archival.test.ts": "f04ac2267e1fbb6e11e4404dc1a56df51e85b10b33b2acb841ebd901057e5545",
