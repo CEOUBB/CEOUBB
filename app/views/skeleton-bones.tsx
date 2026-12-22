@@ -1,6 +1,23 @@
 type Size = number | string;
 
 // Implements: REQ-SKELETON-01
+export function AgendaSkeleton() {
+  return (
+    <div aria-hidden="true" className="agenda-sheet">
+      <span className="agenda-row">
+        <span className="agenda-day">
+          <Bone h={38} w={32} />
+        </span>
+        <span className="agenda-copy">
+          <Line w="14em" />
+          <Line quiet w="8em" />
+        </span>
+      </span>
+    </div>
+  );
+}
+
+// Implements: REQ-SKELETON-01
 export function Bone({
   w,
   h,

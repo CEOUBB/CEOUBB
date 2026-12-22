@@ -40,6 +40,26 @@ export type CoursePage = {
   announcements: CoursePost[];
 };
 
+// Implements: REQ-PAGE-01
+export function currentSectionId(sections: readonly PageSectionView[], today: string): string {
+  let current = sections[0]?.id ?? "";
+  let nearestDue = "";
+  let newest = "";
+  for (const section of sections) {
+    if (section.hidden) continue;
+    for (const { dueDate, createdAt } of section.items) {
+      if (dueDate >= today && (!nearestDue || dueDate < nearestDue)) {
+        nearestDue = dueDate;
+        current = section.id;
+      } else if (!nearestDue && createdAt > newest) {
+        newest = createdAt;
+        current = section.id;
+      }
+    }
+  }
+  return current;
+}
+
 export type PageAudience = "team" | "student";
 
 // Implements: REQ-PAGE-13

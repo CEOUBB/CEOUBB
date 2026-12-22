@@ -2,7 +2,7 @@
 
 import { ArrowLeft } from "@phosphor-icons/react";
 import { ViewTransition } from "react";
-import { coursePattern, type Course } from "../../../lib/courses";
+import type { Course } from "../../../lib/courses";
 import { COURSE_TABS, type Tab } from "./classroom-utils";
 
 // Implements: REQ-MOTION-04
@@ -17,26 +17,18 @@ export function ClassroomHeader({
 }) {
   return (
     <header className="classroom-top">
-      <div className="course-cover" data-pattern={coursePattern(course.code)}>
-        <div className="classroom-heading">
-          <div className="breadcrumb">
-            <button onClick={onBack} type="button">
-              <ArrowLeft size={16} aria-hidden="true" /> Mis cursos
-            </button>
-            <span aria-hidden="true">/</span>
-            <ViewTransition default="none" name={`course-${course.id}`} share="course-divider">
-              <span className="course-code num">{course.code}</span>
-            </ViewTransition>
-          </div>
-          <h1>{course.name}</h1>
-          <p className="classroom-identity">
-            <span>
-              Sección <span className="num">{course.section}</span>
-            </span>
-            <span>{course.period}</span>
-            {course.teacher && <span>{course.teacher}</span>}
-          </p>
-        </div>
+      <ViewTransition default="none" name={`course-${course.id}`} share="course-divider">
+        <div aria-hidden="true" className="course-print" />
+      </ViewTransition>
+      <div className="classroom-heading">
+        <button className="classroom-back" onClick={onBack} type="button">
+          <ArrowLeft size={16} weight="bold" aria-hidden="true" /> Mis cursos
+        </button>
+        <h1>{course.name}</h1>
+        <p className="classroom-identity">
+          {course.code}, sección {course.section}. {course.period}
+          {course.teacher && `. ${course.teacher}`}
+        </p>
       </div>
       {children}
     </header>
@@ -64,7 +56,7 @@ export function ClassroomTabs({
       inert={inert}
       role={inert ? undefined : "tablist"}
     >
-      {COURSE_TABS.map(({ key, label, Icon }) => {
+      {COURSE_TABS.map(({ key, label }) => {
         const isActive = tab === key;
         return (
           <button
@@ -79,7 +71,6 @@ export function ClassroomTabs({
             tabIndex={isActive ? 0 : -1}
             type="button"
           >
-            <Icon size={18} aria-hidden="true" />
             <span>{label}</span>
             {isActive && (
               <ViewTransition default="none" name="course-tab-indicator" share="tab-indicator">

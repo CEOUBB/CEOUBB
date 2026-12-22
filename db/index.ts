@@ -14,7 +14,7 @@ export function getDb() {
   }
 
   if (cached && cachedUrl === url) return cached;
-  cached = drizzle(createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN }));
+  cached = drizzle(createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN, timeout: 5_000 }));
   cachedUrl = url;
   return cached;
 }

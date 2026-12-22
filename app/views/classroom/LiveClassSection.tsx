@@ -1,14 +1,8 @@
-import { ArrowSquareOut, LinkSimple, VideoCamera } from "@phosphor-icons/react";
+import { LinkSimple, VideoCamera } from "@phosphor-icons/react";
 import type { FormEvent } from "react";
 import type { LiveClassLink } from "../../../lib/live-class";
 import type { Note } from "./classroom-utils";
 
-/*
-  Configurar el enlace de la reunión es una tarea puntual del semestre, no la
-  primera decisión de cada visita al aula. Por eso la sección se parte en dos:
-  el aviso de clase en vivo, que sí encabeza la Portada cuando hay enlace, y el
-  editor, que baja al riel lateral junto al resto de los datos del ramo.
-*/
 // Implements: REQ-LIVE-03, REQ-LIVE-04, REQ-LIVE-07
 export function LiveClassBanner({ liveClass }: { liveClass: LiveClassLink | null }) {
   if (!liveClass) return null;
@@ -16,24 +10,16 @@ export function LiveClassBanner({ liveClass }: { liveClass: LiveClassLink | null
   const provider = liveClass.provider === "teams" ? "Microsoft Teams" : "Zoom";
 
   return (
-    <section className="live-class-banner" aria-label="Clase en vivo">
-      <span className="live-class-icon" aria-hidden="true">
-        <VideoCamera size={24} weight="fill" />
-      </span>
-      <div className="live-class-copy">
-        <strong>Conéctate por {provider}</strong>
-        <small>El enlace se abrirá en una ventana externa.</small>
-      </div>
-      <a
-        className="primary-button live-class-join"
-        href={liveClass.url}
-        target="_blank"
-        rel="noopener noreferrer"
-      >
-        Entrar a la clase
-        <ArrowSquareOut size={18} aria-hidden="true" />
-      </a>
-    </section>
+    <a
+      className="primary-button live-class-join"
+      href={liveClass.url}
+      rel="noopener noreferrer"
+      target="_blank"
+      title={`Se abre en ${provider}`}
+    >
+      <VideoCamera aria-hidden="true" size={20} />
+      Entrar a la clase
+    </a>
   );
 }
 
