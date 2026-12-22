@@ -47,8 +47,6 @@ async function loadingSkeleton(page: Page, id: string, capture: Capture) {
         .click();
     else if (id === "classroom.loading") {
       await page.getByRole("button", { name: `Entrar al aula de ${label}` }).click();
-      const enter = page.getByRole("button", { name: "Entrar al aula", exact: true });
-      if (await enter.isVisible()) await enter.click();
     } else await page.getByRole("option").filter({ hasText: label }).first().click();
     await expect(page.getByRole("status", { name: announcement, exact: true })).toBeVisible();
     await expect(page.getByRole("status", { name: announcement, exact: true })).toHaveAttribute(
@@ -274,6 +272,30 @@ export async function stateScenario(
     await expect(
       page.getByRole("dialog").getByText("Preparar informe QA", { exact: true })
     ).toBeVisible();
+    return true;
+  }
+
+  if (id.startsWith("settings.delete-account-")) {
+    await settings(page);
+    if (id === "settings.delete-account-error")
+      await page.route("**/api/auth/me", (route) =>
+        route.request().method() === "DELETE"
+          ? route.fulfill({
+              status: 503,
+              contentType: "application/json",
+              body: JSON.stringify({ error: "QA controlled account deletion failure" }),
+            })
+          : route.fallback()
+      );
+    await page.getByRole("button", { name: "Eliminar mi cuenta", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "¿Eliminar tu cuenta?", exact: true });
+    const submit = dialog.getByRole("button", { name: "Eliminar mi cuenta", exact: true });
+    await expect(submit).toBeDisabled();
+    if (id === "settings.delete-account-error") {
+      await dialog.getByLabel("Escribe ELIMINAR para confirmar").fill("ELIMINAR");
+      await submit.click();
+      await expect(dialog.getByRole("alert")).toContainText("QA controlled");
+    }
     return true;
   }
 

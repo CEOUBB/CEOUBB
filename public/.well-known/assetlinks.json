@@ -5,7 +5,8 @@
       "namespace": "android_app",
       "package_name": "cl.ubb.centroestudio",
       "sha256_cert_fingerprints": [
-        "45:53:B5:B8:35:A5:63:C9:0D:D1:4B:1B:2D:50:ED:E9:85:50:8C:A5:61:D9:99:CA:B0:BE:B7:AE:D3:38:A7:80"
+        "45:53:B5:B8:35:A5:63:C9:0D:D1:4B:1B:2D:50:ED:E9:85:50:8C:A5:61:D9:99:CA:B0:BE:B7:AE:D3:38:A7:80",
+        "9B:CB:7F:5E:F0:80:97:AB:28:6A:92:4E:F2:25:FA:D3:21:0D:10:8C:BE:48:2B:81:D5:B5:93:64:10:40:04:95"
       ]
     }
   }

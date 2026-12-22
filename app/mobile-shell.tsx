@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { Icon } from "@phosphor-icons/react";
 import { hapticTap } from "../lib/mobile-bridge";
 
@@ -28,8 +29,13 @@ export type MobileTab = {
  */
 // Implements: REQ-CAP-04, REQ-CAP-07
 export function MobileBottomNav({ items }: { items: MobileTab[] }) {
+  const active = items.findIndex((item) => item.active);
   return (
-    <nav aria-label="Navegación principal" className="mobile-nav">
+    <nav
+      aria-label="Navegación principal"
+      className="mobile-nav"
+      style={{ "--tabs": items.length, "--tab": Math.max(active, 0) } as CSSProperties}
+    >
       {items.map(({ key, label, Icon, active, href, onSelect }) => {
         const content = (
           <>

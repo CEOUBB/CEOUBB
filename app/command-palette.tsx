@@ -139,12 +139,9 @@ export function CommandPalette({
     if (!open) return;
     const root = document.documentElement;
     const previousRootOverflow = root.style.overflow;
-    const previousBodyOverflow = document.body.style.overflow;
     root.style.overflow = "hidden";
-    document.body.style.overflow = "hidden";
     return () => {
       root.style.overflow = previousRootOverflow;
-      document.body.style.overflow = previousBodyOverflow;
     };
   }, [open]);
 
@@ -169,7 +166,7 @@ export function CommandPalette({
         type="button"
         aria-label="Cerrar búsqueda"
         onClick={() => setOpen(false)}
-        className="pointer-events-auto fixed inset-0 z-[100] bg-[oklch(0.2_0.02_265/0.32)] md:[backdrop-filter:blur(12px)_saturate(140%)] md:[-webkit-backdrop-filter:blur(12px)_saturate(140%)]"
+        className="pointer-events-auto fixed inset-0 z-[100] bg-[oklch(0.2_0.02_265/0.32)]"
       />
       <div className="pointer-events-none fixed inset-x-4 bottom-4 top-[12vh] z-[100] flex items-start justify-center">
         <div
@@ -247,9 +244,9 @@ export function CommandPalette({
                       <span className="relative z-10 flex-1 truncate">{it.label}</span>
                       {it.badge ? <span className="relative z-10 shrink-0">{it.badge}</span> : null}
                       {it.hint ? (
-                        <kbd className="relative z-10 rounded bg-(--canvas-soft) px-1.5 py-0.5 font-mono text-[11px] text-(--text-faint) font-normal">
+                        <span className="relative z-10 shrink-0 text-[13px] text-(--text-muted)">
                           {it.hint}
-                        </kbd>
+                        </span>
                       ) : null}
                     </Command.Item>
                   ))}
