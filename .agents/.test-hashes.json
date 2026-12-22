@@ -17,7 +17,7 @@
   "tests/capacitor-config.test.ts": "44ff9954accd4bcde4f6673d1dc70e6c2165ace341fa7cb3e0b57a1c6e263568",
   "tests/capacity-load-test.test.ts": "13b377ab59f2643b31b8879a6a838428a4a370c25b766de37e9d5555d3048360",
   "tests/chilean-grades-parsing.test.ts": "e2d36b81c204db07443c92c8df85136164e30bd0e4249cfda2c658c8efbf3612",
-  "tests/ci-workflows.test.ts": "96a29eb0fe44f96eee46b6b78a92cb400a9ee4bf8420f94eec044ad1ef7f8394",
+  "tests/ci-workflows.test.ts": "96ed1c5028b79bb36f115ec93f5905ae87c86df1e24b922e73eeef4a52862d3c",
   "tests/classroom-pagination.test.ts": "5f6fa5c80a2cee6a710303a7d1cd1978cdf6992da31c82f24de10935b3032fd4",
   "tests/classroom-render-stability.test.ts": "ab1a6d50b2d65a2f96d5567b00f0f8bc70cbfa78e389c186f0f04263af1294a8",
   "tests/cloudflare-bundle.test.ts": "8149f19af3c06b18218714d89b06397b76d725c948bac83a8e011d27f57b2d16",
