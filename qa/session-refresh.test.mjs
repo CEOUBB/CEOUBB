@@ -325,6 +325,7 @@ test("header platform shortcuts hydrate consistently and then show the Mac or Wi
     "./notification-panel": icons,
     "./site-footer": icons,
     "../lib/hooks/use-clock": require("../lib/hooks/use-clock.ts"),
+    "../lib/view-transition": { afterExit: () => {} },
     "./views/calendar/calendar-constants": { longDate: () => "" },
     "./views/CoursesDashboard": icons,
     "./views/ViewSkeletons": icons,

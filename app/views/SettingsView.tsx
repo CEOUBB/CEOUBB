@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import {
   useEffect,
   useRef,
@@ -9,12 +10,9 @@ import {
 } from "react";
 import {
   ArrowCounterClockwise,
-  Bell,
-  Eye,
-  IdentificationCard,
-  Image as ImageIcon,
   ShieldCheck,
   SignOut,
+  TrashSimple,
   UploadSimple,
   WarningCircle,
   X,
@@ -33,6 +31,7 @@ import {
 } from "../../lib/user-preferences.ts";
 import { toast } from "../../lib/toast";
 import { Avatar } from "../portal-ui.tsx";
+import { DeleteAccountDialog } from "./DeleteAccountDialog.tsx";
 import { AccountFacts, SettingsIndex } from "./settings-parts.tsx";
 import { SessionListSkeleton } from "./ViewSkeletons.tsx";
 
@@ -485,12 +484,9 @@ function ProfilePhotoPanel({
     <section aria-labelledby="settings-photo-title" className="settings-panel">
       <div className="settings-panel-head">
         <h2 tabIndex={-1} id="settings-photo-title">
-          <ImageIcon aria-hidden="true" size={22} />
           Foto de perfil
         </h2>
-        <p className="settings-note">
-          Elige un archivo PNG, JPG o WEBP de hasta 2 MB. Solo se guarda el recorte.
-        </p>
+        <p className="settings-note">PNG, JPG o WEBP, hasta 2 MB.</p>
       </div>
 
       <div className="settings-photo">
@@ -588,6 +584,7 @@ function AccountPanel({ user, onLogout }: { user: User; onLogout: () => void }) 
   const [sessions, setSessions] = useState<ActiveSession[] | null>(null);
   const [sessionsError, setSessionsError] = useState("");
   const [revoking, setRevoking] = useState("");
+  const [confirmingDeletion, setConfirmingDeletion] = useState(false);
 
   // Implements: REQ-CFG-07, REQ-QMD-02
   useEffect(() => {
@@ -641,12 +638,9 @@ function AccountPanel({ user, onLogout }: { user: User; onLogout: () => void }) 
     <section aria-labelledby="settings-account-title" className="settings-panel">
       <div className="settings-panel-head">
         <h2 tabIndex={-1} id="settings-account-title">
-          <IdentificationCard aria-hidden="true" size={22} />
           Cuenta y seguridad
         </h2>
-        <p className="settings-note">
-          Tu correo y tu rango se derivan de la cuenta institucional y no se editan desde aquí.
-        </p>
+        <p className="settings-note">Tu rango depende de tu correo institucional.</p>
       </div>
 
       <AccountFacts user={user} />
@@ -708,6 +702,40 @@ function AccountPanel({ user, onLogout }: { user: User; onLogout: () => void }) 
           Cerrar sesión en este dispositivo
         </button>
       </div>
+
+      {user.role === "owner" ? null : (
+        <>
+          <h3 className="settings-subhead">Eliminar la cuenta</h3>
+          <p className="settings-note">
+            Borra tu acceso y tus datos personales de forma definitiva.{" "}
+            <Link href="/eliminar-cuenta" prefetch={false}>
+              Qué se elimina y qué se conserva
+            </Link>
+          </p>
+          <div className="settings-actions">
+            <button
+              className="secondary-button settings-delete-account"
+              onClick={() => setConfirmingDeletion(true)}
+              type="button"
+            >
+              <TrashSimple aria-hidden="true" size={18} />
+              Eliminar mi cuenta
+            </button>
+          </div>
+        </>
+      )}
+
+      {confirmingDeletion ? (
+        <DeleteAccountDialog
+          email={user.email}
+          onClose={() => setConfirmingDeletion(false)}
+          onDeleted={() => {
+            setConfirmingDeletion(false);
+            toast.success("Tu cuenta fue eliminada.");
+            onLogout();
+          }}
+        />
+      ) : null}
     </section>
   );
 }
@@ -807,7 +835,6 @@ export function SettingsView({
     <section className="settings-view">
       <div className="page-head lead">
         <h1>Configuración</h1>
-        <p>Administra tu perfil, tus avisos y el acceso a tu cuenta.</p>
       </div>
 
       <SettingsIndex />
@@ -818,12 +845,8 @@ export function SettingsView({
       <section aria-labelledby="settings-notifications-title" className="settings-panel">
         <div className="settings-panel-head">
           <h2 tabIndex={-1} id="settings-notifications-title">
-            <Bell aria-hidden="true" size={22} />
             Avisos
           </h2>
-          <p className="settings-note">
-            Elige dónde recibir cada aviso. Los cambios se guardan automáticamente.
-          </p>
         </div>
 
         {preferencesError ? (
@@ -846,11 +869,7 @@ export function SettingsView({
               <div className="settings-channel" key={channel}>
                 <div className="settings-channel-copy">
                   <strong>{CHANNEL_LABELS[channel]}</strong>
-                  {pending ? (
-                    <small id={noteId}>
-                      Puedes guardar la preferencia. Este aviso aún no se envía.
-                    </small>
-                  ) : null}
+                  {pending ? <small id={noteId}>Aún no se envía.</small> : null}
                 </div>
                 <div className="settings-channel-toggles">
                   {CHANNEL_TARGETS.map((target) => (
@@ -879,12 +898,10 @@ export function SettingsView({
       <section aria-labelledby="settings-motion-title" className="settings-panel">
         <div className="settings-panel-head">
           <h2 tabIndex={-1} id="settings-motion-title">
-            <Eye aria-hidden="true" size={22} />
             Accesibilidad
           </h2>
           <p className="settings-note" id="settings-motion-note">
-            Si desactivas esta opción, se respetará la configuración de movimiento de tu
-            dispositivo.
+            Si está apagado, se usa la preferencia de tu dispositivo.
           </p>
         </div>
 

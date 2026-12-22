@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { Tab } from "./classroom-utils";
 import { LockKey, PencilSimpleLine, Plus, Tray } from "@phosphor-icons/react";
@@ -92,6 +92,29 @@ function ClassroomActions({
 }) {
   // Implements: REQ-PERF-LOAD-01
   const [importsMounted, setImportsMounted] = useState(false);
+  const importsRef = useRef<HTMLDetailsElement>(null);
+
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const menu = importsRef.current;
+
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target))
+        menu.open = false;
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      const menu = importsRef.current;
+      if (event.key !== "Escape" || !menu?.open || menu.querySelector("dialog[open]")) return;
+      menu.open = false;
+      menu.querySelector("summary")?.focus();
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      window.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, []);
+
   return (
     <div className="classroom-meta">
       {canTeach && (
@@ -106,9 +129,12 @@ function ClassroomActions({
           {canTeach && (
             <details
               className="classroom-imports"
+              onFocus={() => setImportsMounted(true)}
+              onPointerEnter={() => setImportsMounted(true)}
               onToggle={(event) => {
                 if (event.currentTarget.open) setImportsMounted(true);
               }}
+              ref={importsRef}
             >
               <summary>Importar contenidos</summary>
               {importsMounted && (

@@ -25,9 +25,6 @@ export default function GlobalError({
         <div className="public-page">
           <main className="public-status">
             <section aria-labelledby="global-error-title" className="public-status-sheet">
-              <span aria-hidden="true" className="public-status-tab">
-                Error del sistema
-              </span>
               <h1 id="global-error-title">No pudimos abrir Centro de Estudio UBB</h1>
               <p>
                 Ocurrió un error inesperado al cargar la plataforma. Vuelve a intentarlo y, si el

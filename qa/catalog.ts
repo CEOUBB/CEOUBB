@@ -495,6 +495,14 @@ export const QA_SCENARIOS: readonly QaScenario[] = [
     "default",
     true
   ),
+  scenario(
+    "public.delete-account",
+    "public",
+    ["app/eliminar-cuenta/page.tsx"],
+    "public",
+    "default",
+    true
+  ),
   scenario("public.preview", "public", ["app/preview/docente/page.tsx"], "public", "default"),
   scenario("public.not-found", "public", ["app/not-found.tsx"], "public", "error"),
 ].map((entry) =>

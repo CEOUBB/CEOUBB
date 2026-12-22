@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef } from "react";
 import type { ReactNode } from "react";
 import { placeBeside } from "./calendar-constants";
 import type { AnchorRect } from "./calendar-constants";
+import { afterExit } from "../../../lib/view-transition";
 
 // Implements: REQ-CEO72-06 — capa superior nativa: Escape o un toque fuera cierran y el foco vuelve al origen.
 export function CalendarPopover({
@@ -26,8 +27,10 @@ export function CalendarPopover({
     if (!element) return;
     const origin = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (!element.matches(":popover-open")) element.showPopover();
-    const { width, height } = element.getBoundingClientRect();
-    const { left, top } = placeBeside(anchor, width, height);
+    const { left, top } = placeBeside(anchor, element.offsetWidth, element.offsetHeight);
+    const originX = anchor.left + anchor.width / 2 - left;
+    const originY = anchor.top + anchor.height / 2 - top;
+    element.style.transformOrigin = `${Math.round(originX)}px ${Math.round(originY)}px`;
     element.style.setProperty("--popover-x", `${Math.round(left)}px`);
     element.style.setProperty("--popover-y", `${Math.round(top)}px`);
     element.querySelector<HTMLElement>("[data-autofocus]")?.focus();
@@ -43,7 +46,12 @@ export function CalendarPopover({
       aria-label={label}
       className={`planner-popover ${className}`}
       onToggle={(event) => {
-        if (!event.currentTarget.matches(":popover-open")) onClose();
+        const popover = event.currentTarget;
+
+        if (popover.matches(":popover-open")) return;
+        afterExit(popover, () => {
+          if (popover.isConnected && !popover.matches(":popover-open")) onClose();
+        });
       }}
       popover="auto"
       ref={node}

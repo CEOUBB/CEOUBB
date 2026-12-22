@@ -9,10 +9,6 @@ import { useRef, useState } from "react";
 import {
   ArrowCounterClockwise,
   ArrowRight,
-  Bell,
-  Eye,
-  IdentificationCard,
-  Image as ImageIcon,
   LockKey,
   MagnifyingGlass,
   PencilSimpleLine,
@@ -31,6 +27,7 @@ import type { User } from "../../lib/portal-utils";
 import { canManageSectionContent, canTeachSection } from "../../lib/section-roles";
 import type { SectionRole } from "../../lib/section-roles";
 import { skeletonWave } from "../../lib/skeleton-wave";
+import { useIsMobileApp } from "../../lib/mobile-bridge";
 import {
   CHANNELS_WITHOUT_SENDER,
   CHANNEL_LABELS,
@@ -64,17 +61,6 @@ const NO_DAYS = new Set<string>();
 const NO_TONES = new Map<string, string[]>();
 const NEUTRAL_TONE = { "--course-tone": "oklch(0.62 0.01 265)" } as React.CSSProperties;
 
-function LeadHeader({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="page-head lead">
-      <h1>{title}</h1>
-      <p>
-        <span>{description}</span>
-      </p>
-    </div>
-  );
-}
-
 /* ── Calendario ─────────────────────────────────────────────── */
 
 function UpcomingSkeleton() {
@@ -90,8 +76,7 @@ function UpcomingSkeleton() {
                 <Line w="4.5em" quiet />
               </span>
               <strong>
-                <Line w={row === 0 ? "92%" : `${62 + ((row * 17) % 30)}%`} />
-                {row === 0 && <Line w="48%" />}
+                <Line w={`${62 + ((row * 17) % 30)}%`} />
               </strong>
               <small>
                 <Line w="70%" quiet />
@@ -417,10 +402,7 @@ export function AccountRowsSkeleton() {
               <Line w={`${13 + ((row * 5) % 6)}em`} quiet />
             </small>
           </span>
-          <Bone w={92} h={24} r="var(--radius-full)" quiet />
-          <span>
-            <Bone w={132} h={34} r="var(--radius-md)" />
-          </span>
+          <Bone w={132} h={34} r="var(--radius-md)" />
         </div>
       ))}
     </div>
@@ -441,15 +423,13 @@ export function AdminSkeleton() {
           <span>
             <Line w="10em" quiet />
           </span>
-          <span>·</span>
-          <span>el rango se asigna por dominio institucional</span>
         </p>
       </div>
 
       <section className="admin-periods">
         <div>
           <h2>Períodos académicos</h2>
-          <p>El cierre conserva todos los ramos y los mueve al historial de solo lectura.</p>
+          <p>Al archivar, los ramos pasan a solo lectura.</p>
         </div>
         <PeriodListSkeleton />
       </section>
@@ -471,7 +451,6 @@ export function AdminSkeleton() {
         <div className="admin-head">
           <span>Cuenta</span>
           <span>Rango</span>
-          <span>Acción</span>
         </div>
         <AccountRowsSkeleton />
       </div>
@@ -593,7 +572,7 @@ export function ConversationListSkeleton() {
 }
 
 // Implements: REQ-COMM-01
-export function CommunicationsSkeleton({ teaching }: { teaching: boolean }) {
+export function CommunicationsSkeleton() {
   return (
     <section
       aria-busy="true"
@@ -605,14 +584,7 @@ export function CommunicationsSkeleton({ teaching }: { teaching: boolean }) {
       <div className="communications-layout">
         <div className="communications-stream">
           <header className="page-head communications-heading">
-            <div>
-              <h1>Avisos y mensajes</h1>
-              <p>
-                {teaching
-                  ? "Lo nuevo de tus secciones y las consultas privadas de tus estudiantes."
-                  : "Lo nuevo de tus ramos y tus conversaciones privadas con el equipo docente."}
-              </p>
-            </div>
+            <h1>Avisos y mensajes</h1>
           </header>
           <PendingBandSkeleton />
           <section className="communications-history">
@@ -938,22 +910,16 @@ export function SettingsSkeleton({ user }: { user: User }) {
       ref={skeletonWave}
       role="status"
     >
-      <LeadHeader
-        description="Administra tu perfil, tus avisos y el acceso a tu cuenta."
-        title="Configuración"
-      />
+      <div className="page-head lead">
+        <h1>Configuración</h1>
+      </div>
 
       <div className="sk-contents" inert>
         <SettingsIndex />
         <section className="settings-panel">
           <div className="settings-panel-head">
-            <h2>
-              <ImageIcon aria-hidden="true" size={22} />
-              Foto de perfil
-            </h2>
-            <p className="settings-note">
-              Elige un archivo PNG, JPG o WEBP de hasta 2 MB. Solo se guarda el recorte.
-            </p>
+            <h2>Foto de perfil</h2>
+            <p className="settings-note">PNG, JPG o WEBP, hasta 2 MB.</p>
           </div>
           <div className="settings-photo">
             <div className="settings-photo-current">
@@ -980,13 +946,7 @@ export function SettingsSkeleton({ user }: { user: User }) {
 
         <section className="settings-panel">
           <div className="settings-panel-head">
-            <h2>
-              <Bell aria-hidden="true" size={22} />
-              Avisos
-            </h2>
-            <p className="settings-note">
-              Elige dónde recibir cada aviso. Los cambios se guardan automáticamente.
-            </p>
+            <h2>Avisos</h2>
           </div>
           <div className="settings-channels">
             <div className="settings-channel-head" aria-hidden="true">
@@ -999,7 +959,7 @@ export function SettingsSkeleton({ user }: { user: User }) {
                 <div className="settings-channel-copy">
                   <strong>{CHANNEL_LABELS[channel]}</strong>
                   {CHANNELS_WITHOUT_SENDER.includes(channel) ? (
-                    <small>Puedes guardar la preferencia. Este aviso aún no se envía.</small>
+                    <small>Aún no se envía.</small>
                   ) : null}
                 </div>
                 <div className="settings-channel-toggles">
@@ -1018,13 +978,9 @@ export function SettingsSkeleton({ user }: { user: User }) {
 
         <section className="settings-panel">
           <div className="settings-panel-head">
-            <h2>
-              <Eye aria-hidden="true" size={22} />
-              Accesibilidad
-            </h2>
+            <h2>Accesibilidad</h2>
             <p className="settings-note">
-              Si desactivas esta opción, se respetará la configuración de movimiento de tu
-              dispositivo.
+              Si está apagado, se usa la preferencia de tu dispositivo.
             </p>
           </div>
           <SettingsSwitchSkeleton
@@ -1035,13 +991,8 @@ export function SettingsSkeleton({ user }: { user: User }) {
 
         <section className="settings-panel">
           <div className="settings-panel-head">
-            <h2>
-              <IdentificationCard aria-hidden="true" size={22} />
-              Cuenta y seguridad
-            </h2>
-            <p className="settings-note">
-              Tu correo y tu rango se derivan de la cuenta institucional y no se editan desde aquí.
-            </p>
+            <h2>Cuenta y seguridad</h2>
+            <p className="settings-note">Tu rango depende de tu correo institucional.</p>
           </div>
           <AccountFacts user={user} />
           <h3 className="settings-subhead">Sesiones activas</h3>
@@ -1062,6 +1013,35 @@ export function SettingsSkeleton({ user }: { user: User }) {
 
 // Implements: REQ-EVAL-01
 export function GradesSkeleton() {
+  const mobile = useIsMobileApp();
+
+  if (mobile)
+    return (
+      <section
+        aria-busy="true"
+        aria-label="Cargando la ponderación del ramo…"
+        className="grades-view"
+        ref={skeletonWave}
+        role="status"
+      >
+        <div className="sheet-list">
+          {[0, 1, 2].map((row) => (
+            <div className="sheet-row" key={row}>
+              <span>
+                <Line w={`${8 + ((row * 3) % 6)}em`} />
+                <small>
+                  <Line quiet w="9em" />
+                </small>
+              </span>
+              <span className="grade-mobile-score">
+                <Line w="2.4em" />
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+    );
+
   return (
     <section
       aria-busy="true"
@@ -1112,29 +1092,39 @@ export function GradebookEditorSkeleton() {
   return (
     <div aria-busy="true" aria-label="Cargando la ponderación del ramo…" role="status">
       <fieldset className="grades-editor" inert ref={skeletonWave}>
+        <div aria-hidden="true" className="grades-editor-row grades-editor-head">
+          <span>Evaluación</span>
+          <span>Pondera %</span>
+          <span>Fecha</span>
+          <span>Entrega</span>
+        </div>
         {[0, 1, 2].map((row) => (
           <div className="grades-editor-row" key={row}>
             <label>
-              Evaluación
+              <span>Evaluación</span>
               <input readOnly tabIndex={-1} />
             </label>
             <label>
-              Pondera %
+              <span>Pondera %</span>
               <input readOnly tabIndex={-1} type="number" />
             </label>
             <label>
-              Fecha
+              <span>Fecha</span>
               <input readOnly tabIndex={-1} type="date" />
             </label>
             <label>
-              Entrega
+              <span>Entrega</span>
               <select tabIndex={-1}>
                 <option />
               </select>
             </label>
-            <button className="remove-row" tabIndex={-1} type="button">
-              <Trash aria-hidden="true" size={15} />
-              Quitar
+            <button
+              aria-label="Quitar evaluación"
+              className="remove-row"
+              tabIndex={-1}
+              type="button"
+            >
+              <Trash aria-hidden="true" size={17} />
             </button>
           </div>
         ))}
@@ -1155,22 +1145,11 @@ export function QuizListSkeleton({ teacher = false }: { teacher?: boolean }) {
     >
       {[0, 1, 2].map((row) => (
         <article className={teacher ? "quiz-card" : "quiz-student-card"} key={row}>
-          <Bone w={teacher ? 44 : 34} h={teacher ? 44 : 26} r="var(--radius-md)" />
+          {teacher && <Bone w={44} h={44} r="var(--radius-md)" />}
           <div style={{ display: "grid", gap: "6px", minWidth: 0 }}>
             <Line w={`${46 + row * 9}%`} />
             <Line w={`${78 - row * 6}%`} quiet />
-            {teacher ? (
-              <dl>
-                {["Preguntas", "Tiempo", "Nota"].map((label) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>
-                      <Line w="2.5em" quiet />
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-            ) : (
+            {!teacher && (
               <span className="quiz-card-facts">
                 <Line w="7em" quiet />
                 <Line w="6em" quiet />
@@ -1251,25 +1230,16 @@ export function GradeHistorySkeleton() {
     <div
       aria-busy="true"
       aria-label="Cargando historial de la nota…"
-      className="grade-history-skeleton overflow-hidden rounded-xl border border-surface-border bg-surface-raised"
+      className="grade-history-skeleton overflow-hidden"
       ref={skeletonWave}
       role="status"
     >
-      <div className="flex items-center justify-between border-b px-4 py-2.5">
-        <strong className="text-xs">Auditoría de rectificaciones</strong>
-        <span className="text-xs">Más recientes primero</span>
-      </div>
-      <div className="overflow-x-auto">
+      <div>
         <table className="w-full table-fixed border-collapse text-left text-sm num">
-          <colgroup>
-            {[28, 18, 18, 14, 22].map((width, index) => (
-              <col key={index} style={{ width: `${width}%` }} />
-            ))}
-          </colgroup>
           <thead>
             <tr>
-              {["Fecha y Acción", "Nota Anterior", "Nota Nueva", "Delta", "Autor"].map((label) => (
-                <th key={label} className="px-3 py-2.5 text-xs">
+              {["Cambio", "Antes", "Después", "Diferencia", "Responsable"].map((label) => (
+                <th key={label} className="py-3 pr-3 text-xs">
                   {label}
                 </th>
               ))}
@@ -1277,9 +1247,9 @@ export function GradeHistorySkeleton() {
           </thead>
           <tbody>
             {[0, 1, 2].map((row) => (
-              <tr key={row} className="border-t">
+              <tr key={row}>
                 {[0, 1, 2, 3, 4].map((column) => (
-                  <td key={column} className="px-3 py-2.5">
+                  <td key={column} className="py-3 pr-3">
                     <Line w={column === 0 ? "80%" : "52%"} />
                     {column === 0 && <Line w="56%" quiet />}
                   </td>

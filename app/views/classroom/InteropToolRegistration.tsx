@@ -2,8 +2,8 @@
 
 // Implements: REQ-QMD-07
 import { useState, type FormEvent } from "react";
-import { CaretRight } from "@phosphor-icons/react";
 import { z } from "zod";
+import { Fold } from "../../../components/Fold";
 import { interopRequest, toolSchema, type InteropTool } from "../../../lib/interop/client";
 
 export function ToolRegistration({
@@ -49,14 +49,11 @@ export function ToolRegistration({
     }
   };
   return (
-    <details className="interop-authoring interop-admin">
-      <summary>
-        <CaretRight className="interop-caret" size={16} weight="bold" aria-hidden="true" />
-        <span>
-          <strong>Administrar herramientas LTI</strong>
-          <small>Registro institucional: afecta a todas las secciones.</small>
-        </span>
-      </summary>
+    <Fold
+      className="interop-admin"
+      hint="Registro institucional: afecta a todas las secciones."
+      title="Administrar herramientas LTI"
+    >
       <p className="interop-help">
         Configura en el proveedor el issuer, la URL de autorización y JWKS disponibles en{" "}
         <a href="/api/interop/lti/configuration" target="_blank" rel="noreferrer">
@@ -129,6 +126,6 @@ export function ToolRegistration({
           </li>
         ))}
       </ul>
-    </details>
+    </Fold>
   );
 }
