@@ -1229,7 +1229,7 @@ button.agenda-row {
 @media (max-width: 700px) {
   .app-shell .classroom-top {
     min-height: 0;
-    padding: 8px 18px 84px;
+    padding: 8px 18px 100px;
     .course-print::before {
       height: 150px;
       aspect-ratio: auto;
