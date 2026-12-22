@@ -2,13 +2,14 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { isDeepStrictEqual } from "node:util";
 import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 import { and, eq, inArray } from "drizzle-orm";
 import { migrate } from "drizzle-orm/libsql/migrator";
 import { deleteApp, initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
-import { getFirestore } from "firebase-admin/firestore";
+import { Timestamp, getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { zipSync } from "fflate";
 import {
@@ -32,8 +33,8 @@ import {
 } from "../../db/schema.ts";
 import { resolveQaRuntime } from "../../lib/qa-runtime.ts";
 import { inspectLearningPackage } from "../../lib/interop/packages.ts";
-import { prepareCourseImport, stableMoodleDocumentId } from "../../lib/moodle/index.ts";
-import { prepareAdeccaCourseImport, stableAdeccaDocumentId } from "../../lib/adecca/index.ts";
+import { prepareCourseImport } from "../../lib/moodle/index.ts";
+import { prepareAdeccaCourseImport } from "../../lib/adecca/index.ts";
 import { defaultPreferences } from "../../lib/user-profile-contract.ts";
 import {
   QA_ENROLLMENTS,
@@ -45,7 +46,6 @@ import {
   QA_SECTIONS,
   QA_USERS,
   QA_USER_FIXTURES,
-  QA_TEAMMATE,
   qaFirestoreDocuments,
 } from "../../qa/fixtures.ts";
 
@@ -73,6 +73,13 @@ export function qaPdf(): Buffer {
     .join("");
   pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   return Buffer.from(pdf);
+}
+
+function withDates(value: unknown): unknown {
+  if (value instanceof Timestamp) return value.toDate();
+  if (Array.isArray(value)) return value.map(withDates);
+  if (value === null || typeof value !== "object" || value instanceof Date) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, entry]) => [key, withDates(entry)]));
 }
 
 function isSqliteBusyError(err: unknown): boolean {
@@ -374,43 +381,51 @@ export async function seedQa() {
     );
     const firestore = getFirestore(app);
     // Implements: REQ-PAGE-01, REQ-QA-03
-    for (const section of Object.values(QA_SECTIONS)) {
-      for (const collection of ["pageSections", "hiddenItems", "trash"])
-        await firestore.recursiveDelete(firestore.collection(`courses/${section}/${collection}`));
-    }
+    const canonical = [
+      ...documents,
+      ...QA_USER_FIXTURES.map((user) => ({
+        path: `users/${user.uid}/settings/preferences`,
+        data: defaultPreferences(),
+      })),
+    ];
+    const canonicalPaths = new Set(canonical.map(({ path }) => path));
+    const collections = [
+      ...Object.values(QA_SECTIONS).flatMap((section) =>
+        [
+          "posts",
+          "pageSections",
+          "hiddenItems",
+          "trash",
+          "submissions",
+          "progress",
+          "gradeAudit",
+        ].map((collection) => `courses/${section}/${collection}`)
+      ),
+      `courses/${QA_SECTIONS.active}/messageThreads/${QA_USERS.student.uid}/messages`,
+      ...[QA_IDS.quiz, QA_IDS.apiQuiz].flatMap((quizId) =>
+        ["drafts", "results"].map(
+          (collection) => `courses/${QA_SECTIONS.active}/quizzes/${quizId}/${collection}`
+        )
+      ),
+      ...QA_USER_FIXTURES.map((user) => `users/${user.uid}/calendar_events`),
+    ];
+    const stored = await Promise.all(
+      collections.map((path) => firestore.collection(path).select().limit(400).get())
+    );
+    const stale = stored
+      .flatMap(({ docs }) => docs.map(({ ref }) => ref))
+      .filter(({ path }) => !canonicalPaths.has(path));
+    const current = await firestore.getAll(...canonical.map(({ path }) => firestore.doc(path)));
     const batch = firestore.batch();
-    for (const document of documents) batch.set(firestore.doc(document.path), document.data);
-    for (const user of QA_USER_FIXTURES) {
-      batch.set(firestore.doc(`users/${user.uid}/settings/preferences`), defaultPreferences());
+
+    for (const [index, snapshot] of current.entries()) {
+      const expected = canonical[index].data;
+
+      if (!isDeepStrictEqual(withDates(snapshot.data()), withDates(expected)))
+        batch.set(snapshot.ref, expected);
     }
-    for (const post of moodle.preview.posts) {
-      batch.delete(
-        firestore.doc(
-          `courses/${QA_SECTIONS.active}/posts/${stableMoodleDocumentId(moodle.preview.source.sourceKey, post.sourceId)}`
-        )
-      );
-    }
-    for (const post of adecca.preview.posts) {
-      batch.delete(
-        firestore.doc(
-          `courses/${QA_SECTIONS.active}/posts/${stableAdeccaDocumentId(adecca.preview.source.sourceKey, post.sourceId)}`
-        )
-      );
-    }
-    for (const quizId of [QA_IDS.quiz, QA_IDS.apiQuiz]) {
-      for (const collection of ["drafts", "results"]) {
-        batch.delete(
-          firestore.doc(
-            `courses/${QA_SECTIONS.active}/quizzes/${quizId}/${collection}/${QA_USERS.student.uid}`
-          )
-        );
-      }
-    }
-    for (const userId of [QA_USERS.student.uid, QA_TEAMMATE.uid]) {
-      batch.delete(
-        firestore.doc(`courses/${QA_SECTIONS.active}/submissions/${QA_IDS.team}_${userId}`)
-      );
-    }
+
+    for (const ref of stale) batch.delete(ref);
     await batch.commit();
     const bucket = getStorage(app).bucket();
     for (const [evaluationId, name] of [

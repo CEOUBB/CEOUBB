@@ -12,7 +12,8 @@ test("an agent can attach to the configured exploration browser and operate its 
   let attached;
   try {
     const { default: config } = await import("../playwright.qa.config.ts");
-    owner = await chromium.launch({ ...config.use.launchOptions, headless: true });
+    const project = config.projects.find(({ name }) => name === "chromium-1440");
+    owner = await chromium.launch({ ...project.use.launchOptions, headless: true });
     const page = await owner.newPage();
     await page.setContent('<button type="button">Inspect</button>');
     await page.evaluate(() => {

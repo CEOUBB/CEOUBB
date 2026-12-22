@@ -44,26 +44,17 @@ export async function writeReport(output, manifest, error, exitCode) {
               : {}),
           })),
           reproduce: scenario
-            ? `pnpm qa --scenario ${scenario.id} --browser ${test.projectName} --screenshots${manifest.applicationMode === "production" ? " --production" : ""}`
-            : `pnpm qa --all --browser api${manifest.applicationMode === "production" ? " --production" : ""}`,
+            ? `pnpm qa --scenario ${scenario.id} --browser ${test.projectName} --screenshots${manifest.applicationMode === "development" ? " --dev" : ""}`
+            : "pnpm qa --all --browser api",
         });
       }
     for (const child of suite.suites ?? []) visit(child);
   }
   for (const report of reports) for (const suite of report.suites ?? []) visit(suite);
   const coverage = manifest.scenarios.flatMap((scenario) => {
-    const projects =
-      manifest.browser === "api"
-        ? []
-        : manifest.browser === "complete-matrix"
-          ? [
-              "chromium-320",
-              "chromium-390",
-              "chromium-768",
-              "chromium-1440",
-              ...(scenario.critical ? ["firefox-critical", "webkit-critical"] : []),
-            ]
-          : [manifest.browser];
+    const projects = manifest.projects.filter(
+      (project) => project !== "api" && (scenario.critical || !project.endsWith("-critical"))
+    );
     return projects.map((project) => {
       const runs = tests.filter(
         (test) => test.scenario === scenario.id && test.project === project
@@ -123,7 +114,8 @@ export async function writeReport(output, manifest, error, exitCode) {
         `<tr><td>${escape(test.scenario)}<br><small>${escape(test.project)}</small></td><td>${escape(test.status)}${test.annotations
           .filter((item) =>
             [
-              "visual",
+              "accessibility",
+              "browser-error",
               "external-verification-required",
               "controlled-failure",
               "controlled-response",
@@ -140,7 +132,7 @@ export async function writeReport(output, manifest, error, exitCode) {
     .join("");
   await writeFile(
     join(output, "index.html"),
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CEOUBB QA ${escape(manifest.runId)}</title><style>body{font:16px system-ui;max-width:1300px;margin:40px auto;padding:0 20px;color:#26332d;background:#fafbf8}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd2c9;padding:12px;text-align:left;vertical-align:top}code,pre{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}a{color:#255a46}small{color:#536157}h1{font-size:26px}</style><h1>CEOUBB QA: ${escape(summary.status)}</h1><p>${escape(manifest.runId)} · ${escape(manifest.selection)} · ${escape(manifest.environment)}</p><p><a href="summary.json">Machine-readable summary</a> · <a href="manifest.json">Run manifest</a>${reports.map((report) => ` · <a href="${report.html}">Playwright ${report.phase} report</a>`).join("")}</p>${error ? `<pre>${escape(error.message)}</pre>` : ""}<p>${summary.totals.passed} passed; ${summary.totals.failed} failed; ${missing.length} scenarios missing checkpoint evidence.</p><p>Visual differences are advisory. Simulated provider contracts do not prove external delivery. Automated accessibility checks do not replace manual review.</p>${missing.length ? `<details open><summary>Missing coverage</summary><ul>${missing.map((item) => `<li>${escape(item.id)} (${escape(item.project)}): ${escape(item.missing.join(", "))}</li>`).join("")}</ul></details>` : ""}<table><thead><tr><th>Scenario</th><th>Result</th><th>Reproduce</th><th>Evidence</th></tr></thead><tbody>${rows}</tbody></table></html>`
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CEOUBB QA ${escape(manifest.runId)}</title><style>body{font:16px system-ui;max-width:1300px;margin:40px auto;padding:0 20px;color:#26332d;background:#fafbf8}table{border-collapse:collapse;width:100%}th,td{border:1px solid #cbd2c9;padding:12px;text-align:left;vertical-align:top}code,pre{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}a{color:#255a46}small{color:#536157}h1{font-size:26px}</style><h1>CEOUBB QA: ${escape(summary.status)}</h1><p>${escape(manifest.runId)} · ${escape(manifest.selection)} · ${escape(manifest.environment)}</p><p><a href="summary.json">Machine-readable summary</a> · <a href="manifest.json">Run manifest</a>${manifest.mode === "capture" ? ' · <a href="gallery.html">Gallery</a>' : ""}${reports.map((report) => ` · <a href="${report.html}">Playwright ${report.phase} report</a>`).join("")}</p>${error ? `<pre>${escape(error.message)}</pre>` : ""}<p>${summary.totals.passed} passed; ${summary.totals.failed} failed; ${missing.length} scenarios missing checkpoint evidence.</p><p>Simulated provider contracts do not prove external delivery. Automated accessibility checks do not replace manual review.</p>${missing.length ? `<details open><summary>Missing coverage</summary><ul>${missing.map((item) => `<li>${escape(item.id)} (${escape(item.project)}): ${escape(item.missing.join(", "))}</li>`).join("")}</ul></details>` : ""}<table><thead><tr><th>Scenario</th><th>Result</th><th>Reproduce</th><th>Evidence</th></tr></thead><tbody>${rows}</tbody></table></html>`
   );
   return summary;
 }

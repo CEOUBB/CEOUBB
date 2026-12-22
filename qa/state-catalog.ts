@@ -296,11 +296,21 @@ export const QA_STATE_SCENARIOS: readonly QaScenario[] = [
     "error",
     true
   ),
-  state("public.sentry", "public", ["app/sentry-example-page/page.tsx"], "public", "default"),
+  state(
+    "public.sentry",
+    "public",
+    ["app/sentry-example-page/page.tsx", "app/sentry-example-page/SentryExampleClient.tsx"],
+    "public",
+    "default"
+  ),
   state(
     "public.sentry-server-loading",
     "public",
-    ["app/sentry-example-page/page.tsx", "app/api/sentry-test/route.ts"],
+    [
+      "app/sentry-example-page/page.tsx",
+      "app/sentry-example-page/SentryExampleClient.tsx",
+      "app/api/sentry-test/route.ts",
+    ],
     "public",
     "loading",
     true
@@ -308,7 +318,11 @@ export const QA_STATE_SCENARIOS: readonly QaScenario[] = [
   state(
     "public.sentry-server-error",
     "public",
-    ["app/sentry-example-page/page.tsx", "app/api/sentry-test/route.ts"],
+    [
+      "app/sentry-example-page/page.tsx",
+      "app/sentry-example-page/SentryExampleClient.tsx",
+      "app/api/sentry-test/route.ts",
+    ],
     "public",
     "error",
     true
@@ -316,7 +330,7 @@ export const QA_STATE_SCENARIOS: readonly QaScenario[] = [
   state(
     "public.sentry-client-error",
     "public",
-    ["app/sentry-example-page/page.tsx"],
+    ["app/sentry-example-page/page.tsx", "app/sentry-example-page/SentryExampleClient.tsx"],
     "public",
     "error",
     true
@@ -328,5 +342,105 @@ export const QA_STATE_SCENARIOS: readonly QaScenario[] = [
     "student",
     "error",
     true
+  ),
+  state(
+    "publication.attachment-uploading",
+    "publications",
+    ["app/views/classroom/PublishPanels.tsx", "lib/firebase/storage.ts"],
+    "teacher",
+    "loading",
+    true
+  ),
+  state(
+    "publication.attachment-error",
+    "publications",
+    ["app/views/classroom/PublishPanels.tsx", "lib/firebase/storage.ts"],
+    "teacher",
+    "error",
+    true
+  ),
+  state(
+    "publication.restored",
+    "publications",
+    ["app/views/classroom/PublishView.tsx", "lib/publication-workflow.ts"],
+    "teacher",
+    "form"
+  ),
+  state(
+    "publication.insert-dialogs",
+    "publications",
+    [
+      "app/views/classroom/MultimodalEditor.tsx",
+      "app/views/classroom/multimodal-editor/EditorModals.tsx",
+    ],
+    "teacher",
+    "dialog",
+    false,
+    ["code", "formula", "link", "table", "find-replace"]
+  ),
+  state(
+    "resources.search-empty",
+    "resources",
+    ["app/views/resources/ResourcesView.tsx"],
+    "student",
+    "empty"
+  ),
+  state(
+    "page.loading",
+    "page",
+    ["app/views/classroom/CoursePage.tsx", "app/views/ViewSkeletons.tsx"],
+    "student",
+    "loading",
+    true
+  ),
+  state(
+    "page.teacher-empty",
+    "page",
+    ["app/views/classroom/CoursePage.tsx", "app/views/classroom/EmptyState.tsx"],
+    "teacher",
+    "empty"
+  ),
+  state(
+    "page.dialogs",
+    "page",
+    [
+      "app/views/classroom/CoursePageEditor.tsx",
+      "app/views/classroom/CourseTrashDialog.tsx",
+      "app/views/classroom/PageDialog.tsx",
+      "app/views/classroom/PublishPanels.tsx",
+    ],
+    "teacher",
+    "dialog",
+    false,
+    [
+      "section-form",
+      "section-menu",
+      "schedule",
+      "schedule-error",
+      "item-menu",
+      "move-menu",
+      "item-form",
+      "announce",
+      "trash",
+    ]
+  ),
+  state(
+    "calendar.item-detail",
+    "calendar",
+    ["app/views/calendar/ItemPeek.tsx", "app/views/calendar/CalendarPopover.tsx"],
+    "student",
+    "dialog"
+  ),
+  state(
+    "grades.teams",
+    "grades",
+    [
+      "app/views/classroom/GradebookSettingsEditor.tsx",
+      "app/views/classroom/EvaluationTeamsEditor.tsx",
+    ],
+    "teacher",
+    "form",
+    false,
+    ["empty", "form"]
   ),
 ];

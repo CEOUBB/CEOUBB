@@ -1,7 +1,7 @@
 import { expect, type Page, type Route } from "@playwright/test";
 import type { QaScenario } from "../catalog.ts";
 import { QA_STATE_SCENARIOS } from "../state-catalog.ts";
-import { QA_IDS, QA_SECTIONS, QA_SUPPORT_SUBJECT } from "../fixtures.ts";
+import { QA_IDS, QA_SECTIONS, QA_SUPPORT_SUBJECT, QA_USERS } from "../fixtures.ts";
 import { qaPdf, qaSupportRequests, resetQaFixtures } from "../../scripts/qa/seed.ts";
 import { DURACION_MINIMA_MS } from "../../lib/support-request.ts";
 import {
@@ -137,6 +137,169 @@ async function fillContactForm(
     );
 }
 
+async function publicationState(page: Page, id: string, capture: Capture) {
+  const compose = async () => {
+    await page.getByRole("button", { name: "Nuevo aviso", exact: true }).click();
+    await expect(page.getByLabel("Título del aviso", { exact: true })).toBeVisible();
+  };
+  await compose();
+
+  if (id === "publication.restored") {
+    await page.getByLabel("Título del aviso", { exact: true }).fill("Borrador recuperado QA");
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          Object.values(localStorage).some((value) => value.includes("Borrador recuperado QA"))
+        )
+      )
+      .toBe(true);
+    await page.reload();
+    await course(page);
+    await compose();
+    await expect(page.getByText(/^Recuperamos el borrador/)).toBeVisible();
+    return;
+  }
+
+  if (id === "publication.insert-dialogs") {
+    const toolbar = page.getByRole("toolbar", { name: "Formato de texto" });
+
+    for (const [checkpoint, tool, title] of [
+      ["code", "Insertar bloque de código", "Insertar bloque de código"],
+      ["formula", "Insertar fórmula LaTeX", "Insertar fórmula matemática"],
+      ["link", "Insertar enlace", "Insertar enlace"],
+      ["table", "Insertar tabla", "Insertar tabla"],
+    ]) {
+      await toolbar.getByRole("button", { name: tool, exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: title, exact: true });
+      await expect(dialog).toBeVisible();
+      await capture(checkpoint);
+      await dialog.getByRole("button", { name: "Cancelar", exact: true }).click();
+      await expect(dialog).toHaveCount(0);
+    }
+    await toolbar.getByRole("button", { name: "Buscar y reemplazar", exact: true }).click();
+    await expect(page.getByRole("search", { name: "Buscar y reemplazar texto" })).toBeVisible();
+    await capture("find-replace");
+    return;
+  }
+
+  const endpoint = storageEndpoint();
+  const failing = id === "publication.attachment-error";
+  let release: () => void = () => undefined;
+  const paused = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const handler = async (route: Route) => {
+    if (route.request().method() !== "POST") {
+      await route.continue();
+      return;
+    }
+
+    if (!failing) await paused;
+    await route
+      .fulfill({
+        status: 403,
+        contentType: "application/json",
+        body: JSON.stringify({ error: { code: 403, message: "QA controlled upload failure" } }),
+      })
+      .catch(() => undefined);
+  };
+  await page.route(endpoint, handler);
+
+  try {
+    await page
+      .locator('input[type="file"][aria-label="Adjuntar archivos"]')
+      .setInputFiles({ name: "guia-qa.pdf", mimeType: "application/pdf", buffer: qaPdf() });
+    await expect(
+      page.getByText(failing ? /^No fue posible subir guia-qa\.pdf/ : /^Subiendo guia-qa\.pdf/)
+    ).toBeVisible();
+    await capture(failing ? "error" : "loading");
+  } finally {
+    release();
+    await page.unroute(endpoint, handler);
+  }
+}
+
+async function coursePageState(page: Page, id: string, capture: Capture) {
+  if (id === "page.teacher-empty") {
+    await course(page, "empty");
+    await expect(page.getByText("La página del ramo está vacía", { exact: true })).toBeVisible();
+    return;
+  }
+
+  if (id === "page.loading") {
+    const release = await holdRequest(
+      page,
+      `http://${process.env.FIRESTORE_EMULATOR_HOST}/google.firestore.v1.Firestore/Listen/channel**`
+    );
+
+    try {
+      await course(page);
+      await expect(page.locator('.course-page [aria-busy="true"]').first()).toBeVisible();
+      await capture("loading");
+    } finally {
+      await release();
+    }
+    return;
+  }
+
+  await course(page);
+  await page.getByRole("button", { name: "Editar página", exact: true }).click();
+  const bar = page.getByRole("toolbar", { name: "Edición de la página" });
+  const section = page.locator("section.page-section").filter({ hasText: "Unidad 1" }).first();
+  await expect(section).toBeVisible();
+  await page.getByRole("button", { name: "Agregar sección", exact: true }).click();
+  await page.getByRole("textbox", { name: "Nombre de la sección" }).fill("Unidad 2");
+  await capture("section-form");
+  await page.getByRole("button", { name: "Crear sección", exact: true }).click();
+  await expect(page.getByRole("button", { name: /^Unidad 2/ })).toBeVisible();
+
+  await page.getByRole("button", { name: "Acciones de la sección «Unidad 1»" }).click();
+  await expect(page.getByRole("menuitem", { name: "Duplicar sección" })).toBeVisible();
+  await capture("section-menu");
+  await page.getByRole("menuitem", { name: "Mostrar desde una fecha" }).click();
+  const schedule = page.getByRole("dialog", { name: "Mostrar «Unidad 1» desde una fecha" });
+  await expect(schedule).toBeVisible();
+  await capture("schedule");
+  await schedule.locator("form").evaluate((form: HTMLFormElement) => (form.noValidate = true));
+  await schedule.getByLabel("Fecha y hora").fill("2020-01-01T08:00");
+  await schedule.getByRole("button", { name: "Programar", exact: true }).click();
+  await expect(schedule.getByRole("alert")).toBeVisible();
+  await capture("schedule-error");
+  await schedule.getByRole("button", { name: "Cancelar", exact: true }).click();
+  await expect(schedule).toHaveCount(0);
+
+  const itemMenu = section.getByRole("button", { name: /^Acciones de .*Guía de estudio QA/ });
+  await itemMenu.click();
+  await expect(page.getByRole("menuitem", { name: "Duplicar", exact: true })).toBeVisible();
+  await capture("item-menu");
+  await page.getByRole("menuitem", { name: "Mover a otra sección" }).click();
+  await expect(page.getByRole("menuitem", { name: "Unidad 2", exact: true })).toBeVisible();
+  await capture("move-menu");
+  await page.keyboard.press("Escape");
+
+  await section.getByRole("button", { name: "Enlace", exact: true }).click();
+  await section.getByLabel(/^Dirección/).fill("https://www.ubiobio.cl");
+  await section.getByLabel("Texto del enlace").fill("Sitio de la universidad");
+  await capture("item-form");
+  await section.getByRole("button", { name: "Guardar", exact: true }).click();
+  await expect(section.getByText("Sitio de la universidad").first()).toBeVisible();
+
+  await itemMenu.click();
+  await page.getByRole("menuitem", { name: "Eliminar", exact: true }).click();
+  await expect(itemMenu).toHaveCount(0);
+  await bar.getByRole("button", { name: "Listo", exact: true }).click();
+  const announce = page.getByRole("dialog", { name: "¿Avisar al curso del material nuevo?" });
+  await expect(announce).toBeVisible();
+  await capture("announce");
+  await announce.getByRole("button", { name: "Ahora no", exact: true }).click();
+  await page.getByRole("button", { name: "Editar página", exact: true }).click();
+  await bar.getByRole("button", { name: "Papelera" }).click();
+  await expect(
+    page.getByRole("dialog", { name: "Papelera del ramo" }).getByText("Guía de estudio QA")
+  ).toBeVisible();
+  await capture("trash");
+}
+
 // Implements: REQ-QA-03, REQ-QA-04, REQ-QA-05
 export async function stateScenario(
   page: Page,
@@ -263,6 +426,36 @@ export async function stateScenario(
     }
   }
 
+  if (id === "resources.search-empty") {
+    await navigate(page, "Recursos");
+    await page.getByRole("searchbox", { name: "Buscar recursos", exact: true }).fill("sin-recurso");
+    await expect(page.getByText(/^No hay coincidencias/)).toBeVisible();
+    return true;
+  }
+
+  if (id === "calendar.item-detail") {
+    await navigate(page, "Calendario");
+    await page.getByRole("button", { name: "Mes", exact: true }).click();
+    await page.locator('.planner-month-day[data-day="2026-09-24"]').click();
+    await page
+      .locator("#planner-day-agenda")
+      .getByRole("button", { name: /^Ver detalles de “Informe individual QA”/ })
+      .click();
+    await expect(page.locator(".planner-peek")).toBeVisible();
+    return true;
+  }
+
+  if (id.startsWith("publication.")) {
+    await course(page);
+    await publicationState(page, id, capture);
+    return true;
+  }
+
+  if (id.startsWith("page.")) {
+    await coursePageState(page, id, capture);
+    return true;
+  }
+
   if (id === "calendar.delete-dialog") {
     await navigate(page, "Calendario");
     await page.getByRole("button", { name: "Eliminar “Preparar informe QA”", exact: true }).click();
@@ -340,6 +533,20 @@ export async function stateScenario(
   if (id.startsWith("grades.")) {
     await course(page);
     await classroomTab(page, "Notas");
+    if (id === "grades.teams") {
+      await page.locator(".fold > summary").filter({ hasText: "Ponderación del ramo" }).click();
+      const row = page.locator(".grades-editor-row").nth(1);
+      await row.locator("select").selectOption("team_fixed");
+      const editor = page.locator(".teams-editor");
+      await expect(editor.getByRole("button", { name: "Agregar equipo" })).toBeEnabled();
+      await capture("empty");
+      await editor.getByRole("button", { name: "Agregar equipo" }).click();
+      await editor.locator(".teams-editor-add select").selectOption(QA_USERS.student.uid);
+      await expect(editor.locator(".teams-editor-members")).toContainText("Estudiante QA");
+      await capture("form");
+      return true;
+    }
+
     if (id === "grades.cell-save-error") {
       await page.route("**/saveAuditedStudentScores", callableFailure);
       const score = page.getByLabel("Informe individual QA de Estudiante QA", { exact: true });

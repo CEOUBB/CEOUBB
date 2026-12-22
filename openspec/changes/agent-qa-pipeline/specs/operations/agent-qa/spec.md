@@ -64,19 +64,19 @@ WHEN functional or automated accessibility assertions fail, the system SHALL ret
 - **WHEN** verification completes
 - **THEN** the result is failed with expected and actual behavior and a reproduction command.
 
-### Requirement: REQ-QA-07 Visual evidence and comparison
+### Requirement: REQ-QA-07 Visual evidence
 
-WHEN screenshots are requested, the system SHALL capture registered checkpoints with stable scenario, role, state, browser, and viewport identifiers and compare compatible references without making visual differences alone a blocking functional failure. Missing or incompatible references SHALL be explicit.
+WHEN screenshots are requested, the system SHALL capture registered checkpoints with stable scenario, checkpoint, role, state, and viewport identifiers. Visual differences alone MUST NOT fail functional verification.
 
-#### Scenario: A visual-only difference
+#### Scenario: Retain screenshots during verification
 
-- **GIVEN** a compatible reference and passing functional assertions
-- **WHEN** the screenshot differs
-- **THEN** the report includes the comparison for review and does not classify the functional scenario as failed.
+- **GIVEN** a verification run with screenshots requested
+- **WHEN** a scenario reaches a registered checkpoint
+- **THEN** the report links the screenshot under that checkpoint's identifiers.
 
 ### Requirement: REQ-QA-08 Browser matrix
 
-The complete local catalog SHALL cover Chromium at widths 320, 390, 768, and 1440 pixels; critical journeys SHALL also run in Firefox and WebKit.
+The complete local catalog SHALL cover Chromium at widths 320, 390, 768, and 1440 pixels; critical journeys SHALL also run in Firefox and WebKit. WHEN neither the complete matrix nor a browser is requested, verification SHALL use Chromium at 1440 pixels.
 
 #### Scenario: Full matrix selection
 
@@ -106,7 +106,7 @@ WHEN changed-area verification is requested, the system SHALL include critical j
 
 ### Requirement: REQ-QA-11 CI and external verification
 
-The pipeline SHALL run affected and critical checks for PRs, complete checks nightly and on demand, and genuine external-provider checks only in an explicitly requested staging run with dedicated synthetic identities and destinations. Unavailable or manual provider verification MUST NOT count as a pass.
+The pipeline SHALL run critical journeys and API checks for PRs, capture every registered state nightly, run the complete matrix on demand, and run genuine external-provider checks only in an explicitly requested staging run with dedicated synthetic identities and destinations. Unavailable or manual provider verification MUST NOT count as a pass.
 
 #### Scenario: External provider not configured
 
@@ -123,3 +123,29 @@ The repository SHALL provide English instructions telling agents when and how to
 - **GIVEN** an agent adding a web feature
 - **WHEN** it follows repository completion instructions
 - **THEN** it registers applicable states and executable checks and reports the resulting QA evidence before declaring the feature verified.
+
+### Requirement: REQ-QA-13 Capture mode
+
+WHEN an agent requests captures, the system SHALL reach every selected state, stop each scenario once its declared checkpoints are captured, record accessibility violations and browser errors as notes that stop nothing, and publish a machine-readable gallery with labelled contact sheets grouped by area and viewport. IF a state cannot be reached, the gallery MUST list it as missing with its reason.
+
+#### Scenario: Review an area before a redesign
+
+- **GIVEN** an agent about to redesign one area
+- **WHEN** it captures that area
+- **THEN** the gallery lists each registered role and state at mobile and desktop widths, its contact sheets, and any missing state.
+
+### Requirement: REQ-QA-14 Capture comparison and interface inventory
+
+WHEN an earlier capture run is supplied, the system SHALL classify each capture as changed, added, or unchanged, list removed states, and build contact sheets with the earlier and current images of changed states. The repository checks SHALL fail when a mounted interface file belongs to no registered scenario.
+
+#### Scenario: Compare after a change
+
+- **GIVEN** a capture run made before a change
+- **WHEN** the agent captures again and compares both runs
+- **THEN** only changed and added states appear in the contact sheets.
+
+#### Scenario: An unregistered component
+
+- **GIVEN** a new component file that no scenario lists as a source
+- **WHEN** the QA checks run
+- **THEN** they fail and name the file.

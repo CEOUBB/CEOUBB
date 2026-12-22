@@ -1,5 +1,14 @@
 # Centro de Estudio UBB: Project Plan & Agent Handoff
 
+## Handoff: QA state gallery and faster runs, 2026-12-22
+
+- Scope: branch `claude/amazing-sagan-vsho5i`, OpenSpec `agent-qa-pipeline` (REQ-QA-07, 08, 11, 13 and 14). `pnpm qa --capture` photographs every registered state and builds `gallery.json`, contact sheets and `gallery.html`; `--compare <run>` shows only what changed. See `docs/testing/agent-qa.md`.
+- Removed: `--production` (now the default; `--dev` opts out), `--reference` and `--update-snapshots`.
+- Speed: the build starts alongside the emulators, the fixture reset writes only differences, and read-only scenarios use up to six workers. Pull requests run critical journeys and the API in three jobs; the nightly job captures the gallery.
+- Coverage: ten scenarios added for publications, resources, the course page, calendar details and evaluation teams. `pnpm qa:check` rejects `.tsx` files that no scenario covers.
+- Fixed in passing: between 767 and 1024px the classroom tabs painted over the "Importar contenidos" menu and blocked "Importar ADECCA"; at 320px the menu left the screen. The classroom header now stacks above the tabs.
+- Open: the enrollment import preview scrolls horizontally at 390px. The fix belongs to a separate task.
+
 ## Current handoff: Architecture remediation Waves 1 to 4 and worktree merge, 2026-12-15
 
 - Scope: one branch, `t3/merge-worktrees-pr`, combining the architecture remediation (plans 084 to 100), the performance review and the campus redesign. Plan files live in the ignored `plans/` folder; `plans/README.md` records each plan's status.

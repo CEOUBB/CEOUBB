@@ -4,11 +4,9 @@ import { test } from "node:test";
 import {
   QA_AREAS,
   QA_EXCLUSIVE_WRITES,
-  QA_FIXTURE_MUTATIONS,
   QA_ROLES,
   QA_SCENARIOS,
   QA_STATES,
-  mutatesFixtures,
   runsExclusively,
 } from "./catalog.ts";
 import { selectScenarios } from "../scripts/qa/options.mjs";
@@ -78,12 +76,12 @@ test("catalog covers shipped account roles, section roles and web feature famili
 
 test("every shared fixture writer is a registered scenario scheduled alone", () => {
   const ids = new Set(QA_SCENARIOS.map((scenario) => scenario.id));
-  for (const id of [...QA_FIXTURE_MUTATIONS, ...QA_EXCLUSIVE_WRITES]) {
+  for (const id of QA_EXCLUSIVE_WRITES) {
     assert.ok(ids.has(id), `Unknown exclusive scenario ${id}`);
     assert.ok(runsExclusively(id));
   }
   for (const scenario of QA_SCENARIOS.filter(({ id }) => id.endsWith("persistence")))
-    assert.ok(mutatesFixtures(scenario.id) && runsExclusively(scenario.id));
+    assert.ok(runsExclusively(scenario.id));
   assert.equal(runsExclusively("grades.teacher"), false);
 });
 

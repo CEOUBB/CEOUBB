@@ -22,3 +22,9 @@
 - [x] 4.1 Run `pnpm run format`, `pnpm run format:check`, `pnpm run typecheck`, `pnpm run lint`, `pnpm run verify:fast`, `pnpm run verify:invariants`, and `pnpm test`; preserve all locked assertions and distinguish environment failures.
 - [x] 4.2 Inspect representative desktop/mobile/320px screenshots and failure artifacts, execute the full QA inventory, and record exact coverage and defects in the English handoff.
 - [x] 4.3 Validate the OpenSpec change with `openspec validate agent-qa-pipeline --strict` and update PLAN.md with commands, evidence, limitations, and remaining application remediation.
+
+## 5. State gallery and faster runs
+
+- [x] 5.1 Add capture mode, contact sheets, gallery output, and comparison with an earlier run; verify with `pnpm qa --capture` and `pnpm qa --capture --compare`.
+- [x] 5.2 Register missing states for publications, resources, the course page, calendar details, and evaluation teams, and reject unregistered interface files; verify with `pnpm qa:check`.
+- [x] 5.3 Start the build alongside the emulators, make fixture resets differential, use every core for read-only scenarios, and limit PRs to critical journeys and API checks; verify with `pnpm qa --critical`.

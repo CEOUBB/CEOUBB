@@ -214,17 +214,6 @@ export async function removeQaMessage(body: string) {
   await removeQaDocuments("courses/qa-active/messageThreads/qa-student", "messages", "body", body);
 }
 
-export async function removeQaMutationDocuments() {
-  await removeQaMessage("Mensaje sintético de verificación QA");
-  await removeQaDocuments("courses/qa-active", "posts", "title", "Publicación sintética QA");
-  await removeQaDocuments(
-    "users/qa-student",
-    "calendar_events",
-    "title",
-    "QA bloque de verificación"
-  );
-}
-
 async function removeQaDocuments(
   parentPath: string,
   collection: string,

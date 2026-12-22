@@ -1,5 +1,6 @@
 import { defineConfig } from "@playwright/test";
 import { resolve } from "node:path";
+import { chromiumExecutable } from "./scripts/qa/runtime.mjs";
 
 const output = process.env.QA_OUTPUT_DIR ?? resolve("qa-results", "manual");
 const phase = process.env.QA_PHASE === "parallel" ? "-parallel" : "";
@@ -19,8 +20,6 @@ export default defineConfig({
   retries: 0,
   forbidOnly: !!process.env.CI,
   outputDir: resolve(output, `artifacts${phase}`),
-  snapshotPathTemplate: `${resolve(process.env.QA_REFERENCE_DIR ?? ".qa/references", process.platform).replaceAll("\\", "/")}/{projectName}/{testFilePath}/{arg}{ext}`,
-  updateSnapshots: process.env.QA_UPDATE_SNAPSHOTS === "1" ? "all" : "none",
   reporter: [
     ["list"],
     ["html", { outputFolder: resolve(output, `html${phase}`), open: "never" }],
@@ -32,18 +31,11 @@ export default defineConfig({
     timezoneId: "America/Santiago",
     reducedMotion: "reduce",
     headless: !explore,
-    trace: "retain-on-failure",
+    trace:
+      process.env.QA_CAPTURE === "1"
+        ? "off"
+        : { mode: "retain-on-failure", screenshots: false, sources: false },
     screenshot: "only-on-failure",
-    ...(explore
-      ? {
-          launchOptions: {
-            args: [
-              "--remote-debugging-address=127.0.0.1",
-              `--remote-debugging-port=${inspectPort}`,
-            ],
-          },
-        }
-      : {}),
     actionTimeout: 15_000,
   },
   projects: [
@@ -52,6 +44,12 @@ export default defineConfig({
       testMatch: "browser/**/*.spec.ts",
       use: {
         browserName: "chromium" as const,
+        launchOptions: {
+          executablePath: chromiumExecutable(!explore),
+          args: explore
+            ? ["--remote-debugging-address=127.0.0.1", `--remote-debugging-port=${inspectPort}`]
+            : [],
+        },
         viewport: { width, height: width < 768 ? 844 : 1000 },
         isMobile: width < 768,
         hasTouch: width < 768,
