@@ -51,6 +51,7 @@ import { SubmissionSlot, useOwnSubmissions, useSubmissionUpload } from "./Submis
 import type { GradeHistorySelection } from "./GradeHistoryDialog";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { toast } from "../../../lib/toast";
+import { afterExit } from "../../../lib/view-transition";
 
 const GradebookSettingsEditor = dynamic(
   () => import("./GradebookSettingsEditor").then((module) => module.GradebookSettingsEditor),
@@ -1167,8 +1168,7 @@ function FeedbackDialog({
     if (ok !== false) {
       setSaved(true);
       window.setTimeout(() => {
-        setSaved(false);
-        onClose();
+        dialogRef.current?.close();
       }, 3500);
     }
   };
@@ -1179,10 +1179,9 @@ function FeedbackDialog({
       className="planner-dialog grade-feedback-dialog"
       data-requirement="Implements: REQ-FEEDBACK-03 REQ-FEEDBACK-04"
       onCancel={(event) => {
-        event.preventDefault();
-        if (!busy && !saved) onClose();
+        if (busy || saved) event.preventDefault();
       }}
-      onClose={onClose}
+      onClose={(event) => afterExit(event.currentTarget, onClose)}
       ref={dialogRef}
     >
       <form onSubmit={handleSubmit}>
@@ -1191,7 +1190,7 @@ function FeedbackDialog({
           <button
             aria-label="Cerrar retroalimentación"
             disabled={busy || saved}
-            onClick={onClose}
+            onClick={() => dialogRef.current?.close()}
             type="button"
           >
             <X aria-hidden="true" size={18} />
@@ -1233,7 +1232,7 @@ function FeedbackDialog({
           <button
             className="planner-dialog-cancel"
             disabled={busy || saved}
-            onClick={onClose}
+            onClick={() => dialogRef.current?.close()}
             type="button"
           >
             Cancelar

@@ -1,17 +1,4 @@
 /* Implements: REQ-DELIB-08 */
-@keyframes palette-in {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.975);
-    filter: blur(6px);
-  }
-}
-
-@keyframes palette-veil {
-  from {
-    opacity: 0;
-  }
-}
 
 input[role="combobox"] {
   flex: 1 1 auto;
@@ -31,118 +18,6 @@ input[role="combobox"]:focus-visible {
   box-shadow: none !important;
 }
 
-@keyframes slashMenuPopIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes previewPaneEnter {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes editorModalFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-@keyframes findReplaceSlideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes presetCardIn {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes publishStudioFadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes autosavePulse {
-  0%,
-  100% {
-    opacity: 0.55;
-    transform: scale(0.94);
-  }
-  50% {
-    opacity: 1;
-    transform: scale(1.04);
-  }
-}
-
-@keyframes autosaveSettle {
-  0% {
-    transform: scale(0.9);
-  }
-  60% {
-    transform: scale(1.08);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes restoredBannerIn {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes attachmentItemIn {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.99);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
 @keyframes planner-week {
   from {
     opacity: 0;
@@ -155,26 +30,6 @@ input[role="combobox"]:focus-visible {
 }
 
 @keyframes planner-blank {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-
-@keyframes reviewTrayIn {
-  from {
-    opacity: 0;
-    transform: translateY(4px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes reviewDocIn {
   from {
     opacity: 0;
   }
@@ -455,7 +310,7 @@ input[role="combobox"]:focus-visible {
   overflow: hidden;
   border-radius: var(--radius-xs);
   background: var(--sk-bone, oklch(0.35 0.05 75 / 0.075));
-  animation: sk-in 360ms var(--ease-spring) 140ms backwards;
+  animation: sk-in 200ms var(--ease-spring) 140ms backwards;
 
   &::after {
     content: "";
@@ -511,7 +366,7 @@ input[role="combobox"]:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   .sk {
-    animation: none;
+    animation: sk-in 200ms var(--ease-spring) 140ms backwards;
   }
   .sk::after {
     display: none;
@@ -564,7 +419,7 @@ input[role="combobox"]:focus-visible {
 
 .app-shell {
   --rail-width: 268px;
-  min-height: 100vh;
+  min-height: calc(100vh + 1px);
   display: grid;
   grid-template-columns: var(--rail-width) minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
@@ -783,13 +638,9 @@ input[role="combobox"]:focus-visible {
   color: var(--text-body);
   box-shadow: var(--shadow-2);
   overflow: hidden;
-  animation: palette-in 240ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 /* Implements: REQ-CAP-09 */
-.palette::backdrop {
-  animation: palette-veil 200ms ease-out;
-}
 
 .palette-field {
   flex: 0 0 auto;
@@ -1177,20 +1028,6 @@ input[role="combobox"]:focus-visible {
   box-shadow: var(--shadow-2);
   z-index: 50;
   transform-origin: top right;
-}
-
-/* Implements: REQ-MOTION-08 */
-html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
-  transition:
-    opacity 150ms var(--ease-spring),
-    translate 220ms var(--ease-spring),
-    scale 220ms var(--ease-spring);
-
-  @starting-style {
-    opacity: 0;
-    translate: 0 -6px;
-    scale: 0.97;
-  }
 }
 
 .account-popover strong {
@@ -1768,10 +1605,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   border-radius: var(--radius-full);
   font-size: 16px;
   font-weight: 500;
-  transition:
-    background var(--transition-fast),
-    box-shadow var(--transition-fast),
-    transform var(--transition-fast);
 }
 
 .primary-button {
@@ -1792,11 +1625,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
 
 .secondary-button:hover {
   background: var(--canvas-soft);
-}
-
-.primary-button:active,
-.secondary-button:active {
-  transform: scale(0.985);
 }
 .primary-button:disabled,
 .secondary-button:disabled {
@@ -1902,16 +1730,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   position: relative;
   overflow: hidden;
   user-select: none;
-  transition:
-    transform 120ms cubic-bezier(0.16, 1, 0.3, 1),
-    background var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.swap-button:active {
-  transform: scale(0.97);
 }
 
 .swap-button .swap-wrapper {
@@ -1977,14 +1795,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
 .planner-dialog-save.copied .state-copied,
 .planner-dialog-save[data-copied="true"] .state-copied {
   color: var(--color-on-primary);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .swap-button,
-  .swap-button .swap-content {
-    transition: none !important;
-    transform: none !important;
-  }
 }
 
 .scrollbar-hide {
@@ -2502,12 +2312,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   color: var(--text-muted);
   font-size: 13px;
   font-weight: 500;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast),
-    box-shadow var(--transition-fast),
-    transform 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .editor-preview-toggle svg {
@@ -2517,10 +2321,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
 .editor-preview-toggle:hover {
   background: var(--canvas-soft);
   color: var(--text-body);
-}
-
-.editor-preview-toggle:active {
-  transform: scale(0.97);
 }
 
 .editor-preview-toggle[aria-pressed="true"] {
@@ -2613,19 +2413,10 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   font-weight: 550;
   white-space: nowrap;
   cursor: pointer;
-  transition:
-    background-color 140ms cubic-bezier(0.2, 0, 0, 1),
-    color 140ms cubic-bezier(0.2, 0, 0, 1),
-    box-shadow 140ms cubic-bezier(0.2, 0, 0, 1),
-    transform 100ms ease;
 }
 
 .editor-tabs button:hover {
   color: var(--text-body);
-}
-
-.editor-tabs button:active {
-  transform: scale(0.97);
 }
 
 .editor-tabs button[aria-selected="true"] {
@@ -2711,11 +2502,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition:
-    background-color 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease,
-    box-shadow 120ms ease;
 }
 
 .editor-toolbar button:hover {
@@ -2738,7 +2524,7 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
 
 .editor-toolbar button:active,
 .editor-toolbar button.is-pressing {
-  transform: scale(0.92);
+  scale: 0.97;
   background: color-mix(in srgb, var(--color-primary) 14%, var(--surface-card));
   border-color: color-mix(in srgb, var(--color-primary) 35%, var(--border-hairline));
   transition: none;
@@ -2802,7 +2588,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   scrollbar-width: thin;
   scrollbar-color: var(--border-hairline) transparent;
   transform-origin: top left;
-  animation: slashMenuPopIn 140ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .editor-slash-menu > p {
@@ -2819,14 +2604,6 @@ html:not([data-input="keyboard"]) .account-menu[open] .account-popover {
   padding: 7px 10px;
   text-align: left;
   border-radius: var(--radius-md);
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast),
-    transform 100ms ease;
-}
-
-.editor-slash-menu button:active {
-  transform: scale(0.985);
 }
 
 .editor-slash-menu button:hover,
@@ -3109,7 +2886,6 @@ div.editor-latex-token {
   border-top: 1px solid var(--border-hairline);
   border-radius: 0;
   background: var(--canvas-soft);
-  animation: previewPaneEnter 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .editor-preview-heading {
@@ -3168,7 +2944,6 @@ div.editor-latex-token {
   justify-content: center;
   padding: 16px;
   background: rgba(15, 23, 42, 0.75);
-  animation: editorModalFadeIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 @media (min-width: 768px) {
@@ -3421,7 +3196,6 @@ div.editor-latex-token {
   padding: 10px 14px;
   background: var(--surface-card);
   border-bottom: 1px solid var(--border-hairline);
-  animation: findReplaceSlideDown 120ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .editor-find-row,
@@ -3728,9 +3502,6 @@ div.editor-latex-token {
 .confirmation-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--shield-red-deep) 85%, var(--ink-900));
 }
-.confirmation-actions button:active:not(:disabled) {
-  transform: translateY(1px);
-}
 .confirmation-actions button:focus-visible {
   outline: var(--focus-outline);
   outline-offset: 3px;
@@ -3825,10 +3596,6 @@ div.editor-latex-token {
   color: var(--text-secondary);
   font-size: 14px;
   font-weight: 500;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast),
-    transform 100ms ease;
 }
 
 .publish-back:hover {
@@ -3836,15 +3603,10 @@ div.editor-latex-token {
   color: var(--color-primary);
 }
 
-.publish-back:active {
-  transform: scale(0.97);
-}
-
 .publish-studio {
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - var(--header-offset));
-  animation: publishStudioFadeIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* La barra sigue al docente por el documento: publicar y volver no pueden
@@ -3894,17 +3656,11 @@ div.editor-latex-token {
 
 .publish-autosave svg {
   color: var(--academic-teal);
-  transition:
-    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    opacity var(--transition-fast);
+  transition: opacity var(--transition-fast);
 }
 
 .publish-autosave[data-draft-state="saving"] svg {
-  animation: autosavePulse 1.2s ease-in-out infinite;
-}
-
-.publish-autosave[data-draft-state="saved"] svg {
-  animation: autosaveSettle 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  opacity: 0.55;
 }
 
 .publish-submit {
@@ -3915,18 +3671,10 @@ div.editor-latex-token {
   border-radius: var(--radius-md);
   font-size: 14px;
   font-weight: 600;
-  transition:
-    background-color var(--transition-fast),
-    transform 100ms cubic-bezier(0.2, 0, 0, 1),
-    opacity var(--transition-fast);
 }
 
 .publish-submit:hover:not(:disabled) {
   background: var(--color-primary-active);
-}
-
-.publish-submit:active:not(:disabled) {
-  transform: scale(0.975);
 }
 
 .publish-submit:disabled {
@@ -3948,7 +3696,6 @@ div.editor-latex-token {
   border-radius: var(--radius-md);
   color: var(--text-secondary);
   font-size: 14px;
-  animation: restoredBannerIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .publish-restored > svg {
@@ -3963,19 +3710,11 @@ div.editor-latex-token {
   margin-left: auto;
   border-radius: var(--radius-sm);
   color: var(--text-muted);
-  transition:
-    color var(--transition-fast),
-    background-color var(--transition-fast),
-    transform 100ms ease;
 }
 
 .publish-restored button:hover {
   background: color-mix(in srgb, var(--academic-teal) 14%, transparent);
   color: var(--text-body);
-}
-
-.publish-restored button:active {
-  transform: scale(0.92);
 }
 
 .publish-body {
@@ -4146,21 +3885,12 @@ div.editor-latex-token {
   color: var(--text-body);
   font-size: 14px;
   font-weight: 500;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast),
-    transform 100ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 .publish-attach-btn:hover:not(:disabled) {
   background: var(--canvas-soft);
   border-color: color-mix(in srgb, var(--color-primary) 32%, var(--border-hairline));
   box-shadow: var(--shadow-1);
-}
-
-.publish-attach-btn:active:not(:disabled) {
-  transform: scale(0.97);
 }
 
 .publish-attach-btn:disabled {
@@ -4186,7 +3916,6 @@ div.editor-latex-token {
   background: var(--canvas-soft);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-md);
-  animation: attachmentItemIn 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
   transition:
     border-color var(--transition-fast),
     background-color var(--transition-fast);
@@ -4222,10 +3951,6 @@ div.editor-latex-token {
   height: 32px;
   border-radius: var(--radius-sm);
   color: var(--text-muted);
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast),
-    transform 100ms ease;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -4233,10 +3958,6 @@ div.editor-latex-token {
     background: color-mix(in srgb, var(--shield-red) 12%, transparent);
     color: var(--shield-red-deep);
   }
-}
-
-.publish-attachments li > button:active {
-  transform: scale(0.92);
 }
 
 .publish-alerts {
@@ -4272,10 +3993,6 @@ div.editor-latex-token {
   .publish-alerts > label:hover {
     background: var(--fill-quiet);
   }
-}
-
-.publish-alerts > label:active {
-  transform: scale(0.988);
 }
 
 .publish-alerts > label:has(input:checked),
@@ -4548,10 +4265,6 @@ div.editor-latex-token {
   font-weight: 500;
   color: var(--text-body);
   cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    border-color var(--transition-fast),
-    opacity var(--transition-fast);
 }
 
 .pagination-btn:hover:not(:disabled) {
@@ -5340,30 +5053,6 @@ div.editor-latex-token {
   color: var(--text-body);
 }
 
-/* Implements: REQ-CAP-09 */
-/* Implements: REQ-MOTION-08 */
-@media (min-width: 768px) {
-  html:not([data-input="keyboard"]) .planner-dialog[open] {
-    transition:
-      opacity 180ms var(--ease-spring),
-      translate 260ms var(--ease-spring),
-      scale 260ms var(--ease-spring);
-
-    @starting-style {
-      opacity: 0;
-      translate: 0 8px;
-      scale: 0.97;
-    }
-
-    &::backdrop {
-      transition: opacity 200ms ease-out;
-
-      @starting-style {
-        opacity: 0;
-      }
-    }
-  }
-}
 .planner-dialog form {
   display: flex;
   flex-direction: column;
@@ -5393,9 +5082,6 @@ div.editor-latex-token {
   border-radius: var(--radius-md);
   color: var(--text-muted);
   cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
 }
 
 .planner-dialog header button:hover {
@@ -5912,9 +5598,6 @@ div.editor-latex-token {
   color: var(--text-faint);
   border-radius: var(--radius-full);
   cursor: pointer;
-  transition:
-    color 0.15s ease,
-    background-color 0.15s ease;
 }
 
 .admin-search-clear:hover {
@@ -5944,9 +5627,6 @@ div.editor-latex-token {
   font-weight: 500;
   color: var(--text-body);
   cursor: pointer;
-  transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
 }
 
 .admin-page-btn:hover:not(:disabled) {
@@ -6157,7 +5837,6 @@ div.editor-latex-token {
   font-weight: 600;
   color: var(--text-body);
   cursor: pointer;
-  transition: box-shadow var(--transition-fast);
 }
 .grades-attach:hover {
   box-shadow: var(--shadow-lift);
@@ -6218,15 +5897,6 @@ div.editor-latex-token {
 .grades-upload small {
   font-size: var(--type-caption);
   color: var(--text-muted);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .grades-upload-fill {
-    transition: none;
-  }
-  .grades-attach {
-    transition: none;
-  }
 }
 
 .grades-summary {
@@ -6982,18 +6652,11 @@ div.editor-latex-token {
   color: var(--text-body);
   font-size: 13.5px;
   font-weight: 600;
-  transition:
-    box-shadow var(--transition-fast),
-    transform var(--transition-fast);
   & svg {
     color: var(--color-primary);
   }
   &:hover {
     box-shadow: var(--shadow-lift);
-  }
-  &:active {
-    transform: scale(0.97);
-    transition-duration: 0ms;
   }
 }
 
@@ -7084,8 +6747,8 @@ div.editor-latex-token {
     opacity: 0;
     transform-origin: top;
     transition:
-      opacity 180ms var(--ease-out-quint),
-      transform 280ms var(--ease-spring);
+      opacity 160ms var(--ease-out-quint),
+      transform 200ms var(--ease-out-quint);
   }
   &::before {
     inset-inline: 16px;
@@ -7175,12 +6838,8 @@ div.editor-latex-token {
   height: 36px;
   border-radius: var(--radius-md);
   color: inherit;
-  transition: background var(--transition-fast);
   &:hover {
     background: var(--tone-wash-strong, var(--fill-quiet-strong));
-  }
-  &:active {
-    transform: scale(0.94);
   }
   &:focus-visible {
     outline: var(--focus-outline);
@@ -7256,34 +6915,20 @@ div.editor-latex-token {
   display: grid;
   grid-template-rows: 0fr;
   margin: 0 6px;
-  transition: grid-template-rows 360ms var(--ease-spring);
+  transition: grid-template-rows 160ms var(--ease-out-quint);
   & > div {
     min-height: 0;
     overflow: hidden;
-  }
-  & .pending-row {
     opacity: 0;
-    transform: translateY(-8px);
-    transition:
-      opacity 180ms var(--ease-out-quint),
-      transform 320ms var(--ease-spring),
-      background var(--transition-fast);
+    transition: opacity 100ms var(--ease-out-quint);
   }
 }
 .pending-stack[data-expanded="true"] .pending-more {
   grid-template-rows: 1fr;
-  & .pending-row {
+  transition-duration: 220ms;
+  & > div {
     opacity: 1;
-    transform: none;
-  }
-  & .pending-row:nth-child(2) {
-    transition-delay: 30ms;
-  }
-  & .pending-row:nth-child(3) {
-    transition-delay: 60ms;
-  }
-  & .pending-row:nth-child(n + 4) {
-    transition-delay: 90ms;
+    transition-duration: 200ms;
   }
 }
 .pending-beyond {
@@ -7303,11 +6948,8 @@ div.editor-latex-token {
   color: var(--text-secondary);
   font-size: 13px;
   font-weight: 600;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
   & svg {
-    transition: transform 280ms var(--ease-spring);
+    transition: transform 200ms var(--ease-out-quint);
   }
   &:hover {
     background: var(--fill-quiet);
@@ -7637,8 +7279,8 @@ div.editor-latex-token {
   background: var(--surface-card);
   box-shadow: var(--shadow-lift);
   transition:
-    opacity 140ms var(--ease-out-quint),
-    translate 380ms var(--ease-spring);
+    opacity 160ms var(--ease-out-quint),
+    translate 240ms var(--ease-out-quint);
 }
 @starting-style {
   .conversation-sheet {
@@ -7780,9 +7422,9 @@ div.editor-latex-token {
 }
 .message-list > .message-run:last-child {
   transition:
-    opacity 200ms var(--ease-out-quint),
-    translate 320ms var(--ease-spring),
-    scale 320ms var(--ease-spring);
+    opacity 160ms var(--ease-out-quint),
+    translate 200ms var(--ease-out-quint),
+    scale 200ms var(--ease-out-quint);
 }
 @starting-style {
   .message-list > .message-run:last-child {
@@ -7868,6 +7510,10 @@ div.editor-latex-token {
   &:hover {
     color: var(--text-body);
   }
+  &[inert] {
+    opacity: 0;
+    scale: 0.9;
+  }
 }
 .message-notice {
   display: flex;
@@ -7931,16 +7577,8 @@ div.editor-latex-token {
   border-radius: var(--radius-full);
   background: var(--color-primary);
   color: var(--color-on-primary);
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast),
-    transform var(--transition-fast);
   &:hover:not(:disabled) {
     background: var(--color-primary-active);
-  }
-  &:active:not(:disabled) {
-    transform: scale(0.92);
-    transition-duration: 0ms;
   }
   &:disabled {
     background: var(--fill-quiet-strong);
@@ -7992,10 +7630,7 @@ div.editor-latex-token {
   .communications-layout {
     grid-template-columns: minmax(0, 1fr) 0px;
     column-gap: 0;
-    transition:
-      grid-template-columns 380ms var(--ease-spring),
-      column-gap 380ms var(--ease-spring);
-    &[data-conversation-open="true"] {
+    &:has(> .conversation-sheet) {
       grid-template-columns: minmax(0, 1fr) clamp(340px, 38%, 440px);
       column-gap: 24px;
     }
@@ -8050,7 +7685,7 @@ div.editor-latex-token {
     height: auto;
     border-radius: 0;
     box-shadow: none;
-    transition: translate 360ms var(--ease-spring);
+    transition: translate 320ms var(--ease-drawer);
   }
   @starting-style {
     .conversation-sheet {
@@ -8924,17 +8559,6 @@ div.editor-latex-token {
     font-size: 14px;
     font-weight: 500;
     white-space: nowrap;
-    transition: color var(--transition-fast);
-
-    &::after {
-      position: absolute;
-      inset-inline: 10px;
-      bottom: 0;
-      height: 3px;
-      border-radius: 3px 3px 0 0;
-      content: "";
-    }
-
     &:hover {
       color: var(--text-body);
     }
@@ -8948,11 +8572,15 @@ div.editor-latex-token {
       color: var(--text-body);
       font-weight: 600;
     }
-
-    &.active::after {
-      background: var(--course-ink);
-    }
   }
+}
+.manager-tab-indicator {
+  position: absolute;
+  inset-inline: 10px;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--course-ink);
 }
 
 .teacher-config-panel {
@@ -9458,6 +9086,16 @@ div.editor-latex-token {
     opacity: 0;
     transform: scale(0.98);
   }
+}
+
+.moodle-import-dialog[data-motion="pointer"]:not([open]) {
+  opacity: 0;
+  transform: scale(0.98);
+  transition:
+    opacity 100ms var(--ease-out-quint),
+    transform 100ms var(--ease-out-quint),
+    overlay 100ms allow-discrete,
+    display 100ms allow-discrete;
 }
 
 .moodle-import-dialog__header,
@@ -10194,14 +9832,6 @@ div.editor-latex-token {
 
   .settings-channel-toggles {
     gap: var(--space-sm);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .settings-switch-track,
-  .settings-switch-track::after,
-  .settings-revoke {
-    transition: none;
   }
 }
 
@@ -11103,10 +10733,6 @@ div.editor-latex-token {
   font-family: var(--font-core);
   font-size: 14px;
   font-weight: 600;
-  transition:
-    background var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
 }
 
 .review-cta:hover {
@@ -11119,7 +10745,6 @@ div.editor-latex-token {
   display: flex;
   flex-direction: column;
   min-height: calc(100dvh - var(--header-offset));
-  animation: reviewTrayIn 160ms var(--ease-spring) both;
 }
 
 .review-bar {
@@ -11360,7 +10985,6 @@ div.editor-latex-token {
   background: var(--surface-card);
   border: 1px solid var(--border-hairline);
   border-radius: var(--radius-lg);
-  animation: reviewDocIn 140ms var(--ease-spring) both;
 }
 
 .review-doc-placeholder {
@@ -11853,41 +11477,5 @@ div.editor-latex-token {
 
   .review-doc-canvas {
     min-height: 60dvh;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .quiz-dropzone,
-  .quiz-options label,
-  .quiz-runner-progress span,
-  .quiz-builder input,
-  .quiz-builder textarea,
-  .quiz-builder select,
-  .quiz-text-answer input,
-  .publish-back,
-  .publish-studio,
-  .publish-submit,
-  .publish-restored,
-  .publish-restored button,
-  .publish-dropzone,
-  .publish-attach-btn,
-  .publish-attachments li,
-  .publish-attachments li > button,
-  .publish-alerts > label,
-  .editor-tabs button,
-  .editor-preview-toggle,
-  .editor-slash-menu,
-  .editor-slash-menu button,
-  .multimodal-editor .rich-editor-preview,
-  .editor-modal-backdrop,
-  .publish-autosave svg,
-  .review-tray,
-  .review-doc,
-  .review-cta,
-  .review-queue-row,
-  .review-guide-toggle {
-    animation: none !important;
-    transition: none !important;
-    transform: none !important;
   }
 }

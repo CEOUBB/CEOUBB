@@ -71,7 +71,8 @@ import {
   sendDirectMessage,
   watchDirectMessages,
 } from "../../lib/firebase/communications.ts";
-import { SPRING_LAYOUT } from "../../lib/ease";
+import { EASE_DRAWER, SPRING_LAYOUT } from "../../lib/ease";
+import { prefersInstantChange } from "../../lib/view-transition";
 import { formatChileanInteger } from "../../lib/format-numbers";
 import { useClock } from "../../lib/hooks/use-clock";
 import { formatDueDate, type User } from "../../lib/portal-utils.ts";
@@ -721,7 +722,10 @@ const ConversationSheet = memo(function ConversationSheet({
 
     if (!node) return;
     pinned.current = true;
-    node.scrollTo({ top: node.scrollHeight, behavior: "smooth" });
+    node.scrollTo({
+      top: node.scrollHeight,
+      behavior: prefersInstantChange() ? "instant" : "smooth",
+    });
   };
 
   const pinToBottom = useCallback(() => {
@@ -732,7 +736,8 @@ const ConversationSheet = memo(function ConversationSheet({
     <m.section
       aria-label="Conversación seleccionada"
       className="conversation-sheet"
-      exit={phone ? { x: "100%" } : { opacity: 0 }}
+      animate={phone ? { transform: "translateX(0%)" } : undefined}
+      exit={phone ? { transform: "translateX(100%)" } : { opacity: 0 }}
       initial={false}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
@@ -740,7 +745,7 @@ const ConversationSheet = memo(function ConversationSheet({
         onClose();
       }}
       style={toneStyle(target.tone)}
-      transition={phone ? { type: "spring", stiffness: 380, damping: 38 } : { duration: 0.12 }}
+      transition={{ duration: phone ? 0.22 : 0.12, ease: EASE_DRAWER }}
     >
       <header className="conversation-heading">
         <button
@@ -848,22 +853,15 @@ const ConversationSheet = memo(function ConversationSheet({
         )}
       </div>
 
-      <AnimatePresence>
-        {distant && !loading && (
-          <m.button
-            animate={{ opacity: 1, y: 0 }}
-            aria-label="Ir al último mensaje"
-            className="message-latest"
-            exit={{ opacity: 0, y: 8 }}
-            initial={{ opacity: 0, y: 8 }}
-            onClick={toLatest}
-            transition={{ duration: 0.16 }}
-            type="button"
-          >
-            <ArrowDown aria-hidden="true" size={16} weight="bold" />
-          </m.button>
-        )}
-      </AnimatePresence>
+      <button
+        aria-label="Ir al último mensaje"
+        className="message-latest"
+        inert={!distant || loading}
+        onClick={toLatest}
+        type="button"
+      >
+        <ArrowDown aria-hidden="true" size={16} weight="bold" />
+      </button>
 
       <ConversationComposer
         draftStore={draftStore}

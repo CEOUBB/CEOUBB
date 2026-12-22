@@ -119,6 +119,8 @@ function ClassroomActions({
           {canTeach && (
             <details
               className="classroom-imports"
+              onFocus={() => setImportsMounted(true)}
+              onPointerEnter={() => setImportsMounted(true)}
               onToggle={(event) => {
                 if (event.currentTarget.open) setImportsMounted(true);
               }}

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ClockCounterClockwise, LockKey, X } from "@phosphor-icons/react";
 import { formatGrade } from "../../../lib/grades";
+import { afterExit } from "../../../lib/view-transition";
 import {
   formatGradeHistoryDate,
   loadGradeHistoryPage,
@@ -233,11 +234,7 @@ export function GradeHistoryDialog({
     }
   }, []);
 
-  const close = () => {
-    dialog.current?.close();
-    onClose();
-    trigger.current?.focus();
-  };
+  const close = () => dialog.current?.close();
 
   return (
     <dialog
@@ -246,11 +243,10 @@ export function GradeHistoryDialog({
       aria-labelledby="grade-history-title"
       aria-describedby="grade-history-context"
       data-requirement="REQ-HISTORY-03 REQ-HISTORY-04"
-      onCancel={(event) => {
-        event.preventDefault();
-        close();
+      onClose={(event) => {
+        trigger.current?.focus();
+        afterExit(event.currentTarget, onClose);
       }}
-      onClose={close}
     >
       <header className={styles.header}>
         <h2 id="grade-history-title">Historial de cambios</h2>

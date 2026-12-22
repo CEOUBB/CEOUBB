@@ -663,6 +663,9 @@ export function SubmissionSlot({
   const teamLabel = mode === "individual" ? "" : "en equipo";
   const [dragging, setDragging] = useState(false);
   const dragCounter = useRef(0);
+  const [sentHere, setSentHere] = useState(false);
+
+  if (percent !== null && !sentHere) setSentHere(true);
 
   const handleDragEnter = (event: React.DragEvent) => {
     if (readOnly) return;
@@ -742,7 +745,10 @@ export function SubmissionSlot({
 
   if (receipt) {
     return (
-      <div className="grades-receipt flex flex-col gap-1 text-left min-w-0">
+      <div
+        className="grades-receipt flex flex-col gap-1 text-left min-w-0"
+        data-fresh={sentHere || undefined}
+      >
         <span className="receipt-confirmed-badge">
           <CheckCircle aria-hidden="true" size={16} weight="fill" />
           <span>Entrega recibida</span>

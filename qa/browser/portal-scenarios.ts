@@ -229,9 +229,10 @@ export async function portalScenario(
   if (id.startsWith("calendar.")) {
     await navigate(page, "Calendario");
     await expect(page.getByRole("heading", { name: "Calendario", exact: true })).toBeVisible();
-    if (id === "calendar.week")
+    if (id === "calendar.week") {
+      await page.getByRole("button", { name: "Semana", exact: true }).click();
       await expect(page.getByRole("region", { name: "Horario semanal" })).toBeVisible();
-    else if (id === "calendar.month") {
+    } else if (id === "calendar.month") {
       await page.getByRole("button", { name: "Mes", exact: true }).click();
       await expect(page.locator(".planner-month")).toBeVisible();
     } else if (id === "calendar.day") {

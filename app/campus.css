@@ -372,11 +372,6 @@
   font-size: 14px;
   font-weight: 600;
   letter-spacing: -0.005em;
-  transition:
-    background var(--transition-fast),
-    box-shadow var(--transition-fast),
-    color var(--transition-fast),
-    transform var(--transition-fast);
 }
 .app-shell :is(.primary-button, .publication-cta, .library-cta) {
   background: var(--color-primary);
@@ -394,11 +389,6 @@
   background: var(--surface-card);
   color: var(--text-body);
   box-shadow: var(--shadow-lift);
-}
-.app-shell
-  :is(.primary-button, .secondary-button, .publication-cta, .review-cta, .library-cta):active {
-  transform: scale(0.97);
-  transition-duration: 0ms;
 }
 .app-shell :is(.primary-button, .secondary-button):disabled {
   opacity: 0.45;
@@ -638,7 +628,6 @@
   margin-inline-start: -8px;
   border-radius: var(--radius-md);
   color: var(--text-secondary);
-  transition: background var(--transition-fast);
   &:hover,
   &[aria-expanded="true"] {
     background: var(--fill-quiet);
@@ -1107,7 +1096,6 @@ button.agenda-row {
   color: inherit;
   cursor: pointer;
   list-style: none;
-  transition: background var(--transition-fast);
   &:hover {
     background: color-mix(in oklch, var(--cover-text) 10%, transparent);
   }
@@ -1819,10 +1807,6 @@ div.page-text {
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
-  transition:
-    opacity var(--transition-fast),
-    background-color var(--transition-fast),
-    color var(--transition-fast);
   &.has-feedback {
     color: var(--color-primary);
   }
@@ -2083,25 +2067,6 @@ div.page-text {
     }
   }
 }
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-input="keyboard"], [data-reduced-motion="true"]) {
-    :is(
-      .page-section-body:not([hidden]),
-      .grades-simulation,
-      .resource-results > .res-group,
-      .participant-groups > section
-    ) {
-      transition:
-        opacity 140ms ease-out,
-        transform 150ms var(--ease-out-quint);
-      @starting-style {
-        opacity: 0;
-        transform: translateY(4px);
-      }
-    }
-  }
-}
-
 .app-shell .post-list {
   gap: 12px;
 }
@@ -2223,12 +2188,6 @@ div.page-text {
 }
 .app-shell .settings-view > .page-head {
   margin-bottom: 0;
-}
-html[data-input="keyboard"] .settings-switch-track {
-  &,
-  &::after {
-    transition: none;
-  }
 }
 .resource-results > p:empty {
   display: none;
@@ -2654,15 +2613,9 @@ html[data-input="keyboard"] .settings-switch-track {
   background: none;
   color: var(--text-muted);
   cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast);
   &:hover {
     background: var(--fill-quiet);
     color: var(--text-body);
-  }
-  &:active {
-    background: var(--fill-quiet-strong);
   }
 }
 .planner-actions .planner-icon-button {
@@ -2703,12 +2656,8 @@ html[data-input="keyboard"] .settings-switch-track {
   font-weight: 600;
   color: var(--text-body);
   cursor: pointer;
-  transition: box-shadow var(--transition-fast);
   &:hover {
     box-shadow: var(--shadow-lift);
-  }
-  &:active {
-    transform: scale(0.97);
   }
 }
 .planner-step {
@@ -2724,12 +2673,8 @@ html[data-input="keyboard"] .settings-switch-track {
     background: none;
     color: var(--text-secondary);
     cursor: pointer;
-    transition: background-color var(--transition-fast);
     &:hover {
       background: var(--fill-quiet);
-    }
-    &:active {
-      background: var(--fill-quiet-strong);
     }
   }
 }
@@ -3348,7 +3293,6 @@ button.planner-headday {
   transform-origin: top;
   background: oklch(0.97 0.012 82 / 0.6);
   pointer-events: none;
-  transition: transform 600ms cubic-bezier(0.2, 0, 0, 1);
 }
 .planner-slot {
   position: relative;
@@ -3456,9 +3400,6 @@ button.planner-headday {
   background: var(--surface-card);
   color: var(--color-on-primary);
   cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast);
   & span {
     display: grid;
     place-items: center;
@@ -3522,10 +3463,6 @@ button.planner-headday {
   background: none;
   color: color-mix(in oklch, var(--tone-ink) 70%, white);
   cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    color var(--transition-fast),
-    opacity var(--transition-fast);
   &:hover {
     background: var(--danger-wash);
     color: var(--danger);
@@ -4135,19 +4072,8 @@ button.planner-headday {
   background: var(--surface-card);
   box-shadow: var(--shadow-2);
   color: var(--text-body);
-  transition:
-    opacity 150ms var(--ease-out-quint),
-    transform 200ms var(--ease-out-quint),
-    overlay 200ms allow-discrete,
-    display 200ms allow-discrete;
   &::backdrop {
     background: transparent;
-  }
-}
-@starting-style {
-  .planner-popover:popover-open {
-    opacity: 0;
-    transform: translateY(6px) scale(0.98);
   }
 }
 .planner-quick {
@@ -4481,9 +4407,6 @@ button.planner-headday {
       clip-path: inset(50%);
       white-space: nowrap;
     }
-    &:active {
-      transform: scale(0.94);
-    }
   }
   .planner-toolbar {
     flex-wrap: wrap;
@@ -4762,12 +4685,6 @@ button.planner-headday {
       background: oklch(0.2 0.02 265 / 0.32);
     }
   }
-  @starting-style {
-    .planner-popover:popover-open {
-      opacity: 1;
-      transform: translateY(32px);
-    }
-  }
   .planner-picker {
     gap: 20px;
     padding: 8px 14px calc(14px + var(--safe-bottom));
@@ -4861,7 +4778,7 @@ button.planner-headday {
 .page-section-caret {
   flex: none;
   color: var(--text-muted);
-  transition: transform 150ms var(--ease-out-quint);
+  transition: transform 200ms var(--ease-out-quint);
 }
 .page-section[data-collapsed="true"] .page-section-caret {
   transform: rotate(-90deg);
@@ -4876,8 +4793,13 @@ button.planner-headday {
   flex-direction: column;
   gap: 14px;
   margin-top: 14px;
-  &[hidden] {
-    display: none;
+  .page-section[data-collapsed="true"] > & {
+    block-size: 0;
+    margin-top: 0;
+    padding-block: 0;
+    overflow: clip;
+    opacity: 0;
+    content-visibility: hidden;
   }
 }
 .page-section-empty {
@@ -5129,9 +5051,6 @@ button.planner-headday {
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
   &:hover:not(:disabled) {
     background: var(--fill-quiet);
     color: var(--text-body);
@@ -5163,9 +5082,6 @@ button.planner-headday {
   font-size: 13.5px;
   font-weight: 600;
   cursor: pointer;
-  transition:
-    background var(--transition-fast),
-    color var(--transition-fast);
   &:hover:not(:disabled) {
     background: var(--fill-quiet-strong);
     color: var(--text-body);
@@ -5477,19 +5393,9 @@ button.planner-headday {
   background: var(--surface-card);
   box-shadow: var(--shadow-2);
   color: var(--text-body);
-  transition:
-    opacity 140ms var(--ease-out-quint),
-    transform 150ms var(--ease-out-quint),
-    overlay 150ms allow-discrete,
-    display 150ms allow-discrete;
+  transform-origin: top right;
   &::backdrop {
     background: transparent;
-  }
-}
-@starting-style {
-  .page-menu:popover-open {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
   }
 }
 .page-menu-item {
@@ -5702,12 +5608,278 @@ button.planner-headday {
     font-size: 13.5px;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .page-section-caret,
-  .page-menu {
-    transition: none;
+
+/* ── Movimiento ─────────────────────────────────────────── */
+/* Implements: REQ-MOTION-01, REQ-MOTION-07 */
+:is(.app-shell, .sheet-content)
+  :is(
+    button,
+    .header-notifications,
+    .account-menu > summary,
+    .classroom-imports > summary,
+    a:is(.primary-button, .secondary-button, .text-link),
+    label.secondary-button
+  ) {
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast),
+    color var(--transition-fast),
+    opacity var(--transition-fast),
+    scale var(--transition-fast);
+  &:active:not(:disabled) {
+    scale: var(--press-scale, 0.97);
+    transition-duration: 100ms;
   }
-  .page-image img {
-    animation: none;
+}
+:is(.app-shell, .sheet-content)
+  :is(
+    [role="tab"],
+    [role="menuitem"],
+    .side-item,
+    .mobile-nav-item,
+    .sheet-row,
+    .account-popover > button,
+    .agenda-row,
+    .course-action,
+    .course-announcement,
+    .announcement-row,
+    .conversation-row,
+    .notification-row,
+    .pending-row,
+    .pending-toggle,
+    .page-file,
+    .page-section-toggle,
+    .page-section-rename,
+    .page-add-section,
+    .page-handle,
+    .teacher-course-list > button,
+    .review-queue-row,
+    .review-guide-toggle,
+    .quiz-publish-button,
+    .planner-slot,
+    .planner-chip,
+    .planner-course,
+    .planner-headday,
+    .planner-mini-day,
+    .planner-month-day,
+    .planner-strip-day,
+    .planner-row-open,
+    .planner-block-open,
+    .planner-upcoming-open
+  ) {
+  --press-scale: 1;
+}
+.app-shell
+  :is(
+    .account-popover > button,
+    .agenda-row,
+    .course-announcement,
+    .page-file,
+    .page-text > summary,
+    .page-section-toggle,
+    .page-menu-item,
+    .planner-course,
+    .fold > summary
+  ):active {
+  background: var(--fill-quiet-strong);
+}
+
+/* Implements: REQ-MOTION-08 */
+.app-shell details:not([open]) > :is(.account-popover, .classroom-import-actions),
+.app-shell details:not([open]) > .notification-popover,
+.page-menu:not(:popover-open),
+.planner-popover:not(:popover-open),
+.app-shell .planner-dialog:not([open]) {
+  opacity: 0;
+  scale: 0.97;
+  pointer-events: none;
+}
+.planner-dialog:not([open])::backdrop,
+.planner-popover:not(:popover-open)::backdrop {
+  opacity: 0;
+}
+.app-shell :is(.account-popover, .classroom-import-actions) {
+  transform-origin: top right;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not([data-input="keyboard"], [data-reduced-motion="true"]) {
+    :is(.notifications-menu, .account-menu, .classroom-imports)::details-content {
+      transition: content-visibility 110ms allow-discrete;
+    }
+    :is(
+      .account-popover,
+      .classroom-import-actions,
+      :where(.notifications-menu) > .notification-popover,
+      .page-menu,
+      .planner-popover,
+      .planner-dialog
+    ) {
+      transition:
+        opacity 110ms var(--ease-out-quint),
+        scale 110ms var(--ease-out-quint),
+        overlay 110ms allow-discrete,
+        display 110ms allow-discrete;
+    }
+    details[open] > :is(.account-popover, .classroom-import-actions, .notification-popover),
+    .page-menu:popover-open,
+    .planner-popover:popover-open,
+    .planner-dialog[open] {
+      transition:
+        opacity 140ms var(--ease-out-quint),
+        scale 180ms var(--ease-out-quint);
+      @starting-style {
+        opacity: 0;
+        scale: 0.97;
+      }
+    }
+    :is(.planner-dialog, .planner-popover)::backdrop {
+      transition:
+        opacity 110ms var(--ease-out-quint),
+        overlay 110ms allow-discrete,
+        display 110ms allow-discrete;
+    }
+    :is(.planner-dialog[open], .planner-popover:popover-open)::backdrop {
+      transition-duration: 180ms;
+      @starting-style {
+        opacity: 0;
+      }
+    }
+
+    :is(
+      .grades-simulation,
+      .resource-results > .res-group,
+      .participant-groups > section,
+      .publish-studio,
+      .publish-restored,
+      .publish-attachments > li,
+      .review-tray,
+      .pending-clear,
+      .editor-modal-backdrop > dialog
+    ) {
+      transition:
+        opacity 140ms var(--ease-out-quint),
+        translate 160ms var(--ease-out-quint);
+      @starting-style {
+        opacity: 0;
+        translate: 0 4px;
+      }
+    }
+
+    :is(
+        .grades-receipt[data-fresh="true"] .receipt-confirmed-badge,
+        .review-save-state[data-state="saved"],
+        .pending-clear
+      )
+      > svg,
+    .header-notification-count {
+      transition:
+        opacity 120ms var(--ease-out-quint),
+        scale 260ms var(--ease-spring);
+      @starting-style {
+        opacity: 0;
+        scale: 0.6;
+      }
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  .planner-popover:not(:popover-open),
+  .app-shell .planner-dialog:not([open]) {
+    opacity: 1;
+    scale: none;
+    translate: 0 100%;
+  }
+  .sheet-content[data-state],
+  .sheet-overlay[data-state] {
+    animation-duration: 360ms;
+  }
+  .sheet-content[data-state="closed"],
+  .sheet-overlay[data-state="closed"] {
+    animation-duration: 220ms;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-input="keyboard"], [data-reduced-motion="true"]) {
+      :is(.planner-popover, .planner-dialog) {
+        transition:
+          translate 220ms var(--ease-drawer),
+          overlay 220ms allow-discrete,
+          display 220ms allow-discrete;
+        &::backdrop {
+          transition-duration: 220ms;
+        }
+      }
+      :is(.planner-popover:popover-open, .planner-dialog[open]) {
+        transition: translate 360ms var(--ease-drawer);
+        @starting-style {
+          opacity: 1;
+          scale: none;
+          translate: 0 100%;
+        }
+        &::backdrop {
+          transition-duration: 360ms;
+        }
+      }
+    }
+  }
+}
+
+/* Implements: REQ-MOTION-03 */
+@supports (interpolate-size: allow-keywords) {
+  .app-shell :is(.page-section-body, details:not(.notifications-menu, .account-menu)) {
+    interpolate-size: allow-keywords;
+  }
+  .app-shell details:not(.notifications-menu, .account-menu, .classroom-imports) {
+    &::details-content {
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+    }
+    &[open]::details-content {
+      block-size: auto;
+      overflow: visible;
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html:not([data-input="keyboard"], [data-reduced-motion="true"]) .app-shell {
+      details:not(.notifications-menu, .account-menu, .classroom-imports) {
+        &::details-content {
+          transition:
+            block-size 160ms var(--ease-out-quint),
+            opacity 100ms var(--ease-out-quint),
+            content-visibility 160ms allow-discrete;
+        }
+        &[open]::details-content {
+          transition:
+            block-size 220ms var(--ease-out-quint),
+            opacity 200ms var(--ease-out-quint),
+            overflow 0s 220ms allow-discrete,
+            content-visibility 220ms allow-discrete;
+        }
+      }
+      .page-section[data-collapsed] {
+        transition:
+          background-color var(--transition-fast),
+          margin-block 220ms var(--ease-out-quint);
+      }
+      .page-section-body {
+        transition:
+          block-size 220ms var(--ease-out-quint),
+          padding-block 220ms var(--ease-out-quint),
+          opacity 200ms var(--ease-out-quint),
+          overflow 0s 220ms allow-discrete,
+          content-visibility 220ms allow-discrete;
+      }
+      .page-section[data-collapsed="true"] > .page-section-body {
+        transition:
+          block-size 160ms var(--ease-out-quint),
+          padding-block 160ms var(--ease-out-quint),
+          opacity 100ms var(--ease-out-quint),
+          content-visibility 160ms allow-discrete;
+      }
+    }
   }
 }

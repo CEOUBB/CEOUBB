@@ -725,6 +725,7 @@ a:hover > .animated-underline::after {
   --shadow-focus: 0 0 0 4px oklch(0.47 0.17 257 / 0.2);
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --transition-fast: 140ms var(--ease-out-quint);
   --transition-base: 150ms var(--ease-out-quint);
   --transition-slow: 150ms var(--ease-out-quint);
@@ -1090,10 +1091,25 @@ mark {
   }
 }
 
+/* Implements: REQ-MOTION-02 */
+html:has(.app-shell) {
+  scrollbar-gutter: stable;
+  & body[data-scroll-locked] {
+    margin-right: 0 !important;
+    overflow: clip !important;
+  }
+}
+
+/* Implements: REQ-MOTION-01 */
 html[data-input="keyboard"] {
   scroll-behavior: auto;
-  & :is(button, a, summary, .app-sidebar, .mobile-nav-icon, .page-section-caret) {
-    transition: none;
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+  :is(.sheet-content, .sheet-overlay, [data-entering], [data-entering] *) {
+    animation-duration: 0s !important;
   }
 }
 html[data-reduced-motion="true"] {
@@ -1659,10 +1675,20 @@ html[data-reduced-motion="true"] {
   view-transition-name: mobile-nav;
 }
 
+::view-transition-old(app-header),
+::view-transition-old(mobile-nav) {
+  display: none;
+}
+
+::view-transition-new(app-header),
+::view-transition-new(mobile-nav) {
+  animation: none;
+}
+
 ::view-transition-old(.screen-exit),
 ::view-transition-old(.tab-exit-forward),
 ::view-transition-old(.tab-exit-back) {
-  animation: vt-leave 80ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: vt-leave 80ms var(--ease-out-quint, ease-out) both;
 }
 
 ::view-transition-new(.screen-enter) {

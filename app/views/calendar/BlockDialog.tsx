@@ -14,6 +14,7 @@ import {
 import type { PersonalEventKind } from "../../../lib/planner";
 import { KIND_LABEL, PERSONAL_KINDS } from "./calendar-constants";
 import type { BlockDraft } from "./calendar-constants";
+import { afterExit } from "../../../lib/view-transition";
 import { ToneMark } from "./CalendarParts";
 
 export function BlockDialog({
@@ -43,10 +44,7 @@ export function BlockDialog({
     titleRef.current?.focus();
   }, []);
 
-  const handleClose = () => {
-    setConfirmingDelete(false);
-    onClose();
-  };
+  const close = () => dialogRef.current?.close();
 
   const set = <Key extends keyof BlockDraft>(key: Key, value: BlockDraft[Key]) =>
     setValues((current) => ({ ...current, [key]: value }));
@@ -59,7 +57,7 @@ export function BlockDialog({
     setBusy(true);
     try {
       await savePersonalEvent({ ...values, courseId: values.courseId || null });
-      handleClose();
+      close();
     } catch (cause) {
       setProblem(cause instanceof Error ? cause.message : "No se pudo guardar el bloque.");
     } finally {
@@ -72,7 +70,7 @@ export function BlockDialog({
     setBusy(true);
     try {
       await deletePersonalEvent(values.id);
-      handleClose();
+      close();
     } catch {
       setConfirmingDelete(false);
       onFail("No se pudo eliminar el bloque.");
@@ -85,14 +83,13 @@ export function BlockDialog({
     <dialog
       aria-labelledby="planner-dialog-title"
       className="planner-dialog"
-      onCancel={handleClose}
-      onClose={handleClose}
+      onClose={(event) => afterExit(event.currentTarget, onClose)}
       ref={dialogRef}
     >
       <form onSubmit={submit}>
         <header>
           <h2 id="planner-dialog-title">{values.id ? "Editar bloque" : "Nuevo bloque"}</h2>
-          <button aria-label="Cerrar" onClick={handleClose} type="button">
+          <button aria-label="Cerrar" onClick={close} type="button">
             <X aria-hidden="true" size={16} weight="bold" />
           </button>
         </header>
@@ -264,7 +261,7 @@ export function BlockDialog({
             ))}
           {!confirmingDelete && (
             <>
-              <button className="planner-dialog-cancel" onClick={handleClose} type="button">
+              <button className="planner-dialog-cancel" onClick={close} type="button">
                 Cancelar
               </button>
               <button className="planner-dialog-save" disabled={busy} type="submit">

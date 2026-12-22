@@ -10,6 +10,7 @@ import {
   type ClassroomAttachment,
 } from "../../../lib/firebase-classroom-client";
 import { formatBytes } from "../../../lib/portal-utils";
+import { afterExit } from "../../../lib/view-transition";
 import { FileKindIcon } from "./CoursePageItems";
 
 // Implements: REQ-PUB-09
@@ -225,6 +226,7 @@ export function PublishConfirmDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const close = () => dialogRef.current?.close();
 
   useEffect(() => {
     if (dialogRef.current && !dialogRef.current.open) {
@@ -237,26 +239,20 @@ export function PublishConfirmDialog({
     <dialog
       aria-labelledby="publish-dialog-title"
       className="planner-dialog publication-confirm-dialog"
-      onCancel={onCancel}
-      onClose={onCancel}
+      onClose={(event) => afterExit(event.currentTarget, onCancel)}
       ref={dialogRef}
     >
       <form action={() => onConfirm()}>
         <header>
           <h2 id="publish-dialog-title">{title}</h2>
-          <button aria-label="Cerrar" onClick={onCancel} type="button">
+          <button aria-label="Cerrar" onClick={close} type="button">
             <X aria-hidden="true" size={16} weight="bold" />
           </button>
         </header>
         <div className="confirmation-message">{message}</div>
         {note && <p className="confirmation-note">{note}</p>}
         <footer>
-          <button
-            ref={cancelRef}
-            className="planner-dialog-cancel"
-            onClick={onCancel}
-            type="button"
-          >
+          <button ref={cancelRef} className="planner-dialog-cancel" onClick={close} type="button">
             {cancelLabel}
           </button>
           <button
