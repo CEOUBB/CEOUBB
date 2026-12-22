@@ -256,6 +256,8 @@ export function sanitizeAcademicHtml(input: string): SanitizedAcademicHtml {
     RETURN_TRUSTED_TYPE: false,
   });
 
+  if (!fragment) throw new TypeError("DOMPurify no pudo analizar el HTML académico.");
+
   for (const element of Array.from(fragment.querySelectorAll("*"))) {
     cleanAttributes(element);
     if (element.tagName.toLowerCase() === "a") hardenAnchor(element);
