@@ -354,6 +354,19 @@ export function qaFirestoreDocuments(pdfSize: number, pdfSha256: string): QaDocu
     updatedAt: stamp,
     updatedBy: QA_USERS.teacher.uid,
   };
+  docs.push(
+    ...Array.from({ length: 8 }, (_, index) => ({
+      path: `courses/${QA_SECTIONS.archived}/posts/qa-lectura-${index + 1}`,
+      data: {
+        ...pageAuthor,
+        courseId: QA_SECTIONS.archived,
+        title: `Lectura ${index + 1} QA`,
+        body: "Lectura sintética de un ramo con muchos materiales.",
+        folder: "Unidad 1",
+        position: 1024 * (index + 1),
+      },
+    }))
+  );
   const pageSection = (title: string, position: number, hidden: boolean) => ({
     title,
     position,

@@ -142,7 +142,14 @@ function RetentionSection() {
       </h2>
       <dl>
         <dt>Identidad y matrículas</dt>
-        <dd>Mientras tu cuenta permanezca activa en la plataforma.</dd>
+        <dd>
+          Mientras tu cuenta permanezca activa en la plataforma. Al{" "}
+          <Link prefetch={false} href="/eliminar-cuenta">
+            eliminarla
+          </Link>{" "}
+          se borran de inmediato, junto con tu calendario, tus preferencias, tu avance y tus
+          conversaciones con el equipo docente.
+        </dd>
         <dt>Matrículas pendientes importadas</dt>
         <dd>
           El correo institucional pendiente se conserva hasta que la cuenta inicia sesión o por un
@@ -221,6 +228,11 @@ function RightsSection() {
         </li>
         <li>
           <strong>Supresión</strong>: pedir que borremos tus datos cuando ya no sean necesarios.
+          También puedes{" "}
+          <Link prefetch={false} href="/eliminar-cuenta">
+            eliminar tu cuenta
+          </Link>{" "}
+          tú mismo desde Configuración.
         </li>
         <li>
           <strong>Oposición</strong>: oponerte a un tratamiento determinado.

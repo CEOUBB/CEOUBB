@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Drawer } from "vaul";
+import { useSheetFocus } from "./mobile-sheet";
 
 export function MobileNotificationsDrawer({
   open,
@@ -12,6 +13,8 @@ export function MobileNotificationsDrawer({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const sheetFocus = useSheetFocus();
+
   return (
     <Drawer.Root
       onOpenChange={(nextOpen) => {
@@ -21,7 +24,11 @@ export function MobileNotificationsDrawer({
     >
       <Drawer.Portal>
         <Drawer.Overlay className="sheet-overlay" />
-        <Drawer.Content aria-describedby={undefined} className="sheet-content notification-popover">
+        <Drawer.Content
+          aria-describedby={undefined}
+          className="sheet-content notification-popover"
+          {...sheetFocus}
+        >
           <Drawer.Handle className="sheet-handle" />
           <Drawer.Title className="sr-only">Notificaciones</Drawer.Title>
           <button data-hardware-back hidden onClick={onClose} type="button" />

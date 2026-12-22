@@ -4,10 +4,6 @@ export function AccountFacts({ user }: { user: User }) {
   return (
     <dl className="settings-facts">
       <div>
-        <dt>Correo institucional</dt>
-        <dd>{user.email}</dd>
-      </div>
-      <div>
         <dt>Rango</dt>
         <dd>{roleLabel(user.role)}</dd>
       </div>

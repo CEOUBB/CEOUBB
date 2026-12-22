@@ -2,8 +2,10 @@
 
 import {
   ArrowDown,
+  Check,
   CheckSquare,
   Copy,
+  CopySimple,
   EnvelopeSimple,
   MagnifyingGlass,
   UsersThree,
@@ -176,12 +178,18 @@ export function PeopleSection({
   sectionRole,
   students,
   canTeach,
+  courseReference,
+  copiedCourseReference,
+  copyCourseReference,
 }: {
   course: Course;
   user: User;
   sectionRole: SectionRole | null;
   students: ClassroomStudent[];
   canTeach: boolean;
+  courseReference: string;
+  copiedCourseReference: boolean;
+  copyCourseReference: () => void;
 }) {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -449,15 +457,28 @@ export function PeopleSection({
       aria-labelledby="participants-title"
       className="participants-directory"
     >
-      {canTeach && (
-        <EnrollmentImport
-          sectionId={course.id}
-          sectionLabel={`${course.code} · Sección ${course.section}`}
-        />
-      )}
-
-      <div className="participants-toolbar">
+      <header className="participants-head">
         <h2 id="participants-title">Directorio del ramo</h2>
+        <button
+          aria-label={copiedCourseReference ? "Código copiado" : `Copiar código ${courseReference}`}
+          className="course-reference swap-button"
+          data-copied={copiedCourseReference ? "true" : undefined}
+          onClick={copyCourseReference}
+          type="button"
+        >
+          <span aria-hidden="true" className="swap-wrapper">
+            <span className="swap-content state-default">
+              <CopySimple aria-hidden="true" size={16} />
+              Copiar código
+            </span>
+            <span className="swap-content state-copied">
+              <Check aria-hidden="true" size={16} weight="bold" />
+              Copiado
+            </span>
+          </span>
+        </button>
+      </header>
+      <div className="participants-toolbar">
         <div className="participant-search">
           <label className="sr-only" htmlFor="participant-search-input">
             Buscar participantes
@@ -588,6 +609,8 @@ export function PeopleSection({
           {loadingMore ? "Cargando…" : "Cargar más participantes"}
         </button>
       )}
+
+      {canTeach && <EnrollmentImport sectionId={course.id} />}
 
       <AnimatePresence>
         {selectedIds.size > 0 && (

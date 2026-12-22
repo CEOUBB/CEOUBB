@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "411177916202-6gkjikhk7ci342kulrdlia9fkhjknptj.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "cl.ubb.centroestudio",
+            "certificate_hash": "2a7f538065b48686f34f0a4b9ad8af6d8d1a2b5f"
+          }
+        },
+        {
           "client_id": "411177916202-iklp8ic08310h5e3rkrbb85he1kh7l9s.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {

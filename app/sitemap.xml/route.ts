@@ -9,6 +9,7 @@ export async function GET(request: Request) {
   <url><loc>${origin}/privacidad</loc><lastmod>${updated}</lastmod><changefreq>yearly</changefreq><priority>0.5</priority></url>
   <url><loc>${origin}/terminos</loc><lastmod>${updated}</lastmod><changefreq>yearly</changefreq><priority>0.5</priority></url>
   <url><loc>${origin}/accesibilidad</loc><lastmod>${updated}</lastmod><changefreq>yearly</changefreq><priority>0.7</priority></url>
+  <url><loc>${origin}/eliminar-cuenta</loc><lastmod>${updated}</lastmod><changefreq>yearly</changefreq><priority>0.5</priority></url>
 </urlset>`;
   return new Response(xml, {
     headers: {

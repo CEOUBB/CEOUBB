@@ -19,9 +19,6 @@ export default function NotFound() {
       <PolicyHead />
       <main className="public-status" id="main-content" tabIndex={-1}>
         <section aria-labelledby="not-found-title" className="public-status-sheet">
-          <span aria-hidden="true" className="public-status-tab num">
-            Error 404
-          </span>
           <h1 id="not-found-title">Página no encontrada</h1>
           <p>
             El recurso, sección académica o documento que buscas no está disponible en la

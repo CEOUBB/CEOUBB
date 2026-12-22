@@ -140,11 +140,65 @@ const deleteCollectionPageSchema = z.object({
   nextPageToken: z.string().optional(),
 });
 
+async function* collectionPages(collection: string, token: string, fieldMask?: string) {
+  let pageToken = "";
+
+  do {
+    const query = new URLSearchParams({
+      pageSize: "100",
+      ...(fieldMask ? { "mask.fieldPaths": fieldMask } : {}),
+      ...(pageToken ? { pageToken } : {}),
+    });
+    const response = await fetch(
+      `${firebaseRestOrigins().firestore}/v1/${documents}/${collection}?${query}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+
+    if (!response.ok) throw new Error("No se pudo limpiar el acceso Firebase.");
+    const page = deleteCollectionPageSchema.parse(await response.json());
+    const prefix = `${documents}/${collection}/`;
+    const names = (page.documents ?? []).map(({ name }) => name);
+
+    if (names.some((name) => !name.startsWith(prefix) || name.slice(prefix.length).includes("/")))
+      throw new Error("Ruta de limpieza inválida.");
+
+    yield names;
+    pageToken = page.nextPageToken ?? "";
+  } while (pageToken);
+}
+
+async function deleteSectionPersonalData(uid: string, sectionId: string, token: string) {
+  if (!isValidPathSegment(sectionId)) throw new Error("Sección inválida.");
+  const course = `courses/${sectionId}`;
+  const thread = `${course}/messageThreads/${uid}`;
+
+  for await (const names of collectionPages(`${thread}/messages`, token, "createdAt")) {
+    await commitFirestoreWrites(names.map((name) => ({ delete: name })));
+  }
+
+  for await (const names of collectionPages(`${course}/quizzes`, token, "status")) {
+    await commitFirestoreWrites(names.map((name) => ({ delete: `${name}/drafts/${uid}` })));
+  }
+
+  await commitFirestoreWrites([
+    { delete: `${documents}/${thread}` },
+    { delete: `${documents}/${course}/progress/${uid}` },
+  ]);
+}
+
 // La cuenta relacional permanece hasta completar la limpieza, permitiendo reintentar.
-export async function deleteFirebaseAccountData(userId: string) {
+export async function deleteFirebaseAccountData(
+  userId: string,
+  sectionIds: readonly string[] = []
+) {
   if (userId.startsWith("dev:")) return;
   const uid = firebaseUid(userId);
   const token = await googleAccessToken();
+
+  for (const batch of chunkWrites([...sectionIds], 5)) {
+    await Promise.all(batch.map((sectionId) => deleteSectionPersonalData(uid, sectionId, token)));
+  }
+
   const collections = [
     `enrollments/${uid}/sections`,
     `users/${uid}/settings`,
@@ -154,35 +208,9 @@ export async function deleteFirebaseAccountData(userId: string) {
 
   await Promise.all(
     collections.map(async (collection) => {
-      let pageToken = "";
-
-      do {
-        const query = new URLSearchParams({
-          pageSize: "100",
-          ...(pageToken ? { pageToken } : {}),
-        });
-        const response = await fetch(
-          `${firebaseRestOrigins().firestore}/v1/${documents}/${collection}?${query}`,
-          { headers: { Authorization: `Bearer ${token}` } }
-        );
-
-        if (!response.ok) throw new Error("No se pudo limpiar el acceso Firebase.");
-        const page = deleteCollectionPageSchema.parse(await response.json());
-        const prefix = `${documents}/${collection}/`;
-
-        if (
-          page.documents?.some(
-            (doc) => !doc.name.startsWith(prefix) || doc.name.slice(prefix.length).includes("/")
-          )
-        )
-          throw new Error("Ruta de limpieza inválida.");
-
-        if (page.documents?.length) {
-          await commitFirestoreWrites(page.documents.map(({ name }) => ({ delete: name })));
-        }
-
-        pageToken = page.nextPageToken ?? "";
-      } while (pageToken);
+      for await (const names of collectionPages(collection, token)) {
+        await commitFirestoreWrites(names.map((name) => ({ delete: name })));
+      }
     })
   );
   await commitFirestoreWrites([{ delete: `${documents}/users/${uid}` }]);

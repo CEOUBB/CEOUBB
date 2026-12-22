@@ -116,9 +116,8 @@ export function StudentQuizzes({
         <div
           className={initialLoading ? "quiz-student-list resolve-children" : "quiz-student-list"}
         >
-          {quizzes.map((quiz, index) => (
+          {quizzes.map((quiz) => (
             <article className="quiz-student-card" key={quiz.id}>
-              <span className="quiz-sequence">{index + 1}</span>
               <div>
                 <h3>{quiz.title}</h3>
                 {quiz.description && <p>{quiz.description}</p>}

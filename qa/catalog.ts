@@ -78,7 +78,6 @@ const classroom = [
   "app/views/classroom/ClassroomView.tsx",
   "app/views/classroom/CoursePage.tsx",
   "app/views/classroom/AnnouncementsPanel.tsx",
-  "app/views/classroom/CourseNavigation.tsx",
   "app/views/classroom/CourseRail.tsx",
 ];
 const coursePage = [
@@ -492,6 +491,14 @@ export const QA_SCENARIOS: readonly QaScenario[] = [
     "public.accessibility",
     "public",
     ["app/accesibilidad/page.tsx"],
+    "public",
+    "default",
+    true
+  ),
+  scenario(
+    "public.delete-account",
+    "public",
+    ["app/eliminar-cuenta/page.tsx"],
     "public",
     "default",
     true
