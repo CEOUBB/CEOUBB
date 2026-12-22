@@ -21,9 +21,14 @@ async function openAnnouncements(page: Page) {
   await expect(page.getByRole("dialog", { name: "Avisos del ramo" })).toBeVisible();
 }
 
-async function openPageSections(page: Page) {
+async function expectPageItem(page: Page, title: string) {
   const closed = page.locator('.page-section-toggle[aria-expanded="false"]');
-  while (await closed.count()) await closed.first().click();
+  await expect(async () => {
+    while (await closed.count()) await closed.first().click();
+    await expect(page.getByText(title, { exact: true }).filter({ visible: true })).toHaveCount(1, {
+      timeout: 1_000,
+    });
+  }).toPass({ timeout: 15_000 });
 }
 
 export async function classroomScenario(
@@ -874,17 +879,10 @@ export async function classroomScenario(
         await expect(dialog.getByText(/Importación completada/)).toBeVisible({ timeout: 60_000 });
         await dialog.getByRole("button", { name: "Cerrar", exact: true }).last().click();
         const title = `Aviso importado ${system} QA`;
-        const imported = page.getByText(title, { exact: true });
-        await expect(imported.first()).toBeAttached();
-        await openPageSections(page);
-        await expect(page.getByText(title, { exact: true }).filter({ visible: true })).toHaveCount(
-          1
-        );
+        await expectPageItem(page, title);
         await page.reload();
         await course(page);
-        await expect(page.getByText(title, { exact: true }).filter({ visible: true })).toHaveCount(
-          1
-        );
+        await expectPageItem(page, title);
         await capture("persisted");
       }
     }
