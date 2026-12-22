@@ -32,9 +32,9 @@ import {
   type User,
 } from "../lib/portal-utils";
 import { subscribeClock } from "../lib/hooks/use-clock";
+import { afterExit } from "../lib/view-transition";
 import { longDate } from "./views/calendar/calendar-constants";
 import { navItems, type Screen } from "./portal-types";
-import * as m from "motion/react-m";
 import type { CourseActivity, CourseGradebook } from "../lib/firebase-classroom-client";
 import type { CommunicationReadCursor, MessageThreadSummary } from "../lib/communications.ts";
 import type { ManagedCourse } from "../lib/course-management";
@@ -87,13 +87,6 @@ const Classroom = lazy(() => import("./Classroom"));
 
 const FOCUSABLE_POPOVER_ITEMS = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
-/*
-  Resorte críticamente amortiguado del sistema. `MotionConfig` del portal ya
-  degrada a cambio inmediato cuando el usuario pide movimiento reducido, así
-  que aquí sólo se declara la física.
-*/
-// Implements: REQ-NOTIF-09
-const PANEL_SPRING = { type: "spring", stiffness: 340, damping: 28 } as const;
 const subscribeShortcut = () => () => {};
 const shortcutSnapshot = () => (/mac|iphone|ipad/i.test(navigator.userAgent) ? "⌘K" : "Ctrl K");
 const shortcutServerSnapshot = () => "Ctrl K";
@@ -214,7 +207,9 @@ export const PortalHeader = memo(function PortalHeader({
   );
   const account = useRef<HTMLDetailsElement>(null);
   const notificationsMenu = useRef<HTMLDetailsElement>(null);
+  const notificationsPanel = useRef<HTMLDivElement>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notificationsMounted, setNotificationsMounted] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
 
   useDismissablePopovers(account, notificationsMenu);
@@ -241,7 +236,22 @@ export const PortalHeader = memo(function PortalHeader({
     if (menu) menu.open = false;
   }, []);
 
-  const notificationContent = notificationsOpen ? (
+  const handleNotificationsToggle = () => {
+    const open = notificationsMenu.current?.open ?? false;
+    setNotificationsOpen(open);
+
+    if (open) {
+      setNotificationsMounted(true);
+      return;
+    }
+
+    if (!notificationsPanel.current) return;
+    afterExit(notificationsPanel.current, () => {
+      if (!notificationsMenu.current?.open) setNotificationsMounted(false);
+    });
+  };
+
+  const notificationContent = notificationsMounted ? (
     <NotificationList
       items={notifications}
       loading={notificationsLoading}
@@ -302,7 +312,7 @@ export const PortalHeader = memo(function PortalHeader({
         <details
           className="notifications-menu"
           data-requirement="Implements: REQ-NOTIF-01 REQ-NOTIF-08 REQ-COMM-02 REQ-COMM-08"
-          onToggle={(event) => setNotificationsOpen(event.currentTarget.open)}
+          onToggle={handleNotificationsToggle}
           ref={notificationsMenu}
         >
           <summary
@@ -317,36 +327,23 @@ export const PortalHeader = memo(function PortalHeader({
               weight={unreadCommunications > 0 ? "fill" : "regular"}
             />
             {unreadCommunications > 0 && (
-              <m.span
-                animate={{ scale: 1 }}
-                className="header-notification-count num"
-                initial={{ scale: 0.86 }}
-                key={unreadCommunications}
-                transition={PANEL_SPRING}
-              >
+              <span className="header-notification-count num" key={unreadCommunications}>
                 {unreadCommunications > 99 ? "99+" : unreadCommunications}
-              </m.span>
+              </span>
             )}
           </summary>
-          {/*
-            El contenido se monta al abrir para que el resorte de entrada corra
-            en cada apertura: `details` conserva sus hijos montados y una
-            animación declarada sobre ellos sólo se vería la primera vez.
-          */}
-          {notificationsOpen && !mobile && (
-            <m.div
-              animate={{ opacity: 1, y: 0, scale: 1 }}
+          {notificationsMounted && !mobile && (
+            <div
               aria-labelledby="notification-panel-title"
               className="notification-popover"
-              initial={{ opacity: 0, y: -6, scale: 0.98 }}
+              ref={notificationsPanel}
               role="group"
-              transition={{ ...PANEL_SPRING, opacity: { duration: 0.12 } }}
             >
               {notificationContent}
-            </m.div>
+            </div>
           )}
         </details>
-        {mobile && notificationsOpen && (
+        {mobile && notificationsMounted && (
           <Suspense fallback={null}>
             <MobileNotificationsDrawer onClose={closeNotifications} open={notificationsOpen}>
               {notificationContent}
@@ -636,7 +633,7 @@ export function PortalMainView({
               </Deferred>
             )}
             {screen === "notifications" && (
-              <Deferred fallback={<CommunicationsSkeleton teaching={user.role !== "student"} />}>
+              <Deferred fallback={<CommunicationsSkeleton />}>
                 <CommunicationsCenter
                   activity={activity}
                   connectionError={communicationError}

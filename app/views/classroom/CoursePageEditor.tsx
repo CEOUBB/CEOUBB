@@ -56,6 +56,7 @@ import {
   type PageSectionView,
 } from "../../../lib/course-page";
 import { useHydratedReducedMotion } from "../../../lib/hooks/use-hydrated-reduced-motion";
+import { afterExit } from "../../../lib/view-transition";
 import { persistDefaultEditor, readDefaultEditor } from "../../../lib/publication-workflow";
 import { toast } from "../../../lib/toast";
 import { PageSectionsView, type ComposeSeed } from "./CoursePage";
@@ -169,24 +170,30 @@ function ActionMenu({
               `${Math.round(document.documentElement.clientWidth - anchor.right)}px`
             );
             menu.style.setProperty("--menu-y", `${Math.round(anchor.bottom + 6)}px`);
+            menu.style.transformOrigin = "";
           }
           setOpen(true);
         }}
         onToggle={(event) => {
+          const menu = event.currentTarget;
+
           if (event.newState !== "open") {
-            setOpen(false);
-            onClose?.();
+            afterExit(menu, () => {
+              if (menu.matches(":popover-open")) return;
+              setOpen(false);
+              onClose?.();
+            });
             return;
           }
-          const menu = event.currentTarget;
           const anchor = buttonRef.current?.getBoundingClientRect();
-          const { height } = menu.getBoundingClientRect();
+          const height = menu.offsetHeight;
 
           if (anchor && anchor.bottom + 6 + height > window.innerHeight - 8) {
             menu.style.setProperty(
               "--menu-y",
               `${Math.round(Math.max(8, anchor.top - height - 6))}px`
             );
+            menu.style.transformOrigin = "bottom right";
           }
           menu.querySelector<HTMLButtonElement>("[role=menuitem]:not(:disabled)")?.focus();
         }}
@@ -1495,7 +1502,6 @@ const EditableSection = memo(function EditableSection({
                 onClick={() => onStartRename(section.id)}
                 type="button"
               >
-                <span aria-hidden="true" className="page-section-mark" />
                 <span className="page-section-title">{section.title}</span>
                 <PencilSimple aria-hidden="true" className="page-section-pencil" size={15} />
                 <span className="sr-only">Cambiar nombre</span>

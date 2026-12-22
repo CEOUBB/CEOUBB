@@ -190,7 +190,7 @@ export function ExpandableActionBar({
     >
       <div
         ref={trackRef}
-        className={`relative inline-flex max-w-full items-center overflow-hidden rounded-full border border-(--border-hairline) bg-white/95 shadow-2xl backdrop-blur-xl [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${
+        className={`relative inline-flex max-w-full items-center overflow-hidden rounded-full bg-(--surface-card) shadow-(--shadow-2) [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${
           SIZE_CLASS[size]
         } ${classNames?.track ?? ""}`.trim()}
       >

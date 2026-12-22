@@ -4,14 +4,13 @@ import { useId, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  CaretDown,
   CheckCircle,
   DownloadSimple,
   Eye,
-  FileCsv,
   UploadSimple,
   WarningCircle,
 } from "@phosphor-icons/react";
+import { Fold } from "../../../components/Fold";
 import type { EnrollmentImportPreview, EnrollmentImportStatus } from "../../../lib/bulk-enrollment";
 import { formatChileanDecimal, formatChileanInteger } from "../../../lib/format-numbers";
 
@@ -35,13 +34,7 @@ type Notice = {
 
 const EMPTY_NOTICE: Notice = { text: "", tone: "info" };
 
-export function EnrollmentImport({
-  sectionId,
-  sectionLabel,
-}: {
-  sectionId: string;
-  sectionLabel: string;
-}) {
+export function EnrollmentImport({ sectionId }: { sectionId: string }) {
   const inputId = useId();
   const helpId = useId();
   const csvRef = useRef("");
@@ -154,23 +147,7 @@ export function EnrollmentImport({
   };
 
   return (
-    /*
-      Matricular por CSV es una tarea puntual de inicio de semestre, no lo que
-      el docente viene a ver: plegada, la nómina queda arriba y el formulario
-      deja de competir con ella. Un `details` da el plegado sin estado propio.
-    */
-    <details className="enrollment-import" aria-labelledby={`${inputId}-title`}>
-      <summary>
-        <span className="enrollment-import-icon" aria-hidden="true">
-          <FileCsv size={22} weight="duotone" />
-        </span>
-        <span className="enrollment-import-title">
-          <strong id={`${inputId}-title`}>Carga masiva de matrículas</strong>
-          <small>{sectionLabel} · Previsualiza cada cambio antes de aplicarlo.</small>
-        </span>
-        <CaretDown aria-hidden="true" className="enrollment-import-caret" size={17} />
-      </summary>
-
+    <Fold className="enrollment-import" title="Carga masiva de matrículas">
       <div className="enrollment-file-field">
         <label htmlFor={inputId}>Archivo de estudiantes</label>
         <p id={helpId}>CSV UTF-8 con columnas nombre y correo; acepta coma o punto y coma.</p>
@@ -302,7 +279,7 @@ export function EnrollmentImport({
           </div>
         </div>
       )}
-    </details>
+    </Fold>
   );
 }
 

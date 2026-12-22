@@ -72,6 +72,10 @@ const PageSectionBlock = memo(function PageSectionBlock({
   openAttachment: OpenAttachment;
 }) {
   const anchor = sectionAnchor(section.id);
+  const [opened, setOpened] = useState(!collapsed);
+
+  if (!collapsed && !opened) setOpened(true);
+
   return (
     <section
       aria-labelledby={`${anchor}-title`}
@@ -96,8 +100,8 @@ const PageSectionBlock = memo(function PageSectionBlock({
         </h2>
         <VisibilityNote hidden={section.hidden} noun="sección" publishAt={section.publishAt} />
       </header>
-      <div className="page-section-body" hidden={collapsed} id={`${anchor}-body`}>
-        {!collapsed &&
+      <div className="page-section-body" id={`${anchor}-body`} inert={collapsed}>
+        {opened &&
           (section.items.length === 0 ? (
             <p className="page-section-empty">Esta sección aún no tiene contenido.</p>
           ) : (
