@@ -35,6 +35,7 @@ export async function portalScenario(
       "public.privacy": "/privacidad",
       "public.terms": "/terminos",
       "public.accessibility": "/accesibilidad",
+      "public.delete-account": "/eliminar-cuenta",
       "public.preview": "/preview/docente",
       "public.not-found": "/qa-missing-page",
     };

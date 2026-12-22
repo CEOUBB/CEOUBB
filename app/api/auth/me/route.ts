@@ -1,9 +1,10 @@
-import { eq } from "drizzle-orm";
+import { and, asc, eq, gt } from "drizzle-orm";
 import { getDb } from "../../../../db/index.ts";
 import {
   adeccaImports,
   assistantAssignments,
   gradeAuditLogs,
+  matriculas,
   matriculasPendientes,
   moodleImports,
   secciones,
@@ -73,6 +74,26 @@ export async function GET(request: Request) {
   );
 }
 
+async function enrolledSectionIds(userId: string): Promise<string[]> {
+  const db = getDb();
+  const sectionIds: string[] = [];
+  let page: { id: string }[];
+
+  do {
+    page = await db
+      .select({ id: matriculas.seccionId })
+      .from(matriculas)
+      .where(
+        and(eq(matriculas.usuarioId, userId), gt(matriculas.seccionId, sectionIds.at(-1) ?? ""))
+      )
+      .orderBy(asc(matriculas.seccionId))
+      .limit(MAX_PAGE_SIZE);
+    sectionIds.push(...page.map(({ id }) => id));
+  } while (page.length === MAX_PAGE_SIZE);
+
+  return sectionIds;
+}
+
 // Implements: REQ-DATA-01, REQ-API-02, REQ-SEC-13, REQ-SEC-14
 export async function DELETE(request: Request) {
   const origin = request.headers.get("origin");
@@ -105,8 +126,9 @@ export async function DELETE(request: Request) {
   }
 
   try {
+    const sectionIds = await enrolledSectionIds(user.id);
     await revokeFirebaseAccess(user.id, true);
-    await deleteFirebaseAccountData(user.id);
+    await deleteFirebaseAccountData(user.id, sectionIds);
     if (user.photoUrl && !user.id.startsWith("dev:")) {
       try {
         const uid = firebaseUid(user.id);

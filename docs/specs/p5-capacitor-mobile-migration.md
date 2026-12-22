@@ -366,6 +366,8 @@ Reglas de ejecución (skill `spec-driven-development` §6):
 - [ ] **TASK-19:** Verificación manual en dispositivo Android real (checklist §7.2), con AAB firmado instalado.
       Verificación: checklist §7.2 completo, con evidencia registrada en `PLAN.md`
       **Pendiente — no ejecutable por el agente.** El entorno de desarrollo no tiene Android SDK ni dispositivo: `assembleDebug` y `bundleRelease` nunca se corrieron. Registrado en `PLAN.md` como trabajo activo.
+- [x] **TASK-21:** Google Play upload key. The Play bundle is signed with the owner's local upload key (SHA-1 `FB:6D:E5:BF:9C:40:C9:54:DE:AE:06:66:BF:A3:B9:EA:1E:70:73:CF`). `release-android.yml` publishes the bundle unsigned as `ceoubb-play-sin-firmar`, so that private key never reaches GitHub. The APK attached to each GitHub release keeps its existing key. _(REQ-CAP-13)_
+      After Play App Signing creates the app signing key, register its SHA-1 and SHA-256 in Firebase and `assetlinks.json` before the first public release.
 - [x] **TASK-20:** Auditoría de trazabilidad y cierre: cada `REQ-CAP-XX` tiene al menos un marcador `Implements:` en el árbol; actualizar `PLAN.md` con estado y deuda declarada (kill-switch de versión, iOS diferido, virtualización condicionada) y archivar en `PLAN_ARCHIVE.md`.
       Verificación: `git grep -o "REQ-CAP-[0-9]*b\?" -- '*.ts' '*.tsx' '*.rules' | sort -u` cubre todos los REQ de §3
 
