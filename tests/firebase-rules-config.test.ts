@@ -38,7 +38,7 @@ test("REQ-EMU-06: CI contiene un gate independiente con Java 21", async () => {
   assert.ok(end > start);
   assert.match(job, /name: Firebase Rules Emulator/);
   assert.match(job, /timeout-minutes: 10/);
-  assert.match(job, /actions\/setup-java@v4/);
+  assert.match(job, /actions\/setup-java@v6/);
   assert.match(job, /distribution: "temurin"/);
   assert.match(job, /java-version: "21"/);
   assert.match(job, /~\/\.cache\/firebase\/emulators/);
