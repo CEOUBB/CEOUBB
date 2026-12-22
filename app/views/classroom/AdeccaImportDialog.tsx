@@ -34,7 +34,7 @@ function formatBytes(value: number) {
   return `${bytesFormatter.format(amount)} ${units[unitIndex]}`;
 }
 
-export function AdeccaImportDialog({ course, onClose }: { course: Course; onClose: () => void }) {
+export function AdeccaImportDialog({ course }: { course: Course }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const resultActionRef = useRef<HTMLButtonElement>(null);
@@ -178,10 +178,7 @@ export function AdeccaImportDialog({ course, onClose }: { course: Course; onClos
             cancelImport();
           }
         }}
-        onClose={() => {
-          reset();
-          onClose();
-        }}
+        onClose={reset}
         ref={dialogRef}
       >
         <div className="moodle-import-dialog__header">

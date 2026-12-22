@@ -18,7 +18,7 @@ function downloadReport(report: MoodleImportReport) {
 }
 
 // Implements: REQ-MOODLE-11
-export function MoodleImportDialog({ course, onClose }: { course: Course; onClose: () => void }) {
+export function MoodleImportDialog({ course }: { course: Course }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputId = useId();
   const [prepared, setPrepared] = useState<PreparedCourseImport | null>(null);
@@ -92,7 +92,6 @@ export function MoodleImportDialog({ course, onClose }: { course: Course; onClos
         onCancel={(event) => {
           if (running) event.preventDefault();
         }}
-        onClose={onClose}
         ref={dialogRef}
       >
         <div className="moodle-import-dialog__header">

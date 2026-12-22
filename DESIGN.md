@@ -356,6 +356,21 @@ The latest announcement takes one line. Below it, each section of the page is a 
 
 Align the section picker with the top of the course editor. Group the code, section and period under the course name. Place the classroom shortcut beside the name. Keep the selected tab visible above its fields. On phones, scroll the section picker horizontally and stack form fields.
 
+### Folds
+
+Use `components/Fold.tsx` for setup that a person touches a few times per term: grade weights, record closing, new quiz, participant import, resource authoring. The fold is one sheet with a title, an optional short hint and a caret. It stays closed when the screen already has content and opens by itself only when there is nothing else to do. Never hide the main task of the screen in a fold.
+
+### Notas, corrección y publicación
+
+- **Gradebook.** The matrix comes first. Search and filters appear above ten students, pagination only with more than one page, and the history button of a cell shows on hover, focus and touch.
+- **Notas del estudiante.** One row per assessment: name, one line of weight, date and state, and the grade. The simulation and the receipt open with the row. The integrity code of a submission lives inside the receipt.
+- **Corrección.** Queue, document and grade on three sheets. The bar sits on the paper with the name of the view, the course and one progress figure. State each fact once.
+- **Publicación.** The title is written in Merriweather straight on the paper, without a field frame. The editor toolbar scrolls in one row on the phone.
+
+### Configuración y administración
+
+Each panel is a sheet with a title and, at most, one short note. Accounts show the role inside the select that changes it, never as a second column. An archived period only says "Archivado".
+
 ### Agenda
 
 Show up to three upcoming dates as rows of one sheet: day, title with its course, and the time left. Only the time left takes the urgent ink, and only when the date is near. The whole row opens the course. Link to the calendar when there are more dates. Use Santiago time. Combine a dated assessment and its published deadline only when section, title and day match. A date alone does not imply that a submission is missing.
@@ -366,11 +381,11 @@ Ayuda, contacto, preguntas frecuentes y políticas son documentos de lectura: ca
 
 ### Estados como texto
 
-Rol, estado de período, estado de corrección, tipo de recurso, tramo de beneficio y suma de ponderaciones se escriben como texto de 12.5 a 13px: neutro para lo descriptivo, verde (`state-ok`) para lo correcto, abierto o al día, ámbar (`state-pending`) para lo pendiente, como "Por responder", y `danger` para lo vencido. No se dibujan como píldoras. Las acciones de contenido ("Modificar", "Eliminar") quedan visibles en cada publicación; "Eliminar" se separa 24px, va en `danger` y siempre pide confirmación en línea.
+Rol, estado de período, estado de corrección, tipo de recurso, tramo de beneficio y suma de ponderaciones se escriben como texto de 13px: neutro para lo descriptivo, verde (`state-ok`) para lo correcto, abierto o al día, ámbar (`state-pending`) para lo pendiente, como "Por responder", y `danger` para lo vencido. No se dibujan como píldoras. Las acciones de contenido ("Modificar", "Eliminar") quedan visibles en cada publicación; "Eliminar" se separa 24px, va en `danger` y siempre pide confirmación en línea.
 
 ### Calendar
 
-**Agenda y línea de tiempo.** La cabecera de página lleva "Calendario", un resumen de una línea del período visible y "Nuevo bloque". Debajo, una barra de una sola línea: "Hoy", flechas de período, el título del rango (que abre el selector de fecha) y el conmutador de vista. A la izquierda, una columna de 272px sobre el escritorio, como el riel, con el mes mínimo, "Lo que viene" y "Ramos"; a la derecha, la hoja de la vista. "Lo que viene" es una hoja con las evaluaciones y entregas de los próximos 28 días (máximo 8): marca de separador, título, ramo, cuenta regresiva en `danger` si es hoy o pronto y la acción "Planificar estudio", que en escritorio aparece al pasar o enfocar la fila. "Ramos" filtra por sección en filas de 34px; un ramo oculto pasa a tinta tenue y su marca queda como contorno de 1.5px en su tono. La columna se pliega a mano, la elección se guarda en el dispositivo y desaparece sola cuando el contenedor `planner` mide menos de 880px.
+**Agenda y línea de tiempo.** La cabecera de página lleva "Calendario", un resumen de una línea del período visible y "Nuevo bloque". Debajo, una barra de una sola línea: "Hoy", flechas de período, el título del rango (que abre el selector de fecha) y el conmutador de vista. A la izquierda, una columna de 272px sobre el escritorio, como el riel, con el mes mínimo, "Lo que viene" y "Ramos"; a la derecha, la hoja de la vista. "Lo que viene" lista las evaluaciones y entregas de los próximos 28 días (máximo 8) sobre la misma columna: marca de separador, título en una línea y, debajo, ramo y cuenta regresiva en `danger` si es hoy o pronto y la acción "Planificar estudio", que en escritorio aparece al pasar o enfocar la fila. "Ramos" filtra por sección en filas de 34px; un ramo oculto pasa a tinta tenue y su marca queda como contorno de 1.5px en su tono. La columna se pliega a mano, la elección se guarda en el dispositivo y desaparece sola cuando el contenedor `planner` mide menos de 880px.
 
 **Vistas.** Día, semana, mes y una agenda continua de cuatro semanas; la vista elegida se guarda en el dispositivo. El conmutador es un relleno tranquilo fuerte con la opción elegida como hoja de control.
 
@@ -384,7 +399,7 @@ Rol, estado de período, estado de corrección, tipo de recurso, tramo de benefi
 
 **Popovers.** Creación rápida (344px), detalle académico (328px), selector de fecha (300px) y atajos (288px) usan la capa superior nativa: hoja con radio `lg` y sombra flotante, sin fondo que bloquee. La creación rápida abre junto al rango elegido; el detalle académico ofrece "Ir al aula" y "Planificar estudio".
 
-**Teléfono.** Hasta 767px el `h1` queda oculto a la vista y el resumen desaparece; el título del rango pasa a barra de aplicación (21px, peso 700) al frente de la barra y el conmutador ocupa su propia fila. "Nuevo bloque" se convierte en un botón flotante de 56px con radio `xl` y sombra azulada sobre la navegación inferior. La vista de día suma una tira semanal (abreviatura de 11px, número de 17px en círculo de 38px y puntos de 5px por ramo; el día elegido en `primary-tint`, hoy en azul pleno) y oculta la cabecera de la cuadrícula, porque la tira ya nombra el día. Las filas miden 54px y el canal 46px; la semana compacta baja el canal a 38px, usa 10px en zona, horas y abreviaturas y reduce los chips al icono. En el mes las celdas miden 54px, los eventos pasan a puntos de 5px y la selección pasa al número. Los popovers se vuelven hojas inferiores a todo el ancho, de 88dvh como máximo, con radio `xl` arriba, agarradera de 36 por 4px y fondo oscurecido al 32%; sus acciones crecen a 44px. Crear un bloque abre directamente el diálogo completo.
+**Teléfono.** Hasta 767px el `h1` queda oculto a la vista y el resumen desaparece; el título del rango pasa a barra de aplicación (18px, peso 700) al frente de la barra y el conmutador ocupa su propia fila. "Nuevo bloque" se convierte en un botón flotante de 56px con radio `xl` y sombra azulada sobre la navegación inferior. La vista de día suma una tira semanal (abreviatura de 11px, número de 17px en círculo de 38px y puntos de 5px por ramo; el día elegido en `primary-tint`, hoy en azul pleno) y oculta la cabecera de la cuadrícula, porque la tira ya nombra el día. Las filas miden 54px y el canal 46px; la semana compacta baja el canal a 38px, usa 10px en zona, horas y abreviaturas y reduce los chips al icono. En el mes las celdas miden 54px, los eventos pasan a puntos de 5px y la selección pasa al número. Los popovers se vuelven hojas inferiores a todo el ancho, de 88dvh como máximo, con radio `xl` arriba, agarradera de 36 por 4px y fondo oscurecido al 32%; sus acciones crecen a 44px. Crear un bloque abre directamente el diálogo completo.
 
 **Controles.** `--planner-control` mide 36px con puntero fino y 44px con puntero grueso (Hoy, flechas, rango y conmutador); los días del mes mínimo pasan de 32 a 40px.
 
@@ -394,7 +409,7 @@ Rol, estado de período, estado de corrección, tipo de recurso, tramo de benefi
 
 ### Avisos y mensajes
 
-**Estructura.** Cabecera de página con un resumen de una línea y, si hay pendientes, "Marcar todo como leído" como botón secundario de 36px. Debajo, dos bloques separados 36px (32px en el teléfono): "Sin leer" y "Historial", en `section-title`; la cuenta de "Sin leer" va a 15px peso 600 en tinta tenue y en cifras tabulares.
+**Estructura.** Cabecera de página sin resumen y, si hay pendientes, "Marcar todo como leído" como botón secundario de 36px. Debajo, dos bloques separados 36px (32px en el teléfono): "Sin leer" y "Historial", en `section-title`; la cuenta de "Sin leer" va a 15px peso 600 en tinta tenue y en cifras tabulares.
 
 **Banda sin leer.** Cada sección con novedades es un separador apilado: hoja blanca con la esquina superior izquierda recta, sombra de separador y la pestaña de 24px con el código. La cabecera de 50px en `--tone-wash` lleva el nombre (15px, 650, una línea), "N nuevos" (13px, 550) y la acción de marcar la sección como leída (36px; 44px con puntero grueso), todo en `--tone-ink`. Las filas miden 60px (68px en el teléfono): marca, título de 15px peso 600 y detalle de 13px a dos líneas como máximo, y la hora de 12.5px a la derecha. Se ve la primera novedad; detrás asoman una hoja de 7px con sangría de 16px (escritorio al 45%) y, con dos o más ocultas, otra de 6px con sangría de 32px (escritorio al 80%). "Ver N más" despliega hasta cuatro y el resto se cuenta en una línea de 12.5px. Las pilas forman una rejilla `auto-fill` de 300px como mínimo con 46px entre filas, para la pestaña, y 20px entre columnas; una columna en el teléfono. Sin pendientes, una hoja "Todo al día" con el icono en `state-ok`.
 
@@ -443,7 +458,8 @@ El movimiento explica continuidad, nunca decora. Todo vive en `app/globals.css` 
 
 - **Don't** apply these tokens to the access screen or to root selectors outside the block. The access screen owns its composition.
 - **Don't** use blue as decoration or vermilion for anything that is not urgent, unread or wrong.
-- **Don't** dibujar líneas divisorias entre cabecera, riel, pie o filas.
+- **Don't** dibujar líneas divisorias entre cabecera, riel, pie o filas. Inside this scope `--border-hairline` is transparent; only tables written in course content restore it.
+- **Don't** repeat a fact on the same screen: a count in the title and again in the summary, a state as text and again as a disabled action, an email in two panels.
 - **Don't** poner rótulos pequeños en mayúsculas, píldoras de etiqueta ni textos sobre los títulos.
 - **Don't** usar `transition: all`, gradientes de texto, resplandores saturados ni emojis como iconos; los iconos son de `@phosphor-icons/react`.
 - Keep content still on hover. A small shift of a directional icon can clarify a destination.

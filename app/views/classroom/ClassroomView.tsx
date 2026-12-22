@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import type { Tab } from "./classroom-utils";
 import { LockKey, PencilSimpleLine, Plus, Tray } from "@phosphor-icons/react";
@@ -93,11 +93,18 @@ function ClassroomActions({
   // Implements: REQ-PERF-LOAD-01
   const [importsMounted, setImportsMounted] = useState(false);
   const importsRef = useRef<HTMLDetailsElement>(null);
-  const closeImports = () => {
-    if (!importsRef.current) return;
-    importsRef.current.open = false;
-    importsRef.current.querySelector("summary")?.focus();
-  };
+
+  useEffect(() => {
+    const onPointerDown = (event: PointerEvent) => {
+      const menu = importsRef.current;
+
+      if (menu?.open && event.target instanceof Node && !menu.contains(event.target))
+        menu.open = false;
+    };
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => window.removeEventListener("pointerdown", onPointerDown);
+  }, []);
+
   return (
     <div className="classroom-meta">
       {canTeach && (
@@ -120,8 +127,8 @@ function ClassroomActions({
               <summary>Importar contenidos</summary>
               {importsMounted && (
                 <div className="classroom-import-actions">
-                  {canTeach && <MoodleImportDialog course={course} onClose={closeImports} />}
-                  {canTeach && <AdeccaImportDialog course={course} onClose={closeImports} />}
+                  {canTeach && <MoodleImportDialog course={course} />}
+                  {canTeach && <AdeccaImportDialog course={course} />}
                 </div>
               )}
             </details>

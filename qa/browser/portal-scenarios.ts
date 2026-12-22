@@ -243,7 +243,7 @@ export async function portalScenario(
           .locator(".planner-upcoming-open")
           .filter({ hasText: "Informe individual QA" });
         await expect(report).toHaveCount(1);
-        await expect(report).toContainText("Entrega · 40% de la nota");
+        await expect(report).toHaveAttribute("aria-label", /Entrega · 40% de la nota/);
       }
     } else if (id === "calendar.agenda") {
       await page.getByRole("button", { name: "Agenda", exact: true }).click();
