@@ -9,7 +9,9 @@
 - Fixed, Firebase rules: an account with an `authRevocations/{uid}` document (created when closing a session in Settings) exceeded two platform limits. Teachers and assistants could not edit posts, hidden items or trash (1000 expressions per request); students could not register a submission (10 document lookups per request). `managesSectionContent` now reads the rank and the section role once, and `sectionIsWritable` and `validSubmission` rely on `get()` failing closed. Covered in `tests/firebase-rules.test.ts`. Rules deployment is manual: publish Firestore and Storage rules after merging.
 - Open, Storage rules: Firebase documents a maximum of two Firestore documents per Storage evaluation, and course uploads read five (revocation, account, enrollment, section and period). The emulator does not enforce it; production behaviour was not checked.
 - Open, accounts list: `GET /api/admin/users` paginates without `orderBy`, so page contents are not guaranteed to be stable.
-- Open, `e2e/`: no workflow runs it. The suite loads again, but 23 of its 35 Chromium cases fail, mostly on retired interface text; retire them or move them to `qa/`.
+- Retired, `e2e/`, `playwright.config.ts` and `test:e2e`: no workflow ran them and 23 of 35 Chromium cases failed, mostly on retired interface text. What was still unique moved to the QA scenarios `calendar.gestures` and `calendar.shortcuts` and to `tests/firebase-subscriptions.test.ts` (partial subscription failures, calendar pages over 200 records, atomic recurrence).
+- Not carried over: skeleton geometry parity against the loaded view, exact calendar control heights and month grid keyboard navigation.
+- Open, calendar: on desktop, dragging over empty hours to create a block opens the quick create popover on `pointerup` and Chromium closes it at once as a light dismiss (`usePlannerDrag.ts`, `CalendarPopover.tsx`). Clicking an hour works, and so does the compact dialog. `calendar.gestures` therefore creates by click and says nothing about drag creation; add it when the defect is fixed.
 
 ## Handoff: QA state gallery and faster runs, 2026-12-22
 

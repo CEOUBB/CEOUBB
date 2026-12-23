@@ -33,6 +33,7 @@
   "tests/firebase-mappers.test.ts": "5cbc80506cd06854792a7172fa583427672b93c0a3df51b67b6978467b1ad6d4",
   "tests/firebase-rules-config.test.ts": "9cd2d04edd849814fb0471d1722a6faa94967380024d9c67f9fa4c311f97d397",
   "tests/firebase-rules.test.ts": "88f7bc3ed85bb3f2baa2383da49220efaa8dcce53f57e47bdd7187beac76580e",
+  "tests/firebase-subscriptions.test.ts": "6401a4ef74211c025e22e1a9bfbb1229169f81f03f2f688f6c6dae01126181f7",
   "tests/grade-audit.test.ts": "e2d1c17c13b99be00b5440635c386d42fcfb1dded988dfbbb262d9c2d66575bd",
   "tests/grade-feedback.test.ts": "17b877d26afc66f91db06efa1e3dffcc3519b1180111d9f3ac00e037d56d836e",
   "tests/grade-history.test.ts": "db9e917c93ed48a2d288e7c129ee63b066e6313909f7c929bbf0fac194b0df62",

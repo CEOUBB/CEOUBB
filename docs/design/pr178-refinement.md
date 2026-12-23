@@ -18,7 +18,7 @@ Se descartaron el chip verde truncado, la doble verificación, los halos de guar
 
 ## Verificación
 
-La prueba `e2e/pr178-refinement.spec.ts` monta los componentes reales con datos sintéticos y callbacks aislados, siguiendo el patrón existente de comunicaciones. No verifica persistencia en Firebase ni modifica datos remotos.
+La prueba `e2e/pr178-refinement.spec.ts`, retirada el 2026-12-23, montaba los componentes reales con datos sintéticos y callbacks aislados. Hoy esas pantallas se recorren en los escenarios de `qa/`. Aquella prueba no verificaba persistencia en Firebase ni modificaba datos remotos.
 
 - Aprobado: compilación de producción, 616 pruebas unitarias, 25 pruebas de integración, 35 invariantes, 69 sellos de integridad y 31 specs.
 - Aprobado: recorridos a 1440 y 390 px con guardado, error, cancelación y foco inicial seguro en el descarte. Capturas locales en `.impeccable/review/pr178-*.png`.
