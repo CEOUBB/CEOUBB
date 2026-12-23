@@ -539,6 +539,26 @@ test("callable mutations reject a period archived after preflight authorization"
   }
 });
 
+test("the Worker redirects plain HTTP on the public domain and nothing else", async () => {
+  const source = (
+    await readFile(new URL("../cloudflare-worker.js", import.meta.url), "utf8")
+  ).replace(
+    /import worker,\s*\{[\s\S]*?\}\s*from "\.\/\.open-next\/worker\.js";/,
+    `const worker = { fetch: async () => new Response("app") };
+     class BucketCachePurge {} class DOQueueHandler {} class DOShardedTagCache {}`
+  );
+  const { default: handler } = await import(
+    `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`
+  );
+  const redirected = await handler.fetch(new Request("http://ceoubb.com/faq?a=1"), {}, {});
+  assert.equal(redirected.status, 308);
+  assert.equal(redirected.headers.get("location"), "https://ceoubb.com/faq?a=1");
+
+  for (const url of ["https://ceoubb.com/", "http://localhost:8787/", "http://notceoubb.com/"]) {
+    assert.equal((await handler.fetch(new Request(url), {}, {})).status, 200, url);
+  }
+});
+
 test("ZIP expansion uses a bounded output buffer and rejects understated sizes", async () => {
   const real = require("fflate");
   const allocations = [];

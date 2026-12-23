@@ -6,7 +6,7 @@ import dynamic from "next/dynamic";
 import type { Course } from "../../../lib/courses.ts";
 import type { ClassroomState } from "../../../lib/firebase/posts.ts";
 import { watchQuizzes } from "../../../lib/firebase/quizzes.ts";
-import type { QuizDefinition } from "../../../lib/quizzes.ts";
+import type { QuizSummary } from "../../../lib/quizzes.ts";
 import type { Note } from "./classroom-utils.ts";
 import { QuizListSkeleton } from "../ViewSkeletons";
 
@@ -33,7 +33,7 @@ export function QuizzesSection({
   readOnly: boolean;
   note: (text: string, tone?: Note["tone"]) => void;
 }) {
-  const [quizzes, setQuizzes] = useState<QuizDefinition[]>([]);
+  const [quizzes, setQuizzes] = useState<QuizSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [retry, setRetry] = useState(0);
@@ -47,7 +47,6 @@ export function QuizzesSection({
     () =>
       watchQuizzes(
         course.id,
-        canTeach,
         (next) => {
           setQuizzes(next);
           setError("");
@@ -59,7 +58,7 @@ export function QuizzesSection({
           setLoading(false);
         }
       ),
-    [canTeach, course.id, retry]
+    [course.id, retry]
   );
 
   const unavailable = error && (

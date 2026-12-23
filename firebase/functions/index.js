@@ -252,6 +252,7 @@ exports.publishQuiz = onCall(APP_CHECK_OBSERVATION_OPTIONS, async (request) => {
     const lockRef = courseRef.collection("quizGradeItems").doc(next.gradeItemId);
     const quizRef = courseRef.collection("quizzes").doc();
     const keyRef = courseRef.collection("quizKeys").doc(quizRef.id);
+    const catalogRef = courseRef.collection("meta").doc("quizzes");
     await db.runTransaction(async (transaction) => {
       await assertSectionWritable(db, next.courseId, transaction);
       const [gradebook, lock] = await transaction.getAll(gradebookRef, lockRef);
@@ -287,6 +288,23 @@ exports.publishQuiz = onCall(APP_CHECK_OBSERVATION_OPTIONS, async (request) => {
         createdBy: actor.actorUid,
         createdAt,
       });
+      // Implements: REQ-QUIZ-03
+      transaction.set(
+        catalogRef,
+        {
+          items: {
+            [quizRef.id]: {
+              title: next.title,
+              description: next.description,
+              durationMinutes: next.durationMinutes,
+              gradeItemId: next.gradeItemId,
+              questionCount: next.questions.length,
+              createdAt,
+            },
+          },
+        },
+        { merge: true }
+      );
       transaction.create(keyRef, {
         courseId: next.courseId,
         quizId: quizRef.id,

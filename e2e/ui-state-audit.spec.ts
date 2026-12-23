@@ -37,12 +37,13 @@ export function watchDirectMessages(_,__,onChange,onError){
 }
 export async function markCommunicationRead(){}
 export async function sendDirectMessage(){}
-export function watchQuizzes(_,__,onChange,onError){
+export function watchQuizzes(_,onChange,onError){
  if(quizAttempts++ === 0) onError('No se pudieron cargar los controles.'); else onChange([]);
  return ()=>{};
 }
 export async function publishQuiz(){}
 export async function loadOwnQuizResult(){}
+export async function loadQuizQuestions(){}
 export async function saveQuizAnswer(){}
 export async function startQuizAttempt(){}
 export async function submitQuizAttempt(){}

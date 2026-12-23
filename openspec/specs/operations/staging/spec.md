@@ -55,7 +55,7 @@ WHERE a Vercel Preview deployment is built for CEOUBB, the application SHALL use
 
 ### Requirement: Regional Security Parity (REQ-STG-05)
 
-The staging Firebase project SHALL host its default Firestore database in `southamerica-west1` and SHALL deploy the same Firestore rules, Storage rules, indexes and Cloud Functions source used for production.
+The staging Firebase project SHALL host its default Firestore database in `southamerica-west1` and SHALL deploy the same Firestore rules, Storage rules and indexes used for production. WHILE the Firebase projects have no active billing, the release workflow SHALL exclude Cloud Functions from both environments so that rules and web releases are not blocked.
 
 #### Scenario: Staging infrastructure is inventoried
 

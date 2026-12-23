@@ -16,7 +16,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Release Drafter
-        uses: release-drafter/release-drafter@v8
+        uses: release-drafter/release-drafter@219950ee989b0cc9e6515de35a006bb6686309b7 # release-drafter/release-drafter@v8
         with:
           config-name: release-drafter.yml
         env:

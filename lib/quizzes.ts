@@ -70,17 +70,13 @@ export type QuizImportResult = {
   warnings: QuizImportWarning[];
 };
 
-export type QuizDefinition = {
+export type QuizSummary = {
   id: string;
-  courseId: string;
   title: string;
   description: string;
   durationMinutes: number;
   gradeItemId: string;
-  status: "published";
-  questions: QuizQuestion[];
-  totalPoints: number;
-  createdBy: string;
+  questionCount: number;
   createdAt: string;
 };
 

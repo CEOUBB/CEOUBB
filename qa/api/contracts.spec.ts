@@ -538,9 +538,14 @@ test("api.functions.quiz @api @critical @area:quizzes", async ({ actor }) => {
       const cleanup = await student.api.delete(url, { headers: { Authorization: "Bearer owner" } });
       expect([200, 404]).toContain(cleanup.status());
     }
+    const quizUrl = documentsUrl(`courses/${QA_SECTIONS.active}/quizzes/${QA_IDS.apiQuiz}`);
+    const readQuiz = () =>
+      student.api.get(quizUrl, { headers: { Authorization: `Bearer ${student.token}` } });
+    expect((await readQuiz()).status()).toBe(403);
     const started = await callable(student, "startQuizAttempt", data);
     expect(started.status(), await started.text()).toBe(200);
     expect(await started.json()).toMatchObject({ result: { status: "active" } });
+    expect((await readQuiz()).status()).toBe(200);
     const saved = await student.api.post(
       documentsUrl("").replace(/documents\/$/, "documents:commit"),
       {
@@ -867,6 +872,14 @@ test("api.functions.publish-and-export @api @area:quizzes", async ({ actor }) =>
     durationMinutes: 10,
     questions: [{ sourceLine: 1, question: QA_QUESTION, answer: QA_ANSWER }],
   };
+  const catalogUrl = documentsUrl(`courses/${QA_SECTIONS.active}/meta/quizzes`);
+  const originalCatalog = z
+    .object({ fields: z.record(z.string(), z.unknown()) })
+    .parse(
+      await (
+        await teacher.api.get(catalogUrl, { headers: { Authorization: "Bearer owner" } })
+      ).json()
+    );
   let quizId: string | undefined;
   try {
     expect((await callable(student, "publishQuiz", data)).status()).toBe(403);
@@ -885,8 +898,23 @@ test("api.functions.publish-and-export @api @area:quizzes", async ({ actor }) =>
       { headers: { Authorization: `Bearer ${student.token}` } }
     );
     expect(key.status()).toBe(403);
+    const catalog = await student.api.get(catalogUrl, {
+      headers: { Authorization: `Bearer ${student.token}` },
+    });
+    expect(catalog.status()).toBe(200);
+    const listed = await catalog.text();
+    expect(listed).toContain(quizId);
+    expect(listed).not.toContain(QA_QUESTION.prompt);
     expect((await callable(teacher, "publishQuiz", data)).status()).toBe(400);
   } finally {
+    expect(
+      (
+        await teacher.api.patch(catalogUrl, {
+          headers: { Authorization: "Bearer owner" },
+          data: originalCatalog,
+        })
+      ).status()
+    ).toBe(200);
     if (quizId)
       for (const collection of ["quizzes", "quizKeys"])
         expect(

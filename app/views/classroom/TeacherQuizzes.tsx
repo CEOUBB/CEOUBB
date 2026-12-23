@@ -20,7 +20,7 @@ import {
   MAX_QUIZ_QUESTIONS,
   parseQuestionBank,
   type ImportedQuizQuestion,
-  type QuizDefinition,
+  type QuizSummary,
   type QuizImportWarning,
 } from "../../../lib/quizzes.ts";
 import { formatBytes } from "../../../lib/portal-utils.ts";
@@ -38,7 +38,7 @@ function QuizBuilderForm({
 }: {
   course: Course;
   classroom: ClassroomState;
-  quizzes: QuizDefinition[];
+  quizzes: QuizSummary[];
   readOnly: boolean;
   note: (text: string, tone?: Note["tone"]) => void;
 }) {
@@ -299,7 +299,7 @@ function QuizCatalogList({
 }: {
   course: Course;
   gradebook: ClassroomState["gradebook"];
-  quizzes: QuizDefinition[];
+  quizzes: QuizSummary[];
   loading: boolean;
   note: (text: string, tone?: Note["tone"]) => void;
 }) {
@@ -329,7 +329,7 @@ function QuizCatalogList({
               <div>
                 <h3>{quiz.title}</h3>
                 <p className="num">
-                  {quiz.questions.length} {quiz.questions.length === 1 ? "pregunta" : "preguntas"} ·{" "}
+                  {quiz.questionCount} {quiz.questionCount === 1 ? "pregunta" : "preguntas"} ·{" "}
                   {quiz.durationMinutes} min ·{" "}
                   {gradeItemsById.get(quiz.gradeItemId)?.name ?? quiz.gradeItemId}
                 </p>
@@ -376,7 +376,7 @@ export function TeacherQuizzes({
 }: {
   course: Course;
   classroom: ClassroomState;
-  quizzes: QuizDefinition[];
+  quizzes: QuizSummary[];
   loading: boolean;
   readOnly: boolean;
   note: (text: string, tone?: Note["tone"]) => void;

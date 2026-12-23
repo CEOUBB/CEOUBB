@@ -389,8 +389,10 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // Implements: REQ-QUIZ-03, REQ-QUIZ-04 — las preguntas se abren sólo con un intento iniciado.
     match /courses/{courseId}/quizzes/{quizId} {
-      allow read: if teachesCommunicationSection(courseId) || signedIn() && isEnrolled(courseId) && resource.data.status == 'published';
+      allow read: if teachesCommunicationSection(courseId) || signedIn() && isEnrolled(courseId) && resource.data.status == 'published'
+        && exists(/databases/$(database)/documents/courses/$(courseId)/quizzes/$(quizId)/drafts/$(request.auth.uid));
       allow write: if false;
 
       match /drafts/{userId} {
@@ -415,7 +417,7 @@ service cloud.firestore {
     // Implements: REQ-SEC-02, REQ-LIVE-02, REQ-LIVE-06
     match /courses/{courseId}/meta/{documentId} {
       allow read: if isOwner() || isMember() && isEnrolled(courseId);
-      allow write: if teachesSection(courseId) && validCourse(courseId) && hasTeachingRole(courseId) && sectionIsWritable(courseId) && documentId != 'gradebook'
+      allow write: if teachesSection(courseId) && validCourse(courseId) && hasTeachingRole(courseId) && sectionIsWritable(courseId) && documentId != 'gradebook' && documentId != 'quizzes'
         && (documentId != 'live-class' || request.method == 'delete' || validLiveClass(courseId));
     }
 
@@ -469,7 +471,8 @@ service cloud.firestore {
       allow read: if isOwner() || teachesSection(courseId) && hasTeachingRole(courseId)
         || signedIn() && isEnrolled(courseId) && (resource.data.uid == request.auth.uid || request.auth.uid in resource.data.get('memberIds', []));
       allow create, update: if isMember() && isEnrolled(courseId) && validCourse(courseId) && sectionIsWritable(courseId) && request.resource.data.uid == request.auth.uid && (resource == null || resource.data.uid == request.auth.uid) && validSubmission();
-      allow delete: if (isOwner() || signedIn() && resource.data.uid == request.auth.uid && isEnrolled(courseId)) && sectionIsWritable(courseId);
+      // Implements: REQ-EVAL-01 — el comprobante es evidencia académica: se reemplaza, no se borra.
+      allow delete: if isOwner() && sectionIsWritable(courseId);
     }
   }
 }
