@@ -20,6 +20,7 @@ import {
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
 } from "firebase/firestore";
 import { deleteObject, getBytes, listAll, ref, uploadBytes } from "firebase/storage";
 
@@ -744,4 +745,278 @@ test("REQ-PAGE: la página oculta lo reservado al estudiante y deja coeditar al 
   );
   await assertFails(deleteObject(ref(authenticated(users.student).storage(BUCKET_URL), filePath)));
   await assertSucceeds(deleteObject(ref(coContext.storage(BUCKET_URL), filePath)));
+});
+
+/*
+  Firestore corta la evaluación a las 1000 expresiones y responde como si
+  faltara permiso. El caso más caro es una cuenta que ya cerró una sesión: cada
+  comprobación de identidad consulta además su revocación.
+*/
+// Implements: REQ-AUTH-08, REQ-PAGE-06, REQ-PAGE-08
+for (const [label, user, sectionRole] of [
+  ["docente", users.teacher, "teacher"],
+  ["coordinador", users.teacher, "coordinator"],
+  ["docente que ayuda en otra sección", users.teacher, "assistant"],
+  ["ayudante", users.assistant, "assistant"],
+] as const) {
+  test(`REQ-AUTH-08: ${label} edita todo el contenido después de cerrar una sesión`, async () => {
+    const revokedAt = Math.floor(Date.now() / 1000) - 10;
+    const colleague = "teacher-2";
+    const at = Timestamp.fromMillis(Date.now());
+    const directory = `courses/${ENROLLED_SECTION_ID}/${colleague}`;
+    const content = {
+      authorId: colleague,
+      authorName: "Colega",
+      authorEmail: "teacher.2@ubiobio.cl",
+      courseId: ENROLLED_SECTION_ID,
+      title: "t".repeat(300),
+      body: "b".repeat(2000),
+      kind: "material",
+      folder: "Unidad 1",
+      dueDate: null,
+      fileUrl: "https://ceoubb.com/guia.pdf",
+      linkUrl: null,
+      fileName: "guia.pdf",
+      storagePath: `${directory}/guia.pdf`,
+      contentType: "application/pdf",
+      fileSize: 1024,
+      attachments: Array.from({ length: 6 }, (_, index) => ({ name: `anexo-${index}.pdf` })),
+      attachmentPaths: Array.from({ length: 7 }, (_, index) => `${directory}/anexo-${index}.pdf`),
+      notifyStudents: false,
+      createdAt: at,
+      updatedAt: at,
+      updatedBy: colleague,
+      placement: "page",
+      sectionId: "unidad-1",
+      position: 1024,
+      itemType: "file",
+      hidden: true,
+      publishAt: at,
+    };
+    const removal = {
+      trashKind: "item",
+      trashedWithSection: "unidad-1",
+      sectionTitle: "Unidad 1",
+      itemCount: 1,
+    };
+    await testEnvironment.withSecurityRulesDisabled(async (admin) => {
+      const database = admin.firestore();
+      const entry = (path: string) => doc(database, "courses", ENROLLED_SECTION_ID, path, "ajeno");
+      await Promise.all([
+        setDoc(doc(database, "authRevocations", user.uid), { revokedAt, disabled: false }),
+        setDoc(doc(database, "enrollments", user.uid, "sections", ENROLLED_SECTION_ID), {
+          role: sectionRole,
+        }),
+        setDoc(entry("posts"), content),
+        setDoc(entry("hiddenItems"), content),
+        setDoc(entry("trash"), { ...content, ...removal, deletedAt: at, deletedBy: colleague }),
+      ]);
+    });
+
+    const context = (authTime: number) =>
+      testEnvironment.authenticatedContext(user.uid, {
+        email: user.email,
+        email_verified: true,
+        auth_time: authTime,
+      });
+    const entry = (database: ReturnType<RulesTestContext["firestore"]>, path: string, id: string) =>
+      doc(database, "courses", ENROLLED_SECTION_ID, path, id);
+    const current = context(revokedAt + 1);
+    const database = current.firestore();
+    const closed = context(revokedAt).firestore();
+    const own = { ...content, authorId: user.uid, updatedBy: user.uid };
+    const change = { title: "Título corregido", updatedBy: user.uid };
+
+    for (const path of ["posts", "hiddenItems"]) {
+      await assertFails(setDoc(entry(closed, path, "propio"), own));
+      await assertFails(updateDoc(entry(closed, path, "ajeno"), change));
+      await assertSucceeds(setDoc(entry(database, path, "propio"), own));
+      await assertSucceeds(updateDoc(entry(database, path, "ajeno"), change));
+    }
+
+    const retired = { ...content, ...removal, deletedAt: serverTimestamp() };
+    await assertFails(
+      setDoc(entry(closed, "trash", "retirado"), {
+        ...retired,
+        updatedBy: user.uid,
+        deletedBy: user.uid,
+      })
+    );
+    await assertSucceeds(
+      setDoc(entry(database, "trash", "retirado"), {
+        ...retired,
+        updatedBy: user.uid,
+        deletedBy: user.uid,
+      })
+    );
+    await assertSucceeds(updateDoc(entry(database, "trash", "ajeno"), change));
+    await assertSucceeds(
+      setDoc(entry(database, "pageSections", "unidad-1"), {
+        title: "Unidad 1",
+        position: 1024,
+        hidden: false,
+        publishAt: at,
+        createdAt: at,
+        createdBy: user.uid,
+        updatedAt: at,
+        updatedBy: user.uid,
+      })
+    );
+
+    for (const path of ["posts", "hiddenItems", "trash"]) {
+      await assertFails(deleteDoc(entry(closed, path, "ajeno")));
+      await assertSucceeds(deleteDoc(entry(database, path, "ajeno")));
+    }
+
+    const file = `courses/${ENROLLED_SECTION_ID}/${user.uid}/guia.pdf`;
+    const upload = (session: RulesTestContext) =>
+      uploadBytes(ref(session.storage(BUCKET_URL), file), new TextEncoder().encode("guía"), {
+        contentType: "application/pdf",
+      });
+    await assertFails(upload(context(revokedAt)));
+    await assertSucceeds(upload(current));
+    await assertSucceeds(deleteObject(ref(current.storage(BUCKET_URL), file)));
+  });
+}
+
+// Implements: REQ-AUTH-08
+test("REQ-AUTH-08: mensajes, entregas y cuestionarios siguen disponibles después de cerrar una sesión", async () => {
+  const revokedAt = Math.floor(Date.now() / 1000) - 10;
+  const createdAt = Timestamp.fromMillis(Date.now());
+  const course = (database: ReturnType<RulesTestContext["firestore"]>, ...path: string[]) =>
+    doc(database, "courses", ENROLLED_SECTION_ID, ...path);
+  const thread = {
+    courseId: ENROLLED_SECTION_ID,
+    studentId: users.student.uid,
+    studentName: "Estudiante",
+    studentEmail: users.student.email,
+    latestBody: "Consulta",
+    latestAuthorId: users.student.uid,
+    latestAuthorName: "Estudiante",
+    createdAt,
+    updatedAt: createdAt,
+  };
+  const draft = {
+    courseId: ENROLLED_SECTION_ID,
+    quizId: "control-1",
+    userId: users.student.uid,
+    answers: {},
+    startedAt: createdAt,
+    expiresAt: Timestamp.fromMillis(Date.now() + 600_000),
+    submittedAt: null,
+    updatedAt: createdAt,
+  };
+  await testEnvironment.withSecurityRulesDisabled(async (admin) => {
+    const database = admin.firestore();
+    await Promise.all([
+      ...[users.student, users.teacher].map((user) =>
+        setDoc(doc(database, "authRevocations", user.uid), { revokedAt, disabled: false })
+      ),
+      setDoc(course(database, "messageThreads", users.student.uid), thread),
+      setDoc(course(database, "quizzes", "control-1", "drafts", users.student.uid), draft),
+    ]);
+  });
+  const session = (user: (typeof users)[keyof typeof users]) =>
+    testEnvironment
+      .authenticatedContext(user.uid, {
+        email: user.email,
+        email_verified: true,
+        auth_time: revokedAt + 1,
+      })
+      .firestore();
+  const student = session(users.student);
+  const teacher = session(users.teacher);
+
+  await assertSucceeds(
+    setDoc(course(student, "submissions", `eval-1_${users.student.uid}`), submission())
+  );
+  await assertSucceeds(
+    setDoc(course(student, "progress", users.student.uid), { uid: users.student.uid })
+  );
+  await assertSucceeds(
+    updateDoc(course(student, "quizzes", "control-1", "drafts", users.student.uid), {
+      answers: { q1: "true" },
+      updatedAt: serverTimestamp(),
+    })
+  );
+  await assertSucceeds(
+    setDoc(course(teacher, "meta", "live-class"), {
+      courseId: ENROLLED_SECTION_ID,
+      url: "https://ubiobio.zoom.us/j/123456789",
+      provider: "zoom",
+      updatedBy: users.teacher.uid,
+      updatedAt: serverTimestamp(),
+    })
+  );
+
+  for (const [database, user] of [
+    [student, users.student],
+    [teacher, users.teacher],
+  ] as const) {
+    const batch = writeBatch(database);
+    batch.update(course(database, "messageThreads", users.student.uid), {
+      latestBody: "Respuesta",
+      latestAuthorId: user.uid,
+      latestAuthorName: "Autor",
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(course(database, "messageThreads", users.student.uid, "messages", user.uid), {
+      courseId: ENROLLED_SECTION_ID,
+      threadId: users.student.uid,
+      authorId: user.uid,
+      authorName: "Autor",
+      body: "Respuesta",
+      createdAt: serverTimestamp(),
+    });
+    await assertSucceeds(batch.commit());
+  }
+});
+
+// Implements: REQ-SEC-02, REQ-ARCH-02
+test("REQ-ARCH-02: sin sección, período abierto o pauta registrada no hay escritura", async () => {
+  const write = () =>
+    setDoc(
+      doc(authenticated(users.teacher).firestore(), "courses", ENROLLED_SECTION_ID, "posts", "n"),
+      { authorId: users.teacher.uid, title: "Aviso" }
+    );
+  const upload = () =>
+    uploadBytes(
+      ref(
+        authenticated(users.teacher).storage(BUCKET_URL),
+        `courses/${ENROLLED_SECTION_ID}/${users.teacher.uid}/guia.pdf`
+      ),
+      new TextEncoder().encode("guía"),
+      { contentType: "application/pdf" }
+    );
+  const submit = () =>
+    setDoc(
+      doc(
+        authenticated(users.student).firestore(),
+        "courses",
+        ENROLLED_SECTION_ID,
+        "submissions",
+        `eval-1_${users.student.uid}`
+      ),
+      submission()
+    );
+  const change = (action: (database: ReturnType<RulesTestContext["firestore"]>) => Promise<void>) =>
+    testEnvironment.withSecurityRulesDisabled((admin) => action(admin.firestore()));
+
+  await change((database) =>
+    deleteDoc(doc(database, "courses", ENROLLED_SECTION_ID, "meta", "gradebook"))
+  );
+  await assertFails(submit());
+  await change((database) =>
+    setDoc(doc(database, "academicPeriods", OPEN_PERIOD_ID), { status: "archivado" })
+  );
+  await assertFails(write());
+  await assertFails(upload());
+  await change((database) => deleteDoc(doc(database, "academicPeriods", OPEN_PERIOD_ID)));
+  await assertFails(write());
+  await assertFails(upload());
+  await seedBaseState();
+  await change((database) => deleteDoc(doc(database, "academicSections", ENROLLED_SECTION_ID)));
+  await assertFails(write());
+  await assertFails(upload());
+  await assertFails(submit());
 });

@@ -2,11 +2,12 @@
 
 ## Handoff: Test suite audit, 2026-12-23
 
-- Scope: branch `t3/auditar-mejorar-tests`. No application code changed.
+- Scope: branch `t3/auditar-mejorar-tests`. The only production change is in the Firebase rules.
 - Harness: `tests/helpers/next-resolver.ts` lets Node import routes and `proxy.ts` written with Next style specifiers; `tests/helpers/route-harness.ts` opens a migrated in-memory database, seeds one section and records Firebase calls. Import both before any dynamic route import.
 - Added: `tests/api-access-contract.test.ts` calls every handler under `app/api` (session, origin, rank, malformed section, outsider). A new route is covered automatically; a public or cross-origin one must be declared there with its reason. `tests/api-routes.test.ts` covers accounts, periods, participants, profile, sessions and downloads.
 - Removed: tests that asserted on a copy of the production logic, on route source text now covered by behaviour, or on documentation wording. `tests/integration/` never ran in any command; its valid case moved to `tests/firebase-rules.test.ts`, and the unit runner is now recursive.
-- Open, Firestore rules: a teacher or assistant with an `authRevocations/{uid}` document (created when closing a session in Settings) cannot update posts, hidden items or trash. The emulator reports the 1000 expression limit at `firebase/firestore.rules:332`, because `signedIn()` is evaluated repeatedly. Not checked in production.
+- Fixed, Firebase rules: an account with an `authRevocations/{uid}` document (created when closing a session in Settings) exceeded two platform limits. Teachers and assistants could not edit posts, hidden items or trash (1000 expressions per request); students could not register a submission (10 document lookups per request). `managesSectionContent` now reads the rank and the section role once, and `sectionIsWritable` and `validSubmission` rely on `get()` failing closed. Covered in `tests/firebase-rules.test.ts`. Rules deployment is manual: publish Firestore and Storage rules after merging.
+- Open, Storage rules: Firebase documents a maximum of two Firestore documents per Storage evaluation, and course uploads read five (revocation, account, enrollment, section and period). The emulator does not enforce it; production behaviour was not checked.
 - Open, accounts list: `GET /api/admin/users` paginates without `orderBy`, so page contents are not guaranteed to be stable.
 - Open, `e2e/`: no workflow runs it. The suite loads again, but 23 of its 35 Chromium cases fail, mostly on retired interface text; retire them or move them to `qa/`.
 
