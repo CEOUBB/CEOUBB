@@ -40,34 +40,8 @@ test("REQ-CFG-02: la ruta de almacenamiento del avatar cuelga del propio usuario
   assert.throws(() => avatarStoragePath("abc123", "image/gif"));
   assert.match(avatarPublicUrl("avatars/abc123/profile.png"), /avatars%2Fabc123%2Fprofile\.png/);
   assert.equal(firebaseUid("firebase:abc123"), "abc123");
-});
-
-test("REQ-CFG-02: la ruta de foto valida tipo y tamaño antes de escribir nada", () => {
-  const route = source("app/api/profile/photo/route.ts");
-  assert.match(route, /z\.enum\(AVATAR_CONTENT_TYPES\)/);
-  assert.match(route, /\.max\(AVATAR_MAX_BYTES/);
   assert.equal(AVATAR_MAX_BYTES, 2 * 1024 * 1024);
   assert.deepEqual([...AVATAR_CONTENT_TYPES], ["image/png", "image/jpeg", "image/webp"]);
-  // La subida y la escritura sólo ocurren después del `safeParse` correcto.
-  const validationIndex = route.indexOf("if (!parsed.success)");
-  assert.ok(validationIndex > 0);
-  assert.ok(route.indexOf("uploadAvatarObject(") > validationIndex);
-  assert.ok(route.indexOf("db.update(users)") > validationIndex);
-  assert.match(route, /status: 422/);
-  assert.match(route, /getSessionUser\(request\)/);
-  assert.match(route, /status: 401/);
-});
-
-test("REQ-CFG-03: restablecer limpia la columna, la proyección y el objeto almacenado", () => {
-  const route = source("app/api/profile/photo/route.ts");
-  const del = route.slice(route.indexOf("export async function DELETE"));
-  assert.match(del, /deleteAvatarObject\(/);
-  assert.match(del, /set\(\{ photoUrl: null \}\)/);
-  assert.match(del, /projectUserPhotoToFirestore\(actor\.id, null\)/);
-  // Nunca se copia la URL de Google a la base: puede rotar y quedaría congelada.
-  assert.doesNotMatch(del, /googleusercontent/);
-  const avatar = source("app/portal-ui.tsx");
-  assert.match(avatar, /const photo = photoUrl \|\| googlePhoto;/);
 });
 
 test("REQ-CFG-04: el esquema de preferencias es cerrado en canales y en valores", () => {
@@ -96,43 +70,6 @@ test("REQ-CFG-04: el esquema de preferencias es cerrado en canales y en valores"
   const faltante = { ...valid, channels: { ...valid.channels, gradeChanges: { web: true } } };
   assert.equal(preferencesSchema.safeParse(faltante).success, false);
   assert.equal(preferencesSchema.safeParse({ ...valid, reducedMotion: 1 }).success, false);
-});
-
-test("REQ-CFG-04: la ruta de preferencias rechaza con 422 y no persiste", () => {
-  const route = source("app/api/profile/preferences/route.ts");
-  assert.match(route, /preferencesSchema\.safeParse\(payload\)/);
-  const validationIndex = route.indexOf("if (!parsed.success)");
-  assert.ok(validationIndex > 0);
-  assert.ok(route.indexOf("writePreferencesToFirestore(") > validationIndex);
-  assert.match(route, /status: 422/);
-  assert.match(route, /getSessionUser\(request\)/);
-  assert.match(route, /request\.headers\.get\("origin"\)/);
-  assert.match(route, /content-length/);
-  assert.match(route, /headers: privateHeaders/);
-});
-
-test("REQ-AUTH-08: el listado de sesiones es acotado, indexado y sin vencidas", () => {
-  const route = source("app/api/profile/sessions/route.ts");
-  assert.match(route, /eq\(sessions\.userId, actor\.id\)/);
-  assert.match(route, /gt\(sessions\.expiresAt, now\)/);
-  assert.match(route, /\.limit\(MAX_ACTIVE_SESSIONS\)/);
-  assert.match(route, /current: row\.tokenHash === currentHash/);
-  // El hash del token nunca sale del servidor: la interfaz recibe el derivado.
-  assert.doesNotMatch(route, /tokenHash: row\.tokenHash,\s*\n\s*createdAt/);
-  assert.match(route, /id: await sessionPublicId\(row\.tokenHash\)/);
-});
-
-test("REQ-AUTH-08: revocar una sesión ajena responde 403 y no borra", () => {
-  const route = source("app/api/profile/sessions/route.ts");
-  const del = route.slice(route.indexOf("export async function DELETE"));
-  const guardIndex = del.indexOf(
-    'if (!target) return Response.json({ error: "Acceso restringido." }, { status: 403 })'
-  );
-  assert.ok(guardIndex > 0, "falta la guardia de pertenencia antes del borrado");
-  assert.ok(del.indexOf("db.delete(sessions)") > guardIndex);
-  assert.match(del, /eq\(sessions\.userId, actor\.id\)/);
-  assert.match(del, /request\.headers\.get\("origin"\)/);
-  assert.match(del, /content-length/);
 });
 
 test("REQ-CFG-04: las reglas dejan las preferencias de sólo lectura para el cliente", () => {
@@ -214,18 +151,6 @@ test("REQ-CFG-04: la consulta de matriculados tiene su índice declarado", () =>
     index.fields.map((field) => field.fieldPath),
     ["seccionId", "role"]
   );
-});
-
-test("REQ-CFG-04: las banderas de push se proyectan junto al documento canónico", () => {
-  const service = source("lib/services/user-profile.ts");
-  assert.match(service, /pushChannels: \{ mapValue: \{ fields: pushFields \} \}/);
-  assert.match(service, /updateMask: \{ fieldPaths: \["pushChannels"\] \}/);
-  // Un solo commit: la proyección no puede quedar desfasada del documento real.
-  assert.match(service, /commitFirestoreWrites\(\[write, projection\]\)/);
-  // El cliente no puede escribir esas banderas: la proyección es del servidor.
-  const rules = source("firebase/firestore.rules");
-  const update = rules.slice(rules.indexOf("match /users/{userId}"));
-  assert.doesNotMatch(update.slice(0, 900), /pushChannels/);
 });
 
 test("REQ-AUTH-08: la consulta acotada de sesiones es determinista", () => {

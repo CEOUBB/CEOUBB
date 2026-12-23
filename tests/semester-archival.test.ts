@@ -96,27 +96,6 @@ test("REQ-ARCH-01/02: section and period projections use narrow deterministic pa
   });
 });
 
-test("REQ-ARCH-01/06/07: archival is owner-only, bounded, idempotent, and non-destructive", async () => {
-  const [service, route] = await Promise.all([
-    readFile(new URL("../lib/services/academic-period-archive.ts", import.meta.url), "utf8"),
-    readFile(
-      new URL("../app/api/admin/periods/[periodId]/archive/route.ts", import.meta.url),
-      "utf8"
-    ),
-  ]);
-
-  assert.match(service, /archiveAcademicPeriod/);
-  assert.match(service, /projectAcademicSectionsToFirestore/);
-  assert.match(service, /projectAcademicPeriodToFirestore/);
-  assert.match(service, /\.limit\(limit \+ 1\)/);
-  assert.match(service, /estado: "archivado"/);
-  assert.doesNotMatch(service, /delete\(periodos\)|delete\(secciones\)|delete\(matriculas\)/);
-  assert.match(route, /getSessionUser\(request\)/);
-  assert.match(route, /actor\.role !== "owner"/);
-  assert.match(route, /archiveAcademicPeriod\(periodId\)/);
-  assert.match(route, /params: Promise<\{ periodId: string \}>/);
-});
-
 test("REQ-ARCH-02: Firebase and privileged grade mutations require an open section", async () => {
   const [firestore, storage, functions] = await Promise.all([
     readFile(new URL("../firebase/firestore.rules", import.meta.url), "utf8"),

@@ -2,7 +2,6 @@ import { expect, test } from "@playwright/test";
 import { build } from "esbuild";
 import { dirname } from "node:path";
 import { readFile } from "node:fs/promises";
-import { installQaDate } from "../qa/browser/helpers.ts";
 
 // UI, agregador, validación, mappers y adaptador de calendario reales.
 // Sólo el SDK de transporte se sustituye; nunca escribe datos de producción.
@@ -78,7 +77,7 @@ createRoot(document.getElementById('root')).render(<LazyMotion features={domAnim
 });
 
 test.beforeEach(async ({ page }, info) => {
-  await installQaDate(page, new Date("2026-09-15T13:30:00Z"));
+  await page.clock.setFixedTime(new Date("2026-09-15T13:30:00Z"));
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
   const styles = await page.evaluate(() => ({

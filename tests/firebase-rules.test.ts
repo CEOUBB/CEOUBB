@@ -466,6 +466,38 @@ test("REQ-EMU-05: sesiones ajenas o incompletas reciben rechazo predeterminado",
   }
 });
 
+// Implements: REQ-SEC-02, REQ-CFG-04
+test("REQ-SEC-02: nadie se matricula ni cambia sus canales desde el cliente", async () => {
+  for (const user of [users.outsider, users.teacher]) {
+    const database = authenticated(user).firestore();
+    await assertFails(
+      setDoc(doc(database, "enrollments", user.uid, "sections", OTHER_SECTION_ID), {
+        role: "student",
+      })
+    );
+    await assertFails(
+      setDoc(doc(database, "users", user.uid, "settings", "preferences"), { reducedMotion: true })
+    );
+    await assertFails(updateDoc(doc(database, "users", user.uid), { pushChannels: {} }));
+  }
+});
+
+// Implements: REQ-CFG-02
+test("REQ-CFG-02: cada usuario sube sólo su propia foto, con formato y tamaño acotados", async () => {
+  const upload = (context: RulesTestContext, uid: string, contentType: string, size = 16) =>
+    uploadBytes(
+      ref(context.storage(BUCKET_URL), `avatars/${uid}/profile.png`),
+      new Uint8Array(size),
+      { contentType }
+    );
+  const student = authenticated(users.student);
+  await assertSucceeds(upload(student, users.student.uid, "image/png"));
+  await assertFails(upload(student, users.otherStudent.uid, "image/png"));
+  await assertFails(upload(student, users.student.uid, "image/svg+xml"));
+  await assertFails(upload(student, users.student.uid, "image/png", 2 * 1024 * 1024 + 1));
+  await assertFails(upload(authenticated(users.external), users.external.uid, "image/png"));
+});
+
 function calendarEvent(userId: string, overrides: Record<string, unknown> = {}) {
   return {
     userId,

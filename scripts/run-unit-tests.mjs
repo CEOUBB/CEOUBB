@@ -5,16 +5,10 @@ import { spawn } from "node:child_process";
 const TESTS_DIR = join(process.cwd(), "tests");
 
 async function discoverTestFiles() {
-  const entries = await readdir(TESTS_DIR, { withFileTypes: true });
+  const entries = await readdir(TESTS_DIR, { recursive: true });
   return entries
-    .filter(
-      (entry) =>
-        entry.isFile() &&
-        entry.name.endsWith(".test.ts") &&
-        entry.name !== "rendered-html.test.mjs" &&
-        entry.name !== "firebase-rules.test.ts"
-    )
-    .map((entry) => join("tests", entry.name).replaceAll("\\", "/"))
+    .filter((entry) => entry.endsWith(".test.ts") && entry !== "firebase-rules.test.ts")
+    .map((entry) => join("tests", entry).replaceAll("\\", "/"))
     .sort();
 }
 

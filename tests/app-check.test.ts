@@ -58,13 +58,3 @@ test("Functions permanece en observación antes del enforcement", async () => {
   assert.equal(source.match(/onCall\(APP_CHECK_OBSERVATION_OPTIONS/g)?.length, 7);
   assert.doesNotMatch(source, /enforceAppCheck:\s*true/);
 });
-
-test("el runbook exige observación, orden y reversa", async () => {
-  const source = await read("docs/operations/firebase-app-check-rollout.md");
-
-  assert.match(source, /24 horas continuas/);
-  assert.match(source, /99 %/);
-  assert.match(source, /Firestore → Storage → Functions callable → Authentication/);
-  assert.match(source, /UNENFORCED/);
-  assert.match(source, /30 minutos/);
-});

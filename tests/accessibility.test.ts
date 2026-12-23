@@ -68,12 +68,17 @@ test("REQ-A11Y-04 and REQ-A11Y-07: portal reflows without horizontal scroll cons
 });
 
 test("REQ-A11Y-05: programmatic transitions honor reduced motion in views", async () => {
-  const [resourcesView, portalUtils] = await Promise.all([
+  const [resourcesView, portalUtils, portalCss] = await Promise.all([
     source("app/views/resources/ResourcesView.tsx"),
     source("lib/portal-utils.ts"),
+    source("app/globals.css"),
   ]);
   assert.match(resourcesView, /useReducedMotion\(\)/);
   assert.match(portalUtils, /instantTransition/);
+  assert.match(
+    portalCss,
+    /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.animated-underline::after\s*\{[^}]*transition:\s*none/
+  );
 });
 
 test("REQ-A11Y-06: search inputs have programmatic accessible labels", async () => {
@@ -110,53 +115,49 @@ test("REQ-A11Y-08: public statement contains the complete WCAG 2.2 AA claim", as
   assert.match(sitemap, /\/accesibilidad/);
 });
 
-function oklchToLuminance(l: number, c: number, h: number): number {
-  const hRad = (h * Math.PI) / 180;
-  const a = c * Math.cos(hRad);
-  const b = c * Math.sin(hRad);
+function oklchLuminance([lightness, chroma, hue]: number[]) {
+  const radians = (hue * Math.PI) / 180;
+  const a = chroma * Math.cos(radians);
+  const b = chroma * Math.sin(radians);
+  const l = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const m = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const s = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  const linear = [
+    4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+    -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+    -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s,
+  ].map((channel) => Math.max(0, Math.min(1, channel)));
+  return linear[0] * 0.2126 + linear[1] * 0.7152 + linear[2] * 0.0722;
+}
 
-  const l_ = l + 0.3963377774 * a + 0.2158037573 * b;
-  const m_ = l - 0.1055613458 * a - 0.0638541728 * b;
-  const s_ = l - 0.0894841775 * a - 1.291485548 * b;
+test("REQ-A11Y-04: los colores vigentes de «Lámina» cumplen WCAG 2.2 AA sobre sus superficies", async () => {
+  const css = await source("app/globals.css");
+  const scope = css.match(
+    /:root:has\(\.app-shell, \.policy-page, \.public-page\) \{([\s\S]*?)\n\}/
+  )?.[1];
+  assert.ok(scope, "falta el ámbito de «Lámina» en globals.css");
 
-  const lLinear = l_ ** 3;
-  const mLinear = m_ ** 3;
-  const sLinear = s_ ** 3;
-
-  const rLinear = +4.0767433362 * lLinear - 3.3077115913 * mLinear + 0.2309699292 * sLinear;
-  const gLinear = -1.2684380046 * lLinear + 2.6097574011 * mLinear - 0.3413193965 * sLinear;
-  const bLinear = -0.0041960863 * lLinear - 0.7034186147 * mLinear + 1.707614701 * sLinear;
-
-  const toGamma = (x: number) => {
-    const clamped = Math.max(0, Math.min(1, x));
-    return clamped <= 0.04045 ? clamped / 12.92 : ((clamped + 0.055) / 1.055) ** 2.4;
+  const token = (name: string) => {
+    const value = scope.match(new RegExp(`\\s--${name}: oklch\\(([\\d. ]+)\\);`))?.[1];
+    assert.ok(value, `--${name} debe ser un color oklch opaco`);
+    return oklchLuminance(value.split(" ").map(Number));
   };
 
-  return 0.2126 * toGamma(rLinear) + 0.7152 * toGamma(gLinear) + 0.0722 * toGamma(bLinear);
-}
-
-function contrastRatio(l1: number, l2: number): number {
-  const lighter = Math.max(l1, l2);
-  const darker = Math.min(l1, l2);
-  return (lighter + 0.05) / (darker + 0.05);
-}
-
-test("REQ-A11Y-04: Tokens OKLCH cumplen ratios WCAG 2.2 AA (>= 4.5:1 texto, >= 3:1 componentes)", () => {
-  const surfaceBaseLum = oklchToLuminance(0.975, 0.005, 240);
-  const textPrimaryLum = oklchToLuminance(0.2, 0.03, 260);
-  const textSecondaryLum = oklchToLuminance(0.36, 0.03, 255);
-  const brandBlueLum = oklchToLuminance(0.48, 0.18, 255);
-
-  assert.ok(
-    contrastRatio(surfaceBaseLum, textPrimaryLum) >= 4.5,
-    "Texto primario debe ser >= 4.5:1"
-  );
-  assert.ok(
-    contrastRatio(surfaceBaseLum, textSecondaryLum) >= 4.5,
-    "Texto secundario debe ser >= 4.5:1"
-  );
-  assert.ok(
-    contrastRatio(surfaceBaseLum, brandBlueLum) >= 3.0,
-    "Brand blue en superficie debe ser >= 3.0:1"
-  );
+  for (const surface of ["paper", "surface-card"]) {
+    for (const [name, minimum] of [
+      ["ink-900", 4.5],
+      ["ink-700", 4.5],
+      ["ink-500", 4.5],
+      ["ink-400", 4.5],
+      ["ubb-royal-blue", 4.5],
+      ["danger", 4.5],
+      ["state-ok", 4.5],
+      ["state-pending", 4.5],
+      ["border-control", 3],
+    ] as const) {
+      const [darker, lighter] = [token(name), token(surface)].sort((x, y) => x - y);
+      const ratio = (lighter + 0.05) / (darker + 0.05);
+      assert.ok(ratio >= minimum, `--${name} sobre --${surface}: ${ratio.toFixed(2)}:1`);
+    }
+  }
 });

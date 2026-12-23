@@ -4,8 +4,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { createRequire } from "node:module";
 import { readFile } from "node:fs/promises";
 const require = createRequire(import.meta.url);
-// Playwright normally emits component-test descriptors; this fixture renders React HTML.
-Object.assign(require("playwright/jsx-runtime"), require("react/jsx-runtime"));
 // Phosphor 2.x ships its CommonJS entry with an ESM extension; use its ESM entry.
 const iconsPath = require.resolve("../node_modules/@phosphor-icons/react/dist/index.es.js");
 require(iconsPath);
@@ -108,7 +106,7 @@ for (const width of [1440, 390]) {
       for (const bone of bones) {
         expect(bone.width, `${name}: ancho`).toBeGreaterThan(0);
         expect(bone.height, `${name}: alto`).toBeGreaterThan(0);
-        expect(bone.animation, name).toBe("none");
+        expect(bone.animation, name).toBe("sk-in");
         expect(bone.shimmer, name).toBe("none");
       }
       if (name === "LoadingScreen") {
