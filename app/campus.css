@@ -811,6 +811,7 @@ button.agenda-row {
   .course-action {
     position: absolute;
     inset: 0;
+    align-self: stretch;
     display: flex;
     align-items: end;
     justify-content: end;
@@ -1765,6 +1766,7 @@ div.page-text {
 }
 .fold-body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   min-width: 0;
   padding: 4px 20px 20px;
@@ -5770,6 +5772,41 @@ button.planner-headday {
     .fold > summary
   ):active {
   background: var(--fill-quiet-strong);
+}
+
+/* Implements: REQ-PERF-NAV-01 */
+.app-shell :is(.side-item, .mobile-nav-item)[data-opening] {
+  background: var(--navigation-hover);
+}
+.app-shell .course-card:has([data-opening]) {
+  background: var(--fill-quiet);
+}
+
+/*
+  La vista nueva entra sobre un solo elemento con opacidad y desplazamiento. El
+  navegador no fotografía la página, así que la pantalla nunca queda congelada ni
+  pierde toques en un teléfono modesto. Solo rige tras un toque: la primera carga
+  se pinta sin espera.
+*/
+/* Implements: REQ-MOTION-02 */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-input="pointer"]:not([data-reduced-motion="true"]) {
+    .screen {
+      transition:
+        opacity 150ms var(--ease-out-quint),
+        translate 150ms var(--ease-out-quint);
+      @starting-style {
+        opacity: 0;
+        translate: 0 8px;
+      }
+    }
+    :is(.course-tab-indicator, .manager-tab-indicator) {
+      transition: scale 150ms var(--ease-out-quint);
+      @starting-style {
+        scale: 0.4 1;
+      }
+    }
+  }
 }
 
 /* Implements: REQ-MOTION-08 */

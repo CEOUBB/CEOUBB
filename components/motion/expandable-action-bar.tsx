@@ -12,6 +12,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { useIsMobileApp } from "@/lib/mobile-bridge";
 import { useDismiss } from "@/lib/hooks/use-dismiss";
 import { useHoverGesture } from "@/lib/hooks/use-hover-gesture";
 import { useTapGesture } from "@/lib/hooks/use-tap-gesture";
@@ -116,11 +117,13 @@ export function ExpandableActionBar({
   classNames,
   renderItem,
 }: ExpandableActionBarProps) {
-  const [isExpanded, setIsExpanded] = useControllableExpanded({
+  const compact = useIsMobileApp();
+  const [opened, setIsExpanded] = useControllableExpanded({
     expanded,
     defaultExpanded,
     onExpandedChange,
   });
+  const isExpanded = compact || opened;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [tapExpanded, setTapExpanded] = useState(false);
   const collapseTimer = useRef<number | null>(null);
@@ -186,17 +189,33 @@ export function ExpandableActionBar({
       onPointerLeave={onRootPointerLeave}
       onFocus={onRootFocus}
       onBlur={onRootBlur}
-      className={`inline-flex max-w-full ${classNames?.root ?? ""} ${className}`.trim()}
+      className={`inline-flex max-w-full ${compact ? "w-full" : ""} ${classNames?.root ?? ""} ${className}`.trim()}
     >
       <div
         ref={trackRef}
-        className={`relative inline-flex max-w-full items-center overflow-hidden rounded-full bg-(--surface-card) shadow-(--shadow-2) [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden ${
-          SIZE_CLASS[size]
+        className={`relative max-w-full overflow-hidden bg-(--surface-card) shadow-(--shadow-2) ${
+          compact
+            ? "flex w-full flex-wrap rounded-(--radius-xl) p-1.5"
+            : `inline-flex items-center rounded-full ${SIZE_CLASS[size]}`
         } ${classNames?.track ?? ""}`.trim()}
       >
         {items.map((item) => {
           const isActive = item.active || activeId === item.id;
           const isHighlighted = highlightId === item.id;
+
+          if (!item.onClick && !onAction) {
+            return (
+              <span
+                key={item.id}
+                className={`num inline-flex shrink-0 items-center gap-2 font-semibold whitespace-nowrap text-(--text-body) ${
+                  compact ? "basis-full justify-center pt-1.5 pb-1 text-sm" : "px-3"
+                }`}
+              >
+                {!compact && item.icon}
+                {item.label}
+              </span>
+            );
+          }
 
           return (
             <button
@@ -232,14 +251,16 @@ export function ExpandableActionBar({
                 item.onClick?.();
                 onAction?.(item);
               }}
-              className={`relative isolate inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full font-medium text-(--text-secondary) outline-none focus-visible:text-(--text-body) disabled:pointer-events-none disabled:opacity-40 ${
+              className={`relative isolate inline-flex items-center font-medium text-(--text-secondary) outline-none focus-visible:text-(--text-body) disabled:pointer-events-none disabled:opacity-40 ${
                 isHighlighted ? "text-(--color-primary)" : ""
-              } ${ITEM_SIZE_CLASS[size]} ${classNames?.item ?? ""} ${
-                isActive ? (classNames?.activeItem ?? "") : ""
-              }`.trim()}
+              } ${
+                compact
+                  ? "min-h-14 flex-1 flex-col justify-start gap-1 rounded-(--radius-md) px-0.5 py-2 text-[0.8125rem] leading-tight active:bg-(--fill-quiet)"
+                  : `shrink-0 justify-center overflow-hidden rounded-full ${ITEM_SIZE_CLASS[size]}`
+              } ${classNames?.item ?? ""} ${isActive ? (classNames?.activeItem ?? "") : ""}`.trim()}
             >
               {isHighlighted ? (
-                <span className="absolute inset-0 -z-10 rounded-full bg-(--color-primary-wash)" />
+                <span className="absolute inset-0 -z-10 rounded-[inherit] bg-(--color-primary-wash)" />
               ) : null}
 
               {renderItem ? (
@@ -257,16 +278,21 @@ export function ExpandableActionBar({
 
                   <span
                     aria-hidden={!isExpanded}
-                    style={{
-                      width: isExpanded ? "auto" : 0,
-                      opacity: isExpanded ? 1 : 0,
-                      marginLeft: isExpanded ? 8 : 0,
-                    }}
-                    className={`inline-block overflow-hidden whitespace-nowrap ${
-                      classNames?.label ?? ""
-                    }`.trim()}
+                    className={
+                      compact
+                        ? "text-center"
+                        : `grid transition-[grid-template-columns,margin-inline-start,opacity] duration-220 ease-(--ease-out-quint) ${
+                            isExpanded ? "ms-2 grid-cols-[1fr]" : "grid-cols-[0fr] opacity-0"
+                          }`
+                    }
                   >
-                    {item.label}
+                    <span
+                      className={`${compact ? "" : "min-w-0 overflow-hidden whitespace-nowrap"} ${
+                        classNames?.label ?? ""
+                      }`.trim()}
+                    >
+                      {item.label}
+                    </span>
                   </span>
 
                   {item.shortcut ? (

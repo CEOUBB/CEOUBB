@@ -317,16 +317,9 @@ export function PeopleSection({
     [visibleParticipants]
   );
 
-  const allSelectableCount = selectableParticipants.length;
-  const isAllSelected = allSelectableCount > 0 && selectedIds.size >= allSelectableCount;
-
-  const handleSelectAllToggle = useCallback(() => {
-    if (isAllSelected) {
-      setSelectedIds(new Set());
-    } else {
-      setSelectedIds(new Set(selectableParticipants.map((p) => p.id)));
-    }
-  }, [isAllSelected, selectableParticipants]);
+  const selectAll = useCallback(() => {
+    setSelectedIds(new Set(selectableParticipants.map((p) => p.id)));
+  }, [selectableParticipants]);
 
   const handleCopyEmails = useCallback(() => {
     if (selectedEmails.length === 0) return;
@@ -346,9 +339,8 @@ export function PeopleSection({
     () => [
       {
         id: "count",
-        label: `${selectedIds.size} ${selectedIds.size === 1 ? "alumno" : "alumnos"}`,
+        label: `${selectedIds.size} ${selectedIds.size === 1 ? "seleccionado" : "seleccionados"}`,
         icon: <UsersThree size={16} weight="bold" />,
-        badge: selectedIds.size,
       },
       {
         id: "copy",
@@ -364,26 +356,18 @@ export function PeopleSection({
       },
       {
         id: "select-all",
-        label: isAllSelected ? "Deseleccionar todo" : "Seleccionar todo",
+        label: "Seleccionar todo",
         icon: <CheckSquare size={16} weight="bold" />,
-        onClick: handleSelectAllToggle,
+        onClick: selectAll,
       },
       {
         id: "deselect",
-        label: "Deseleccionar",
+        label: "Quitar selección",
         icon: <X size={16} weight="bold" />,
         onClick: deselectAll,
       },
     ],
-    [
-      selectedIds.size,
-      copied,
-      isAllSelected,
-      handleCopyEmails,
-      handleComposeEmail,
-      handleSelectAllToggle,
-      deselectAll,
-    ]
+    [selectedIds.size, copied, handleCopyEmails, handleComposeEmail, selectAll, deselectAll]
   );
 
   const roleFilters: { key: ParticipantRoleFilter; label: string; count: number }[] = [
@@ -456,6 +440,7 @@ export function PeopleSection({
       aria-busy={loading || loadingMore}
       aria-labelledby="participants-title"
       className="participants-directory"
+      data-selecting={selectedIds.size > 0 || undefined}
     >
       <header className="participants-head">
         <h2 id="participants-title">Directorio del ramo</h2>
@@ -628,7 +613,7 @@ export function PeopleSection({
               bottom: "calc(var(--mobile-nav-height, 0px) + var(--safe-bottom, 0px) + 24px)",
             }}
           >
-            <div className="pointer-events-auto shadow-2xl">
+            <div className="pointer-events-auto flex max-w-full max-md:w-full">
               <ExpandableActionBar items={actionBarItems} size="md" expandOnHover />
             </div>
           </m.aside>

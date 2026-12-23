@@ -26,6 +26,23 @@ export async function portalScenario(
     await shellMotionScenario(page, capture);
     return true;
   }
+  if (id === "shell.early-tap") {
+    const release = await holdRequest(page, "**/_next/static/chunks/**/*.js");
+    const entry = page.getByRole("button", { name: "Entrar al aula de QA Aula activa" });
+
+    try {
+      await page.reload({ waitUntil: "commit" });
+      await entry.click();
+      await expect(entry).toHaveAttribute("data-opening", "");
+      await capture("loading");
+    } finally {
+      await release();
+    }
+    await expect(
+      page.getByRole("heading", { name: "QA Aula activa", exact: true, level: 1 })
+    ).toBeVisible();
+    return true;
+  }
   if (id.startsWith("public.") || id === "auth.login") {
     const routes: Record<string, string> = {
       "auth.login": "/",
@@ -176,10 +193,18 @@ export async function portalScenario(
       ).toBeVisible();
       await navigate(page, "Área personal");
       await expect(agenda.getByRole("listitem")).not.toHaveCount(0);
-    } else
-      await expect(
-        page.getByRole("button", { name: "Entrar al aula de QA Aula activa" })
-      ).toBeVisible();
+    } else {
+      const entry = page.getByRole("button", { name: "Entrar al aula de QA Aula activa" });
+      await expect(entry).toBeVisible();
+      const [target, label, card] = await Promise.all([
+        entry.boundingBox(),
+        entry.getByText("Entrar al aula").boundingBox(),
+        page.locator(".course-card").filter({ has: entry }).boundingBox(),
+      ]);
+      expect(target).toEqual(card);
+
+      if (label && card) expect(label.y).toBeGreaterThan(card.y + card.height / 2);
+    }
     return true;
   }
   if (id.startsWith("communications.")) {

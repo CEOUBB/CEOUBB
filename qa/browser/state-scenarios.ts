@@ -31,6 +31,11 @@ const skeletons: Record<string, [string, string]> = {
 
 async function loadingSkeleton(page: Page, id: string, capture: Capture) {
   const [label, announcement] = skeletons[id];
+  await page.addInitScript(() =>
+    Object.defineProperty(navigator, "connection", { value: { saveData: true } })
+  );
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Próximas entregas", exact: true })).toBeVisible();
   // Prepare navigation first: the command palette may itself be a lazy chunk.
   if (id === "settings.loading") await accountMenu(page);
   else if (id !== "classroom.loading") {

@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { Icon } from "@phosphor-icons/react";
 import { hapticTap } from "../lib/mobile-bridge";
+import { useNavigationTarget } from "../lib/view-transition";
 
 /*
   Capa móvil del portal. En pantalla estrecha el riel lateral de 268px no cabe y la
@@ -20,6 +21,8 @@ export type MobileTab = {
   active: boolean;
   /** Enlace real cuando la pestaña navega fuera del portal SPA. */
   href?: string;
+  /** Abre una hoja sobre la vista actual en vez de cambiar de vista. */
+  opensSheet?: boolean;
   onSelect?: () => void;
 };
 
@@ -27,16 +30,18 @@ export type MobileTab = {
  * Barra inferior fija. El `padding-bottom` sale de `env(safe-area-inset-bottom)`
  * en CSS: sobre la barra de gestos de Android el rótulo quedaría cortado.
  */
-// Implements: REQ-CAP-04, REQ-CAP-07
+// Implements: REQ-CAP-04, REQ-CAP-07, REQ-MOTION-09
 export function MobileBottomNav({ items }: { items: MobileTab[] }) {
-  const active = items.findIndex((item) => item.active);
+  const [target, navigateTo] = useNavigationTarget(items.find((item) => item.active)?.key ?? "");
+  const active = items.findIndex((item) => item.key === target);
   return (
     <nav
       aria-label="Navegación principal"
       className="mobile-nav"
       style={{ "--tabs": items.length, "--tab": Math.max(active, 0) } as CSSProperties}
     >
-      {items.map(({ key, label, Icon, active, href, onSelect }) => {
+      {items.map(({ key, label, Icon, href, opensSheet, onSelect }) => {
+        const active = key === target;
         const content = (
           <>
             <span aria-hidden="true" className="mobile-nav-icon">
@@ -48,7 +53,9 @@ export function MobileBottomNav({ items }: { items: MobileTab[] }) {
         // Implements: REQ-CAP-06 — un golpe seco al cambiar de pestaña; en web es un no-op.
         const tap = () => {
           hapticTap();
-          onSelect?.();
+
+          if (href || opensSheet || !onSelect) onSelect?.();
+          else navigateTo(key, onSelect);
         };
         return href ? (
           <Link className="mobile-nav-item" href={href} key={key} onClick={tap}>

@@ -32,13 +32,13 @@ import {
   type User,
 } from "../lib/portal-utils";
 import { subscribeClock } from "../lib/hooks/use-clock";
-import { afterExit } from "../lib/view-transition";
+import { afterExit, useNavigationTarget } from "../lib/view-transition";
 import { longDate } from "./views/calendar/calendar-constants";
 import { navItems, type Screen } from "./portal-types";
 import type { CourseActivity, CourseGradebook } from "../lib/firebase-classroom-client";
 import type { CommunicationReadCursor, MessageThreadSummary } from "../lib/communications.ts";
 import type { ManagedCourse } from "../lib/course-management";
-import { Avatar, Deferred, Screen as PortalScreen } from "./portal-ui";
+import { Avatar } from "./portal-ui";
 import { NotificationList } from "./notification-panel";
 import type { NotificationItem } from "../lib/communications.ts";
 import { SiteFooter } from "./site-footer";
@@ -61,17 +61,20 @@ import {
   TeacherCoursesSkeleton,
 } from "./views/ViewSkeletons";
 
-const CalendarView = lazy(() =>
-  import("./views/calendar/CalendarView").then((module) => ({ default: module.CalendarView }))
-);
-const ResourcesView = lazy(() =>
-  import("./views/resources/ResourcesView").then((module) => ({ default: module.ResourcesView }))
-);
-const CommunicationsCenter = lazy(() =>
+const loadCalendar = () =>
+  import("./views/calendar/CalendarView").then((module) => ({ default: module.CalendarView }));
+const loadResources = () =>
+  import("./views/resources/ResourcesView").then((module) => ({ default: module.ResourcesView }));
+const loadCommunications = () =>
   import("./views/CommunicationsCenter").then((module) => ({
     default: module.CommunicationsCenter,
-  }))
-);
+  }));
+const loadClassroom = () => import("./Classroom");
+
+const CalendarView = lazy(loadCalendar);
+const ResourcesView = lazy(loadResources);
+const CommunicationsCenter = lazy(loadCommunications);
+const Classroom = lazy(loadClassroom);
 const AdminView = lazy(() =>
   import("./views/AdminView").then((module) => ({ default: module.AdminView }))
 );
@@ -83,7 +86,15 @@ const TeacherCoursesView = lazy(() =>
 const SettingsView = lazy(() =>
   import("./views/SettingsView").then((module) => ({ default: module.SettingsView }))
 );
-const Classroom = lazy(() => import("./Classroom"));
+
+// Implements: REQ-PERF-NAV-02
+export async function preloadViews() {
+  const { connection } = navigator as Navigator & { connection?: { saveData?: boolean } };
+
+  if (connection?.saveData) return;
+
+  for (const load of [loadClassroom, loadCalendar, loadCommunications, loadResources]) await load();
+}
 
 const FOCUSABLE_POPOVER_ITEMS = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 
@@ -429,6 +440,9 @@ export const PortalSidebar = memo(function PortalSidebar({
   openCourse: (course: Course) => void;
 }) {
   const coursesByName = Map.groupBy(courses, (course) => course.name);
+  const [target, navigateTo] = useNavigationTarget(
+    screen === "course" ? (openCourseId ?? "") : screen
+  );
   const views = navItems.filter(
     (item) =>
       (item.key !== "admin" || user.role === "owner") &&
@@ -439,13 +453,13 @@ export const PortalSidebar = memo(function PortalSidebar({
     <aside className="app-sidebar" id="portal-sidebar" inert={!open ? true : undefined}>
       <nav aria-label="Navegación principal" className="side-nav">
         {views.map(({ key, label, Icon }) => {
-          const active = screen === key;
+          const active = target === key;
           return (
             <button
               aria-current={active ? "page" : undefined}
               className={active ? "side-item active" : "side-item"}
               key={key}
-              onClick={() => setScreen(key)}
+              onClick={() => navigateTo(key, () => setScreen(key))}
               type="button"
             >
               <span aria-hidden="true" className="side-icon">
@@ -466,14 +480,14 @@ export const PortalSidebar = memo(function PortalSidebar({
           </p>
         )}
         {courses.map((course) => {
-          const active = screen === "course" && openCourseId === course.id;
+          const active = target === course.id;
           return (
             <button
               aria-current={active ? "page" : undefined}
               className={active ? "side-item active" : "side-item"}
               key={course.id}
               title={`${course.name} · ${course.code} · Sección ${course.section}`}
-              onClick={() => openCourse(course)}
+              onClick={() => navigateTo(course.id, () => openCourse(course))}
               style={{ "--course-tone": course.tone } as React.CSSProperties}
               type="button"
             >
@@ -585,8 +599,8 @@ export function PortalMainView({
         Vista actual: {context}
       </p>
       {screen === "course" && openedCourse ? (
-        <PortalScreen key={`course-${openedCourse.id}`}>
-          <Deferred
+        <div className="screen" key={`course-${openedCourse.id}`}>
+          <Suspense
             fallback={
               <ClassroomSkeleton course={openedCourse} sectionRole={sectionRole} user={user} />
             }
@@ -597,84 +611,82 @@ export function PortalMainView({
               sectionRole={sectionRole}
               goBack={() => setScreen("courses")}
             />
-          </Deferred>
-        </PortalScreen>
+          </Suspense>
+        </div>
       ) : (
-        <PortalScreen key={screen}>
-          <div className="portal-main">
-            {screen === "courses" && (
-              <CoursesDashboard
-                ready={communicationsReady}
+        <div className="portal-main screen" key={screen}>
+          {screen === "courses" && (
+            <CoursesDashboard
+              ready={communicationsReady}
+              courses={courses}
+              archivedCourses={archivedCourses}
+              archivedHasMore={archivedHasMore}
+              archivedLoading={archivedLoading}
+              activity={activity}
+              seen={seen}
+              entries={entries}
+              onCalendar={() => setScreen("calendar")}
+              manageCourses={
+                user.role === "teacher" || user.role === "owner"
+                  ? () => setScreen("teacher")
+                  : undefined
+              }
+              openCourse={openCourse}
+              onLoadMoreArchived={onLoadMoreArchived}
+            />
+          )}
+          {screen === "calendar" && (
+            <Suspense fallback={<CalendarSkeleton courses={courses} />}>
+              <CalendarView
                 courses={courses}
-                archivedCourses={archivedCourses}
-                archivedHasMore={archivedHasMore}
-                archivedLoading={archivedLoading}
+                gradebooks={gradebooks}
                 activity={activity}
-                seen={seen}
-                entries={entries}
-                onCalendar={() => setScreen("calendar")}
-                manageCourses={
-                  user.role === "teacher" || user.role === "owner"
-                    ? () => setScreen("teacher")
-                    : undefined
-                }
                 openCourse={openCourse}
-                onLoadMoreArchived={onLoadMoreArchived}
               />
-            )}
-            {screen === "calendar" && (
-              <Deferred fallback={<CalendarSkeleton courses={courses} />}>
-                <CalendarView
-                  courses={courses}
-                  gradebooks={gradebooks}
-                  activity={activity}
-                  openCourse={openCourse}
-                />
-              </Deferred>
-            )}
-            {screen === "notifications" && (
-              <Deferred fallback={<CommunicationsSkeleton />}>
-                <CommunicationsCenter
-                  activity={activity}
-                  connectionError={communicationError}
-                  ready={communicationsReady}
-                  retry={retryCommunications}
-                  courses={courses}
-                  cursors={communicationCursors}
-                  focusThread={focusThread}
-                  memberships={memberships}
-                  openCourse={openCourse}
-                  threads={communicationThreads}
-                  user={user}
-                />
-              </Deferred>
-            )}
-            {screen === "settings" && (
-              <Deferred fallback={<SettingsSkeleton user={user} />}>
-                <SettingsView onLogout={onLogout} onPhotoChange={onPhotoChange} user={user} />
-              </Deferred>
-            )}
-            {screen === "resources" && (
-              <Deferred fallback={<ResourcesSkeleton />}>
-                <ResourcesView />
-              </Deferred>
-            )}
-            {screen === "teacher" && (user.role === "teacher" || user.role === "owner") && (
-              <Deferred fallback={<TeacherCoursesSkeleton />}>
-                <TeacherCoursesView
-                  onCoursesChanged={onCoursesChanged}
-                  openCourse={(course: ManagedCourse) => openCourse(course)}
-                />
-              </Deferred>
-            )}
-            {screen === "admin" && user.role === "owner" && (
-              <Deferred fallback={<AdminSkeleton />}>
-                <AdminView />
-              </Deferred>
-            )}
-            {screen === "settings" && <SiteFooter />}
-          </div>
-        </PortalScreen>
+            </Suspense>
+          )}
+          {screen === "notifications" && (
+            <Suspense fallback={<CommunicationsSkeleton />}>
+              <CommunicationsCenter
+                activity={activity}
+                connectionError={communicationError}
+                ready={communicationsReady}
+                retry={retryCommunications}
+                courses={courses}
+                cursors={communicationCursors}
+                focusThread={focusThread}
+                memberships={memberships}
+                openCourse={openCourse}
+                threads={communicationThreads}
+                user={user}
+              />
+            </Suspense>
+          )}
+          {screen === "settings" && (
+            <Suspense fallback={<SettingsSkeleton user={user} />}>
+              <SettingsView onLogout={onLogout} onPhotoChange={onPhotoChange} user={user} />
+            </Suspense>
+          )}
+          {screen === "resources" && (
+            <Suspense fallback={<ResourcesSkeleton />}>
+              <ResourcesView />
+            </Suspense>
+          )}
+          {screen === "teacher" && (user.role === "teacher" || user.role === "owner") && (
+            <Suspense fallback={<TeacherCoursesSkeleton />}>
+              <TeacherCoursesView
+                onCoursesChanged={onCoursesChanged}
+                openCourse={(course: ManagedCourse) => openCourse(course)}
+              />
+            </Suspense>
+          )}
+          {screen === "admin" && user.role === "owner" && (
+            <Suspense fallback={<AdminSkeleton />}>
+              <AdminView />
+            </Suspense>
+          )}
+          {screen === "settings" && <SiteFooter />}
+        </div>
       )}
     </main>
   );

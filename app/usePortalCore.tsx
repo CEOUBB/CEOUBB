@@ -666,6 +666,7 @@ export function usePortalCore(initialSession?: SessionState) {
         label: "Cursos",
         Icon: Stack,
         active: screen === "course",
+        opensSheet: true,
         onSelect: () => setCoursesSheet(true),
       },
       {

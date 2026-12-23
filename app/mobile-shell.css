@@ -18,7 +18,7 @@
 @media (max-width: 767px) {
   /* Implements: REQ-CAP-04 — el cromo de escritorio desaparece: el riel lateral
      y su cortina se sustituyen por la barra del pulgar, no conviven con ella. */
-  .app-shell:has(.mobile-nav) {
+  :root:has(.mobile-nav) {
     --mobile-nav-height: 58px;
   }
 

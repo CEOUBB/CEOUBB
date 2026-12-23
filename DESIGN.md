@@ -309,7 +309,7 @@ Depth comes from the difference between paper and sheet plus a warm layered shad
 
 Use the shared radius scale for details, quiet actions, controls, sheets and large surfaces.
 
-The active classroom tab uses a blue underline with a shared view transition.
+The active classroom tab uses a blue underline that widens from its centre.
 
 ## Components
 
@@ -348,7 +348,7 @@ Each course has a single focusable card with a print on top, then the name, the 
 
 ### Classroom (signature)
 
-The header uses the ink and the print of the course card, linked by a shared view transition. It holds the way back, the name, one identity line and the teacher's actions. Tabs are text without icons.
+The header uses the ink and the print of the course card. It holds the way back, the name, one identity line and the teacher's actions. Tabs are text without icons.
 
 The latest announcement takes one line. Below it, each section of the page is a heading that opens. The first visit opens the current unit only, chosen by `currentSectionId` in `lib/course-page.ts`; later visits in the same tab session keep what the reader opened. An item takes one line and its icon tells its type. A second note appears only when the item is due within seven days. The search field appears from ten materials.
 
@@ -357,6 +357,8 @@ The latest announcement takes one line. Below it, each section of the page is a 
 Align the section picker with the top of the course editor. Group the code, section and period under the course name. Place the classroom shortcut beside the name. Keep the selected tab visible above its fields. On phones, scroll the section picker horizontally and stack form fields.
 
 ### Folds
+
+**Selection bar.** Selecting participants raises a bar with the count and four actions. With a mouse it rests as icons and opens its labels in 220ms on hover or focus. On phones it spans the width with the count above and every label visible, so one tap acts.
 
 Use `components/Fold.tsx` for setup that a person touches a few times per term: grade weights, record closing, new quiz, participant import, resource authoring. The fold is one sheet with a title, an optional short hint and a caret. It stays closed when the screen already has content and opens by itself only when there is nothing else to do. Never hide the main task of the screen in a fold.
 
@@ -433,12 +435,12 @@ Rol, estado de período, estado de corrección, tipo de recurso, tramo de benefi
 
 ## Movimiento y carga
 
-Motion explains continuity and confirms an action. It never decorates and never loops, except for loading. View transitions live in `app/globals.css`, skeleton material in `app/campus-base.css`, the phone navigation in `app/mobile-shell.css`, and the shared press, overlay and disclosure rules in the Movimiento section at the end of `app/campus.css`. Add a component to those lists before writing a new rule.
+Motion explains continuity and confirms an action. It never decorates and never loops, except for loading. Skeleton material lives in `app/campus-base.css`, the phone navigation in `app/mobile-shell.css`, and the shared screen, press, overlay and disclosure rules in the Movimiento section at the end of `app/campus.css`. Add a component to those lists before writing a new rule.
 
 - **Curves.** `--ease-out-quint` for everything that enters, leaves or answers; `--ease-drawer` for sheets and full screen layers; `--ease-spring` for confirmation icons and view arrivals. Never use an accelerating curve.
 - **Durations.** Press 100ms down and 140ms back. Overlays 180ms in and 110ms out. Disclosures 220ms open and 160ms closed. Phone sheets 360ms in and 220ms out. An exit is always shorter than its entry.
 - **Properties.** Transform, opacity and colour. Height is animated only in disclosures, through `::details-content` or `block-size` with `interpolate-size`; browsers without support change at once.
-- **Navigation.** Pointer and touch navigation fade the old view in 80ms and bring the new one into place in 150ms. The header and the phone navigation stay live above the transition. Classroom and teacher tabs follow the direction of travel and share a sliding indicator; the phone navigation slides one pill between destinations in 220ms. Carry the course print from the card to the classroom header and back through a shared view transition.
+- **Navigation.** The control that was touched takes its active state in the same frame, before the view is ready. The new view replaces the old one and rises 8px in 150ms, on a single element. Tab indicators widen from the centre in 150ms; the phone navigation slides one pill between destinations in 220ms. Never use browser view transitions between screens: photographing the page freezes modest phones and swallows the next tap.
 - **Scrollbar.** The campus reserves its gutter and stays one pixel taller than the viewport, so screens keep one width and WebKit survives a transition from a short screen to a tall one. Overlays never turn `body` into a scroll container, which would detach the sticky header.
 - **Folds and course sections.** Content opens and closes in step with its caret and reverses from its current height when interrupted. A closed section stays mounted and `inert`.
 - **Overlays.** Menus, popovers and dialogs scale from 0.97 out of the control that opened them. On phones they become sheets that rise from the bottom edge and can be dragged closed. When React owns the open state, wait for the exit with `afterExit` from `lib/view-transition.ts` before unmounting.
@@ -446,7 +448,7 @@ Motion explains continuity and confirms an action. It never decorates and never 
 - **Esqueletos.** Muestran todo lo que ya se conoce (copia fija, nombre, código y tono del ramo, cuenta, vista del calendario) y dibujan huesos sólo para lo que falta. El hueso es tinta al 7.5% (5% en el apagado), por lo que funciona sobre hoja, escritorio o tinte de sección; `.sk-line` ocupa exactamente el alto de línea del texto que reemplaza. Aparece tras 140ms, en 200ms, para que una carga rápida no destelle, y un único brillo diagonal recorre la página a velocidad constante (`lib/skeleton-wave.ts`).
 - Deferred content replaces its skeleton in place. Resolved lists use the 150ms reveal and skip it after keyboard input.
 - **Primer cuadro en el teléfono.** La barra inferior viaja siempre en el HTML del servidor y el ancho decide qué cromo se pinta; bajo 768px el shell llega móvil desde el primer cuadro y la hidratación no reordena nada.
-- **Keyboard and reduced motion.** `html[data-input="keyboard"]` makes every transition, sheet and calendar change immediate, and `MotionGlobalConfig.skipAnimations` does the same for Motion. `prefers-reduced-motion` and `html[data-reduced-motion="true"]` have the same effect, with static skeletons and no view transitions.
+- **Keyboard and reduced motion.** `html[data-input="keyboard"]` makes every transition, sheet and calendar change immediate, and `MotionGlobalConfig.skipAnimations` does the same for Motion. `prefers-reduced-motion` and `html[data-reduced-motion="true"]` have the same effect, with static skeletons and no screen entrance.
 
 ## Do's and Don'ts
 
