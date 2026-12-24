@@ -10,7 +10,7 @@ La regla es simple: la UBB decide si recibe o suprime; CEOUBB bloquea nuevos uso
 
 ## 2. Condiciones que deben existir antes del piloto
 
-- cuentas institucionales UBB con propiedad o acceso de emergencia a Firebase/GCP, Vercel, Turso, dominio, repositorio y monitoreo;
+- cuentas institucionales UBB con propiedad o acceso de emergencia a Firebase/GCP, Cloudflare, Turso, dominio, repositorio y monitoreo;
 - inventario de recursos, contratos, renovaciones, regiones y responsables;
 - dos personas habilitadas por función crítica, sin secretos compartidos informalmente;
 - repositorio y artefactos bajo la licencia declarada, con procedimiento de entrega;

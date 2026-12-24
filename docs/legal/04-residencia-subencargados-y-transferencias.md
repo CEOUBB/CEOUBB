@@ -1,12 +1,12 @@
 # Residencia, subencargados y transferencias de datos
 
-**Estado:** borrador y matriz de evidencia · **Versión:** 0.1 · **Fecha:** 23 de agosto de 2026
+**Estado:** borrador y matriz de evidencia · **Versión:** 0.2 · **Fecha:** 24 de diciembre de 2026
 
 ## 1. Declaración precisa
 
-El núcleo operacional de Firebase está diseñado para residir en la región `southamerica-west1`, que Google identifica como **Santiago, Chile**. Esto está probado en el código para Cloud Functions y documentado para Firestore. La ubicación efectiva del bucket de Cloud Storage todavía debe verificarse en la consola del proyecto.
+El núcleo operacional de Firebase está diseñado para residir en la región `southamerica-west1`, que Google identifica como **Santiago, Chile**. Esto está documentado para Firestore. Cloud Functions y Cloud Storage ya no se despliegan: Cloudflare Workers ejecuta las operaciones del servidor y guarda los archivos ([ADR 0005](../adr/0005-cloudflare-backend.md)).
 
-No es correcto afirmar que **todos** los servidores o tratamientos de CEOUBB permanecen en Chile. El portal usa Vercel en São Paulo y red global; la región de Turso no está acreditada en el repositorio; Firebase Authentication, FCM y Sentry tienen tratamientos que no quedan cubiertos por declarar `southamerica-west1`. Vercel además informa que puede transferir datos a Estados Unidos y a otros lugares donde operan él o sus proveedores en su [documentación de cumplimiento](https://vercel.com/docs/security/compliance).
+No es correcto afirmar que **todos** los servidores o tratamientos de CEOUBB permanecen en Chile. El portal y los archivos usan la red global de Cloudflare; la base de Turso está en la región `aws-us-east-1`, en Estados Unidos, según el nombre de host declarado en `wrangler.jsonc`; Firebase Authentication, FCM y Sentry tienen tratamientos que no quedan cubiertos por declarar `southamerica-west1`.
 
 ## 2. Por qué importa mantener el núcleo en Santiago
 
@@ -20,16 +20,15 @@ Google lista `southamerica-west1` como Santiago para [Cloud Firestore](https://f
 
 ## 3. Registro de proveedores y evidencia
 
-| Servicio                                  | Datos/finalidad                                                              | Ubicación conocida                                                                                                                | Evidencia disponible                                                                                                          | Decisión antes del piloto                                                         |
-| :---------------------------------------- | :--------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
-| Google Cloud Firestore                    | Perfiles, secciones, publicaciones, notas, progreso, entregas y proyecciones | `southamerica-west1`, Santiago, declarada                                                                                         | `firebase/README_CONFIGURACION_FIREBASE.md`; confirmar consola/API                                                            | Mantener en Santiago; archivar captura y DPA                                      |
-| Cloudflare Workers                        | Sitio, API, notificaciones, cuestionarios y notas auditadas                  | Red global de Cloudflare; no acreditada como residencia Chile                                                                     | `wrangler.jsonc`, `docs/adr/0005-cloudflare-backend.md`                                                                       | Autorizar como subencargo; archivar DPA y evaluar transferencia                   |
-| Cloudflare Workers KV                     | Materiales, entregas y fotos de perfil                                       | Red global de Cloudflare; no acreditada como residencia Chile                                                                     | Enlace `FILES` en `wrangler.jsonc`                                                                                            | Autorizar transferencia internacional antes de recibir entregas reales del piloto |
-| Firebase Authentication / Google Identity | Inicio de sesión e identificadores                                           | Servicio global; no acreditado como residencia Chile                                                                              | Configuración de proyecto, sin garantía local adjunta                                                                         | Revisar DPA, transferencias, soporte y retención                                  |
-| Firebase Cloud Messaging                  | Tokens y notificaciones                                                      | Servicio global                                                                                                                   | Configuración de proyecto                                                                                                     | Autorizar como subencargo y minimizar payloads; no enviar notas                   |
-| Turso / ChiselStrike                      | Directorio, sesiones, estructura, matrículas y auditoría                     | No acreditada                                                                                                                     | `TURSO_DATABASE_URL` no se versiona; región no visible; el [DPA se solicita desde la cuenta](https://turso.tech/terms-of-use) | Obtener región, DPA y subprocesadores; evaluar traslado a Chile o garantías       |
-| Vercel                                    | Hosting, API, CDN y logs                                                     | Functions en `gru1`, São Paulo, Brasil; CDN global                                                                                | `vercel.json`; Vercel identifica [`gru1` como São Paulo](https://vercel.com/docs/regions)                                     | Autorizar transferencia y DPA; revisar logs, soporte y failover                   |
-| Sentry                                    | Errores y replay enmascarado                                                 | Región de la organización no acreditada; la [API de Sentry](https://docs.sentry.io/api/) identifica regiones US y DE según cuenta | Config de enmascarado; falta evidencia de región/retención                                                                    | Confirmar región, DPA, retención y borrado; evaluar desactivar replay en notas    |
+| Servicio                                  | Datos/finalidad                                                              | Ubicación conocida                                                                                                                | Evidencia disponible                                                                                              | Decisión antes del piloto                                                         |
+| :---------------------------------------- | :--------------------------------------------------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------------------------- |
+| Google Cloud Firestore                    | Perfiles, secciones, publicaciones, notas, progreso, entregas y proyecciones | `southamerica-west1`, Santiago, declarada                                                                                         | `firebase/README_CONFIGURACION_FIREBASE.md`; confirmar consola/API                                                | Mantener en Santiago; archivar captura y DPA                                      |
+| Cloudflare Workers                        | Sitio, API, notificaciones, cuestionarios y notas auditadas                  | Red global de Cloudflare; no acreditada como residencia Chile                                                                     | `wrangler.jsonc`, `docs/adr/0005-cloudflare-backend.md`                                                           | Autorizar como subencargo; archivar DPA y evaluar transferencia                   |
+| Cloudflare Workers KV                     | Materiales, entregas y fotos de perfil                                       | Red global de Cloudflare; no acreditada como residencia Chile                                                                     | Enlace `FILES` en `wrangler.jsonc`                                                                                | Autorizar transferencia internacional antes de recibir entregas reales del piloto |
+| Firebase Authentication / Google Identity | Inicio de sesión e identificadores                                           | Servicio global; no acreditado como residencia Chile                                                                              | Configuración de proyecto, sin garantía local adjunta                                                             | Revisar DPA, transferencias, soporte y retención                                  |
+| Firebase Cloud Messaging                  | Tokens y notificaciones                                                      | Servicio global                                                                                                                   | Configuración de proyecto                                                                                         | Autorizar como subencargo y minimizar payloads; no enviar notas                   |
+| Turso / ChiselStrike                      | Directorio, sesiones, estructura, matrículas y auditoría                     | `aws-us-east-1`, Estados Unidos, según el nombre de host                                                                          | `wrangler.jsonc`; confirmar en consola/API; el [DPA se solicita desde la cuenta](https://turso.tech/terms-of-use) | Obtener DPA y subprocesadores; evaluar traslado a Chile o garantías               |
+| Sentry                                    | Errores y replay enmascarado                                                 | Región de la organización no acreditada; la [API de Sentry](https://docs.sentry.io/api/) identifica regiones US y DE según cuenta | Config de enmascarado; falta evidencia de región/retención                                                        | Confirmar región, DPA, retención y borrado; evaluar desactivar replay en notas    |
 
 Servicios de desarrollo como GitHub, Linear o Discord no están autorizados para recibir datos académicos reales por esta matriz. Incorporarlos a un flujo de soporte con información personal requiere instrucción, minimización y actualización previa del registro.
 
@@ -58,10 +57,9 @@ El mapa mínimo conocido es:
 
 ```text
 Usuario en Chile
-  -> Vercel CDN global / Function en São Paulo
-  -> Turso en región por confirmar
+  -> Cloudflare Workers y KV en red global (portal, archivos y operaciones del servidor)
+  -> Turso en aws-us-east-1, Estados Unidos
   -> Firestore en Santiago
-  -> Cloudflare Workers y KV en red global (archivos y operaciones del servidor)
   -> Firebase Auth/FCM y Sentry con tratamiento internacional por documentar
 ```
 
@@ -80,8 +78,8 @@ La evidencia se toma antes del piloto, trimestralmente y antes de cualquier camb
 
 ## 7. Decisiones abiertas para Jurídica y DTI
 
-1. ¿La UBB acepta Vercel en Brasil y una CDN global para solicitudes autenticadas?
-2. ¿La región real de Turso es aceptable o debe migrarse el sistema de registro a infraestructura contratada por la UBB?
+1. ¿La UBB acepta la red global de Cloudflare para solicitudes autenticadas y archivos?
+2. ¿La región de Turso en Estados Unidos es aceptable o debe migrarse el sistema de registro a infraestructura contratada por la UBB?
 3. ¿Sentry Replay se mantiene en pantallas académicas aunque esté enmascarado, o se desactiva allí?
 4. ¿Qué garantía de transferencia y cláusulas se suscriben con cada proveedor?
 5. ¿Qué unidad autoriza futuros subencargados y quién puede suspenderlos ante una objeción?

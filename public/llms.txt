@@ -4,7 +4,8 @@ Centro de Estudio UBB (CEOUBB) es una plataforma académica y aula virtual
 independiente para estudiantes y docentes de la Universidad del Bío-Bío.
 Reúne el aula virtual (publicaciones, materiales, entregas y calificaciones en la
 escala chilena de 1,0 a 7,0), un calendario académico y recursos de estudio.
-Está disponible en la web y como aplicación móvil para Android.
+Está disponible en la web. La aplicación para Android está en preparación y aún no se
+publica en tiendas.
 
 La plataforma es independiente. No representa a la Universidad del Bío-Bío ni
 reemplaza sus sistemas oficiales. El acceso está restringido a las cuentas

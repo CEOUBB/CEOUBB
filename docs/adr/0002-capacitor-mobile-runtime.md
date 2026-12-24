@@ -19,7 +19,7 @@ La implementación móvil inicial de CEOUBB utilizaba un contenedor Android nati
 
 ## Decisión de Arquitectura
 
-Se decide **reemplazar la WebView artesanal por el runtime oficial de Capacitor 8.x** (hoy `8.5.3`), adoptando una estrategia **Remote-First**:
+Se decide **reemplazar la WebView artesanal por el runtime oficial de Capacitor 8.x**, adoptando una estrategia **Remote-First**:
 
 1. **Carga Remota del Portal de Producción:**
    - La aplicación móvil carga directamente `https://ceoubb.com` mediante la directiva `server.url` en `capacitor.config.ts`.

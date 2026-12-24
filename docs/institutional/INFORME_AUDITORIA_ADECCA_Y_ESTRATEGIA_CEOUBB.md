@@ -1,10 +1,11 @@
-# 🏛️ INFORME TÉCNICO INTEGRAL: AUDITORÍA DE ADECCA Y ESTRATEGIA DE REEMPLAZO INSTITUCIONAL CEOUBB
+# INFORME TÉCNICO INTEGRAL: AUDITORÍA DE ADECCA Y ESTRATEGIA DE REEMPLAZO INSTITUCIONAL CEOUBB
 
-> **DOCUMENTO INSTITUCIONAL DE ARQUITECTURA, AUDITORÍA FORENSE Y GOBERNANZA ACADÉMICA**  
-> **Comité de Arquitectura y Migración Institucional CEOUBB**  
+> **Documento de un proyecto independiente.** No fue encargado, revisado ni aprobado por la Universidad del Bío-Bío.  
+> **DOCUMENTO DE ARQUITECTURA, AUDITORÍA FORENSE Y GOBERNANZA ACADÉMICA**  
+> **Equipo de CEOUBB**  
 > **Fecha de Emisión:** 24 de Agosto de 2026  
-> **Destinatarios:** Vicerrectoría Académica (VRA), Dirección de Docencia, Dirección de Tecnologías de la Información (DTI) y Comunidad Universitaria UBB.  
-> **Clasificación:** Dictamen Técnico-Estratégico Vinculante (Nivel Institucional).
+> **Destinatarios previstos:** Vicerrectoría Académica (VRA), Dirección de Docencia, Dirección de Tecnologías de la Información (DTI) y Comunidad Universitaria UBB.  
+> **Clasificación:** propuesta técnica, sin carácter vinculante.
 
 ---
 
@@ -12,7 +13,7 @@
 
 ### 1.1. Misión Institucional y Escala Universitaria
 
-El proyecto **Centro de Estudio UBB (CEOUBB)** fue concebido con el mandato estratégico de posicionarse como el Sistema de Gestión del Aprendizaje (**LMS**) unificado, oficial y de última generación de la **Universidad del Bío-Bío (UBB)**. Su propósito es relevar y sustituir de forma definitiva la coexistencia fragmentada de plataformas heredadas (**ADECCA 2.0**, con más de dos décadas de linaje técnico, y despliegues dispersos de **Moodle UBB**), respondiendo al volumen y exigencia de más de **5.000 estudiantes de pregrado y postgrado**, cientos de docentes y miles de secciones curriculares distribuidas entre las sedes de **Concepción** y **Chillán** (Campus Fernando May y La Castilla).
+El proyecto **Centro de Estudio UBB (CEOUBB)** fue concebido con el propósito de posicionarse como el Sistema de Gestión del Aprendizaje (**LMS**) unificado, oficial y de última generación de la **Universidad del Bío-Bío (UBB)**. Su propósito es relevar y sustituir de forma definitiva la coexistencia fragmentada de plataformas heredadas (**ADECCA 2.0**, con más de dos décadas de linaje técnico, y despliegues dispersos de **Moodle UBB**), respondiendo al volumen y exigencia de más de **5.000 estudiantes de pregrado y postgrado**, cientos de docentes y miles de secciones curriculares distribuidas entre las sedes de **Concepción** y **Chillán** (Campus Fernando May y La Castilla).
 
 La arquitectura de CEOUBB no ha sido diseñada para una experiencia piloto aislada, sino bajo criterios de **Misión Crítica e Invariantes de Seguridad de Grado Institucional (SSOT)**:
 

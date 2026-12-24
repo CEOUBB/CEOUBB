@@ -1,59 +1,66 @@
-# System Architecture Overview: Centro de Estudio UBB (CEOUBB)
+# System Architecture Overview
 
-## 1. Executive Summary & Mission
+Centro de Estudio UBB (CEOUBB) is an independent learning management system for students and faculty of Universidad del Bío-Bío. It is designed for institutional scale (more than 5,000 students and thousands of course sections). It is not an official university service.
 
-Centro de Estudio UBB is an institutional Learning Management System (LMS) designed for the students, faculty, and academic departments of Universidad del Bío-Bío (UBB). The platform is engineered to operate at full institutional scale (>5,000 students, thousands of course sections across multiple faculties in Concepción and Chillán).
+## Topology
 
----
+```mermaid
+flowchart TD
+    Web["Browser"]
+    App["Android app (Capacitor 8)"]
+    subgraph Worker ["Cloudflare Worker"]
+        Next["Next.js 16 App Router (OpenNext)<br/>pages, session, /api"]
+        Backend["cloudflare/backend.ts<br/>/api/functions, /api/files"]
+        Cron["Scheduled content and retention"]
+    end
+    Turso[("Turso / libSQL<br/>system of record")]
+    KV[("Workers KV<br/>files")]
+    Firestore[("Cloud Firestore<br/>classroom data")]
+    Auth["Firebase Authentication"]
+    FCM["Cloud Messaging"]
 
-## 2. System Topology & Persistence Decoupling
-
+    Web --> Next
+    App --> Next
+    Web --> Backend
+    App --> Backend
+    Web -->|"sign-in"| Auth
+    App -->|"sign-in"| Auth
+    Web -->|"listeners, security rules"| Firestore
+    App -->|"listeners, security rules"| Firestore
+    Next --> Turso
+    Next -->|"enrollment projection"| Firestore
+    Backend --> KV
+    Backend -->|"REST transactions"| Firestore
+    Backend --> FCM
+    Cron --> Turso
+    Cron --> Firestore
+    FCM --> App
 ```
-                  ┌──────────────────────────────────────────────┐
-                  │          Client Runtimes / Consumers         │
-                  │   - Desktop / Mobile Web (Next.js 16)        │
-                  │   - Android Native Shell (Capacitor 8)       │
-                  └──────────────┬───────────────────────────────┘
-                                 │
-                 HTTPS / REST    │     Real-Time Listeners (onSnapshot)
-                                 ▼
-      ┌──────────────────────────────────────┐       ┌──────────────────────────────┐
-      │   Cloudflare Workers Edge API        │       │    Cloud Firestore Database  │
-      │   - Next.js 16 App Router (OpenNext) │       │   - Live Posts & Feed        │
-      │   - Session Auth (Cookie / JWT)      │       │   - Weekly Calendar Events   │
-      │   - Administrative Mutations         │       │   - Student Grade Overviews  │
-      └──────────────┬───────────────────────┘       │   - Membership Projections   │
-                     │                               └──────────────┬───────────────┘
-                     │ libSQL Driver                                │
-                     ▼                                              │ Declarative Rules
-      ┌──────────────────────────────────────┐                      ▼
-      │   Turso / libSQL (Drizzle ORM)       │       ┌──────────────────────────────┐
-      │   * SYSTEM OF RECORD (SoR) *         │       │   Firebase Security Rules    │
-      │   - Faculties & Careers              │       │   - isTeacher() / isOwner()  │
-      │   - Subjects & Course Sections       │       │   - Exists() Membership      │
-      │   - Enrollments & User Directory     │       │   - Storage Security Rules   │
-      └──────────────────────────────────────┘       └──────────────────────────────┘
-```
 
----
+## Layers
 
-## 3. Core Architectural Layers
+### System of record: Turso
 
-1. **System of Record (SoR) — Turso / libSQL:**
-   - Single source of truth for the canonical academic structure.
-   - Versioned and managed via Drizzle ORM (`db/schema.ts`, `drizzle/`).
-   - ACID transactions, strict foreign key constraints, and indexed bounded queries (`.limit()`).
+Holds the academic structure, users, web sessions, enrollments and audit logs. The schema is in `db/schema.ts` and its migrations in `drizzle/`. Queries are bounded with `.limit()` and paginated.
 
-2. **Operational Real-Time Projection — Cloud Firestore:**
-   - Low-latency real-time collaboration layer.
-   - Document-level security enforcement with rule predicates.
-   - One-way lightweight membership projection from Turso.
+### Classroom data: Cloud Firestore
 
-3. **Authentication & Role Derivation — `lib/access-policy.ts`:**
-   - Deterministic domain mapping: `@alumnos.ubiobio.cl` $\rightarrow$ `student`, `@ubiobio.cl` $\rightarrow$ `teacher`.
-   - Synchronized across 4 architectural mirrors (TypeScript policy, Firestore rules, Storage rules, Native strings).
+Holds course content, grades, submissions, messages and calendars. Clients read it in real time under `firebase/firestore.rules`. The server writes a one-way copy of each active enrollment at `enrollments/{uid}/sections/{sectionId}`; the rules require that document before opening a section. See [ADR 0001](../adr/0001-turso-firestore-split.md).
 
-4. **Mobile Runtime — Capacitor 8:**
-   - Remote-first WebView pointing to `https://ceoubb.com`.
-   - Offline contingency document in `capacitor/www/`.
-   - Dynamic safe-area inset management and native bridge abstractions (`lib/mobile-bridge.ts`).
+### Server operations and files: Cloudflare Workers
+
+`cloudflare-worker.js` sends `/api/functions/*` and `/api/files/*` to `cloudflare/backend.ts` before Next.js. Both require a verified Firebase ID token. Business logic stays in `firebase/functions/`; the Worker replaces the Google SDKs with the modules in `cloudflare/`. Files live in Workers KV under the same access policy as `firebase/storage.rules`. See [ADR 0005](../adr/0005-cloudflare-backend.md).
+
+### Identity and roles
+
+Users sign in with Google. `roleForEmail()` in `lib/access-policy.ts` maps `@alumnos.ubiobio.cl` to `student` and `@ubiobio.cl` to `teacher`, and rejects every other domain. The `owner` rank is an administrative state stored in Turso, never derived from an address. See [ADR 0003](../adr/0003-domain-role-derivation.md).
+
+### Mobile application
+
+The Capacitor app loads `https://ceoubb.com` and adds native sign-in, notifications and file handling through `lib/mobile-bridge.ts` and `lib/native-files.ts`. `capacitor/www/` holds only the page shown without a connection. See [ADR 0002](../adr/0002-capacitor-mobile-runtime.md).
+
+## Related documents
+
+- [Staging and release flow](../operations/staging.md)
+- [Agent QA](../testing/agent-qa.md)
+- [Data residency and subprocessors](../legal/04-residencia-subencargados-y-transferencias.md)

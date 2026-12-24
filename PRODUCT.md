@@ -14,7 +14,7 @@ Estudiantes y docentes de la Universidad del Bío-Bío. Los estudiantes necesita
 
 ## Product Purpose
 
-Centro de Estudio UBB (CEOUBB) es un LMS independiente para la UBB. Su objetivo es reemplazar los LMS que hoy utiliza la universidad —Moodle UBB y Adecca UBB— con una plataforma académica adecuada para operar a escala institucional.
+Centro de Estudio UBB (CEOUBB) es un LMS independiente para la UBB. Su objetivo es reemplazar los LMS que hoy utiliza la universidad, Moodle UBB y Adecca UBB, con una plataforma académica adecuada para operar a escala institucional.
 
 ## Positioning
 
