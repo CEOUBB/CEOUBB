@@ -70,32 +70,38 @@ The system SHALL render every value already known at load time (static copy, cou
 ##### Scenario: Deferred view resolves
 
 - **WHEN** a deferred portal view finishes loading after its skeleton was shown
-- **THEN** the skeleton SHALL crossfade into the loaded view through a view transition, keeping persistent headings and controls visually stable
+- **THEN** the loaded view SHALL replace the skeleton in place, keeping persistent headings and controls visually stable
 
 ##### Scenario: Data placeholder resolves inside a view
 
 - **WHEN** a list placeholder inside a loaded view (posts, announcements, conversations, sessions, periods, accounts, gradebook, interoperability resources) is replaced by its data
 - **THEN** the arriving rows SHALL fade in with a capped stagger and SHALL never show an empty state while the first response is pending
 
-#### Requirement: Input Aware View Transitions
+#### Requirement: Input Aware Screen Changes
 
-The system SHALL animate screen and classroom tab changes started by pointer or touch with a short fade through, and SHALL apply changes started from the keyboard or under reduced motion immediately.
+The system SHALL animate screen and classroom tab changes started by pointer or touch with a short entrance of the new view, SHALL keep the page responsive to input throughout, and SHALL apply changes started from the keyboard or under reduced motion immediately.
 
 ##### Scenario: Pointer navigation
 
 - **WHEN** the user changes portal screen or classroom tab with a pointer or touch
-- **THEN** the outgoing view SHALL fade out within 100 ms and the incoming view SHALL arrive within 400 ms, with tab panels entering from the side of the selected tab
+- **THEN** the selected control SHALL show its active state at once and the incoming view SHALL settle within 150 ms of being ready
+- **AND** the change SHALL NOT capture the page with a browser view transition
 
 ##### Scenario: Keyboard or reduced motion
 
 - **WHEN** the user changes screen or tab from the keyboard, or reduced motion is preferred by the system or the account
-- **THEN** the change SHALL be applied without a view transition
+- **THEN** the change SHALL be applied without an entrance
 
-#### Requirement: Divider Tab Continuity
+#### Requirement: First Tap Response
 
-The system SHALL keep the section divider tab visually continuous between a course card and its classroom.
+The system SHALL answer the first tap on a navigation control, including a tap made before the portal finishes hydrating, and SHALL fetch the code of the student views ahead of their first opening unless the person asked the browser to save data.
 
-##### Scenario: Opening and leaving a course
+##### Scenario: Tap before hydration
 
-- **WHEN** the user opens a course from its dashboard card with a pointer, or returns to the dashboard from that classroom
-- **THEN** the divider tab carrying the course code SHALL travel between the card and the classroom header while the surrounding screens fade through
+- **WHEN** the user taps a navigation control or a course card while the portal is still hydrating
+- **THEN** the control SHALL show that it was pressed and the view SHALL open once hydration finishes, without a second tap
+
+##### Scenario: First opening of a view
+
+- **WHEN** the portal has settled and the browser does not request reduced data
+- **THEN** the calendar, classroom, communications and resources code SHALL be fetched one after another in the background

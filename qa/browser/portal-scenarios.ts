@@ -1,4 +1,4 @@
-import { expect, type Page, type Route } from "@playwright/test";
+import { expect, type Locator, type Page, type Route } from "@playwright/test";
 import type { QaScenario } from "../catalog.ts";
 import {
   accountMenu,
@@ -15,6 +15,87 @@ import { shellMotionScenario } from "./motion-scenarios.ts";
 
 export type Capture = (id: string) => Promise<void>;
 
+type Point = { x: number; y: number };
+
+async function bounds(locator: Locator) {
+  await locator.scrollIntoViewIfNeeded();
+  const box = await locator.boundingBox();
+
+  if (!box) throw new Error("QA_CALENDAR_TARGET_HIDDEN");
+  return { x: box.x + box.width / 2, y: box.y, height: box.height };
+}
+
+async function drag(page: Page, from: Point, to: Point) {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+}
+
+async function calendarGestures(page: Page) {
+  const dialog = page.getByRole("dialog");
+  const preview = page.locator(".planner-drag-preview");
+  const slot = page.locator('.planner-col[data-day="2026-09-22"] .planner-slot').nth(1);
+  const block = page.locator(".planner-block").filter({ hasText: "QA gesto" });
+  const open = page.getByRole("button", { name: /^Ver detalles de “QA gesto”/ });
+
+  await expect(page.locator(".planner")).not.toHaveAttribute("aria-busy", "true");
+  const { height } = await bounds(slot);
+  await slot.click();
+  await expect(dialog.getByLabel("Desde", { exact: true })).toHaveValue("09:00");
+  await expect(dialog.getByLabel("Hasta", { exact: true })).toHaveValue("10:00");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  const empty = await bounds(slot);
+  await drag(page, { ...empty, y: empty.y + 2 }, { ...empty, y: empty.y + height * 1.5 });
+  await page.mouse.up();
+  await expect(dialog.getByLabel("Desde", { exact: true })).toHaveValue("09:00");
+  await expect(dialog.getByLabel("Hasta", { exact: true })).toHaveValue("10:45");
+  await dialog.getByLabel("Título", { exact: true }).fill("QA gesto");
+  await dialog.getByRole("button", { name: "Guardar bloque" }).click();
+  await expect(dialog).toHaveCount(0);
+
+  const start = await bounds(open);
+  const middle = start.y + start.height / 2;
+  await drag(page, { x: start.x, y: middle }, { x: start.x, y: middle + height });
+  await page.mouse.up();
+  await expect(block.locator("small")).toContainText("10:00–11:45");
+
+  const grip = await bounds(block.locator(".planner-block-resize"));
+  await drag(page, grip, { x: grip.x, y: grip.y + height / 2 });
+  await page.mouse.up();
+  await expect(block.locator("small")).toContainText("10:00–12:15");
+  await expect(dialog).toHaveCount(0);
+
+  const cancelled = await bounds(slot);
+  await drag(page, { ...cancelled, y: cancelled.y + 2 }, { ...cancelled, y: cancelled.y + 40 });
+  await page.keyboard.press("Escape");
+  await page.mouse.up();
+  await expect(preview).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+
+  const session = await page.context().newCDPSession(page);
+  await session.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
+  const touch = async (from: Point, to: Point, hold: number) => {
+    await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
+    await page.waitForTimeout(hold);
+    await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [to] });
+    await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
+  const swipe = await bounds(slot);
+  await touch({ x: swipe.x, y: swipe.y + 2 }, { x: swipe.x, y: swipe.y + height * 1.5 }, 0);
+  await expect(preview).toHaveCount(0);
+  await expect(dialog).toHaveCount(0);
+
+  const held = await bounds(slot);
+  await touch({ x: held.x, y: held.y + 2 }, { x: held.x, y: held.y + height / 2 }, 450);
+  await expect(dialog.getByLabel("Desde", { exact: true })).toHaveValue("09:00");
+  await dialog.getByLabel("Título", { exact: true }).fill("QA toque");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await session.detach();
+}
+
 export async function portalScenario(
   page: Page,
   scenario: QaScenario,
@@ -24,6 +105,23 @@ export async function portalScenario(
 
   if (id === "shell.motion") {
     await shellMotionScenario(page, capture);
+    return true;
+  }
+  if (id === "shell.early-tap") {
+    const release = await holdRequest(page, "**/_next/static/chunks/**/*.js");
+    const entry = page.getByRole("button", { name: "Entrar al aula de QA Aula activa" });
+
+    try {
+      await page.reload({ waitUntil: "commit" });
+      await entry.click();
+      await expect(entry).toHaveAttribute("data-opening", "");
+      await capture("loading");
+    } finally {
+      await release();
+    }
+    await expect(
+      page.getByRole("heading", { name: "QA Aula activa", exact: true, level: 1 })
+    ).toBeVisible();
     return true;
   }
   if (id.startsWith("public.") || id === "auth.login") {
@@ -176,10 +274,18 @@ export async function portalScenario(
       ).toBeVisible();
       await navigate(page, "Área personal");
       await expect(agenda.getByRole("listitem")).not.toHaveCount(0);
-    } else
-      await expect(
-        page.getByRole("button", { name: "Entrar al aula de QA Aula activa" })
-      ).toBeVisible();
+    } else {
+      const entry = page.getByRole("button", { name: "Entrar al aula de QA Aula activa" });
+      await expect(entry).toBeVisible();
+      const [target, label, card] = await Promise.all([
+        entry.boundingBox(),
+        entry.getByText("Entrar al aula").boundingBox(),
+        page.locator(".course-card").filter({ has: entry }).boundingBox(),
+      ]);
+      expect(target).toEqual(card);
+
+      if (label && card) expect(label.y).toBeGreaterThan(card.y + card.height / 2);
+    }
     return true;
   }
   if (id.startsWith("communications.")) {
@@ -265,6 +371,25 @@ export async function portalScenario(
       await capture("dialog");
       await page.keyboard.press("Escape");
       await expect(quick).toHaveCount(0);
+    } else if (id === "calendar.gestures") {
+      await calendarGestures(page);
+    } else if (id === "calendar.shortcuts") {
+      const planner = page.locator(".planner");
+      const column = page.locator(".planner-col");
+      await expect(planner).not.toHaveAttribute("aria-busy", "true");
+      await page.keyboard.press("a");
+      await expect(planner).toHaveAttribute("data-view", "agenda");
+      await page.keyboard.press("d");
+      await expect(column).toHaveAttribute("data-day", "2026-09-22");
+      await page.keyboard.press("j");
+      await expect(column).toHaveAttribute("data-day", "2026-09-23");
+      await page.keyboard.press("t");
+      await expect(column).toHaveAttribute("data-day", "2026-09-22");
+      await page.getByRole("button", { name: "Mes", exact: true }).click();
+      const selected = page.locator('.planner-month-day[aria-pressed="true"]');
+      await selected.press("ArrowRight");
+      await expect(selected).toHaveAttribute("data-day", "2026-09-23");
+      await expect(selected).toBeFocused();
     } else {
       await page.getByRole("button", { name: /Nuevo bloque|Agregar bloque/ }).click();
       const dialog = page.getByRole("dialog", { name: "Nuevo bloque" });

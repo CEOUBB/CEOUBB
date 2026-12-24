@@ -1,6 +1,6 @@
 "use client";
 
-import React, { ViewTransition } from "react";
+import React from "react";
 import { ArrowRight } from "@phosphor-icons/react";
 import { AnimatedUnderline } from "@/components/motion/animated-underline-link";
 import { courseCover, type Course } from "../../lib/courses";
@@ -16,7 +16,6 @@ export type CourseCardProps = {
   onOpen: (course: Course) => void;
 };
 
-// Implements: REQ-MOTION-04
 function CourseCardComponent({ course, summary, onOpen }: CourseCardProps) {
   const unseen = summary?.unseen ?? 0;
 
@@ -25,9 +24,7 @@ function CourseCardComponent({ course, summary, onOpen }: CourseCardProps) {
       className="course-card"
       style={{ "--course-tone": course.tone, ...courseCover(course.code) } as React.CSSProperties}
     >
-      <ViewTransition default="none" name={`course-${course.id}`} share="course-divider">
-        <div aria-hidden="true" className="course-print" />
-      </ViewTransition>
+      <div aria-hidden="true" className="course-print" />
       <div className="course-body">
         <h3>{course.name}</h3>
         <p>

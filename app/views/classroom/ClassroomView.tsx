@@ -6,7 +6,6 @@ import type { Tab } from "./classroom-utils";
 import { LockKey, PencilSimpleLine, Plus, Tray } from "@phosphor-icons/react";
 import type { Course } from "../../../lib/courses";
 import type { CoursePost } from "../../../lib/firebase-classroom-client";
-import { Screen } from "../../portal-ui";
 import type { User } from "../../../lib/portal-utils";
 import { hapticTap } from "../../../lib/mobile-bridge";
 import { COURSE_TABS } from "./classroom-utils";
@@ -30,7 +29,14 @@ const GradesSection = dynamic(
 
 const PeopleSection = dynamic(
   () => import("./PeopleSection").then((module) => module.PeopleSection),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => (
+      <p className="participant-loading" role="status">
+        Cargando participantes…
+      </p>
+    ),
+  }
 );
 
 const QuizzesSection = dynamic(
@@ -61,6 +67,11 @@ const InteropSection = dynamic(
 // Implements: REQ-PERF-01 REQ-PUB-01
 const PublishView = dynamic(() => import("./PublishView").then((module) => module.PublishView), {
   ssr: false,
+  loading: () => (
+    <p className="participant-loading" role="status">
+      Abriendo el editor…
+    </p>
+  ),
 });
 
 /*
@@ -70,7 +81,14 @@ const PublishView = dynamic(() => import("./PublishView").then((module) => modul
 // Implements: REQ-REV-01 REQ-PERF-01
 const SubmissionReviewTray = dynamic(
   () => import("./SubmissionReviewTray").then((module) => module.SubmissionReviewTray),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => (
+      <p className="participant-loading" role="status">
+        Abriendo las entregas…
+      </p>
+    ),
+  }
 );
 
 function ClassroomActions({
@@ -220,11 +238,7 @@ export function ClassroomView({
     document.getElementById(`classroom-tab-${nextKey}`)?.focus();
   };
 
-  const selectTab = (next: Tab) => {
-    const from = COURSE_TABS.findIndex((item) => item.key === tab);
-    const to = COURSE_TABS.findIndex((item) => item.key === next);
-    transitionView(() => setTab(next), to > from ? "tab-forward" : "tab-back");
-  };
+  const selectTab = (next: Tab) => transitionView(() => setTab(next));
 
   const startPublication = (seed: ComposeSeed | null = null, post: CoursePost | null = null) => {
     hapticTap();
@@ -327,108 +341,108 @@ export function ClassroomView({
           <ClassroomTabs onKeyDown={handleTabKeyDown} onSelect={selectTab} tab={tab} />
           <LiveClassBanner liveClass={course.readOnly ? null : classroom.liveClass} />
         </div>
-        <Screen key={tab}>
-          <div
-            id={`classroom-panel-${tab}`}
-            role="tabpanel"
-            aria-labelledby={`classroom-tab-${tab}`}
-          >
-            <ClassroomErrorBoundary fallbackTitle="No se pudo cargar la vista del curso" key={tab}>
-              {tab === "home" && (
-                <>
-                  <div className="course-home">
-                    {!editingPage && (
-                      <LatestAnnouncement
-                        announcements={page.announcements}
-                        onOpen={(focusId) => setReader({ focusId })}
-                      />
-                    )}
-                    <CoursePage
-                      canEdit={canManageContent}
-                      classroom={classroom}
-                      course={course}
-                      editing={editingPage}
-                      onFinishEditing={finishPageEditing}
-                      onStartEditing={startPageEditing}
-                      openAttachment={openAttachment}
-                      page={page}
-                      retry={retryClassroom}
-                      team={canSeeHidden}
-                    />
-                    {!editingPage && (
-                      <CourseRail
-                        canTeach={canTeach}
-                        clearLiveClass={clearLiveClass}
-                        liveClass={classroom.liveClass}
-                        liveClassInvalid={liveClassInvalid}
-                        liveClassStatus={liveClassStatus}
-                        readOnly={readOnly}
-                        saveLiveClass={saveLiveClass}
-                      />
-                    )}
-                  </div>
-                  {reader && (
-                    <AnnouncementsReader
+        <div
+          className="screen"
+          key={tab}
+          id={`classroom-panel-${tab}`}
+          role="tabpanel"
+          aria-labelledby={`classroom-tab-${tab}`}
+        >
+          <ClassroomErrorBoundary fallbackTitle="No se pudo cargar la vista del curso">
+            {tab === "home" && (
+              <>
+                <div className="course-home">
+                  {!editingPage && (
+                    <LatestAnnouncement
                       announcements={page.announcements}
-                      canManage={canManageContent}
-                      focusId={reader.focusId}
-                      onClose={() => setReader(null)}
-                      onCompose={() => startPublication()}
-                      onDelete={deletePost}
-                      onRestore={restorePost}
-                      onEdit={(post) => startPublication(null, post)}
-                      openAttachment={openAttachment}
+                      onOpen={(focusId) => setReader({ focusId })}
                     />
                   )}
-                </>
-              )}
-              {tab === "grades" && (
-                <GradesSection
-                  retry={retryClassroom}
-                  course={course}
-                  classroom={classroom}
-                  user={user}
-                  canTeach={canTeach}
-                  canReadHistory={canReadGradeHistory(user.role, sectionRole)}
-                  note={note}
-                  status={status}
-                  readOnly={readOnly}
-                />
-              )}
-              {tab === "quizzes" && (
-                <QuizzesSection
-                  course={course}
-                  classroom={classroom}
-                  canTeach={canTeach}
-                  note={note}
-                  readOnly={readOnly}
-                />
-              )}
-              {tab === "interop" && (
-                <InteropSection
-                  key={course.id}
-                  sectionId={course.id}
-                  canTeach={canTeach}
-                  isOwner={user.role === "owner"}
-                  readOnly={readOnly}
-                  note={note}
-                />
-              )}
-              {tab === "people" && (
-                <PeopleSection
-                  canTeach={canTeach}
-                  copiedCourseReference={copiedCourseReference}
-                  copyCourseReference={copyCourseReference}
-                  course={course}
-                  courseReference={courseReference}
-                  sectionRole={sectionRole}
-                  students={students}
-                  user={user}
-                />
-              )}
-            </ClassroomErrorBoundary>
-          </div>
-        </Screen>
+                  <CoursePage
+                    canEdit={canManageContent}
+                    classroom={classroom}
+                    course={course}
+                    editing={editingPage}
+                    onFinishEditing={finishPageEditing}
+                    onStartEditing={startPageEditing}
+                    openAttachment={openAttachment}
+                    page={page}
+                    retry={retryClassroom}
+                    team={canSeeHidden}
+                  />
+                  {!editingPage && (
+                    <CourseRail
+                      canTeach={canTeach}
+                      clearLiveClass={clearLiveClass}
+                      liveClass={classroom.liveClass}
+                      liveClassInvalid={liveClassInvalid}
+                      liveClassStatus={liveClassStatus}
+                      readOnly={readOnly}
+                      saveLiveClass={saveLiveClass}
+                    />
+                  )}
+                </div>
+                {reader && (
+                  <AnnouncementsReader
+                    announcements={page.announcements}
+                    canManage={canManageContent}
+                    focusId={reader.focusId}
+                    onClose={() => setReader(null)}
+                    onCompose={() => startPublication()}
+                    onDelete={deletePost}
+                    onRestore={restorePost}
+                    onEdit={(post) => startPublication(null, post)}
+                    openAttachment={openAttachment}
+                  />
+                )}
+              </>
+            )}
+            {tab === "grades" && (
+              <GradesSection
+                retry={retryClassroom}
+                course={course}
+                classroom={classroom}
+                user={user}
+                canTeach={canTeach}
+                canReadHistory={canReadGradeHistory(user.role, sectionRole)}
+                note={note}
+                status={status}
+                readOnly={readOnly}
+              />
+            )}
+            {tab === "quizzes" && (
+              <QuizzesSection
+                course={course}
+                classroom={classroom}
+                canTeach={canTeach}
+                note={note}
+                readOnly={readOnly}
+              />
+            )}
+            {tab === "interop" && (
+              <InteropSection
+                key={course.id}
+                sectionId={course.id}
+                canTeach={canTeach}
+                isOwner={user.role === "owner"}
+                readOnly={readOnly}
+                note={note}
+              />
+            )}
+            {tab === "people" && (
+              <PeopleSection
+                canTeach={canTeach}
+                copiedCourseReference={copiedCourseReference}
+                copyCourseReference={copyCourseReference}
+                course={course}
+                courseReference={courseReference}
+                sectionRole={sectionRole}
+                students={students}
+                user={user}
+              />
+            )}
+          </ClassroomErrorBoundary>
+        </div>
       </div>
     </div>
   );

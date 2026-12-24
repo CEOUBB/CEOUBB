@@ -121,7 +121,7 @@ test("firestore.rules enforces per-section teaching roles, content integrity, an
   );
   assert.match(
     rules,
-    /function managesSectionContent\(seccionId\) \{\s*return teachesSection\(seccionId\) && hasTeachingRole\(seccionId\) \|\| assistsSection\(seccionId\);\s*\}/
+    /function managesSectionContent\(seccionId\) \{\s*let account = role\(\);\s*let section = sectionRole\(seccionId\);\s*return account == 'owner'\s*\|\| account == 'teacher' && isTeacherEmail\(\) && section in \['teacher', 'coordinator', 'assistant'\]\s*\|\| account == 'student' && isStudent\(\) && section == 'assistant';\s*\}/
   );
 
   const block = (matchPath: string) => {

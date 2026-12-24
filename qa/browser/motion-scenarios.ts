@@ -41,6 +41,11 @@ export async function shellMotionScenario(page: Page, capture: Capture) {
   await page.evaluate(() => {
     const root = document.documentElement;
     root.dataset.qaViewTransitions = "0";
+    root.dataset.qaEntrances = "0";
+    document.addEventListener("transitionrun", ({ target }) => {
+      if (target instanceof Element && target.matches(".screen"))
+        root.dataset.qaEntrances = String(Number(root.dataset.qaEntrances) + 1);
+    });
     const start = document.startViewTransition?.bind(document);
     if (!start) return;
     document.startViewTransition = (update?: Parameters<typeof start>[0]) => {
@@ -50,14 +55,15 @@ export async function shellMotionScenario(page: Page, capture: Capture) {
   });
   const viewTransitions = () =>
     page.evaluate(() => Number(document.documentElement.dataset.qaViewTransitions));
+  const entrances = () => page.evaluate(() => Number(document.documentElement.dataset.qaEntrances));
   await navigate(page, "Calendario");
   await expect(page.getByRole("heading", { name: "Calendario", exact: true })).toBeVisible();
-  if (await page.evaluate(() => "startViewTransition" in document)) {
-    expect(await viewTransitions()).toBeGreaterThan(0);
-  }
-  const wrapper = page.locator(".app-main > div");
-  expect(await wrapper.evaluate((element) => element.getAnimations().length)).toBe(0);
-  expect(await wrapper.evaluate((element) => getComputedStyle(element).transform)).toBe("none");
+  expect(await viewTransitions()).toBe(0);
+  await expect.poll(entrances).toBeGreaterThan(0);
+  const wrapper = page.locator(".app-main > .screen");
+  await expect.poll(() => wrapper.evaluate((element) => element.getAnimations().length)).toBe(0);
+  expect(await wrapper.evaluate((element) => getComputedStyle(element).translate)).toBe("none");
+  expect(await wrapper.evaluate((element) => getComputedStyle(element).opacity)).toBe("1");
   expect(
     await page
       .locator(".app-shell")
@@ -69,15 +75,15 @@ export async function shellMotionScenario(page: Page, capture: Capture) {
   await tabs.first().focus();
   await page.evaluate(() => {
     document.documentElement.dataset.qaViewTransitions = "0";
+    document.documentElement.dataset.qaEntrances = "0";
   });
   await page.keyboard.press("ArrowRight");
   await expect(tabs.nth(1)).toBeFocused();
   await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
   const tabPanel = page.getByRole("tabpanel");
   await expect(tabPanel).toHaveCount(1);
-  expect(await tabPanel.locator("..").evaluate((element) => element.getAnimations().length)).toBe(
-    0
-  );
+  expect(await tabPanel.evaluate((element) => element.getAnimations().length)).toBe(0);
+  expect(await entrances()).toBe(0);
   expect(await viewTransitions()).toBe(0);
   await capture("navigation");
   await setMotionReduction(page, true);
@@ -159,11 +165,37 @@ export async function importMotionScenario(page: Page, capture: Capture) {
   await checkbox.check();
   const bar = page.getByRole("region", { name: "Acciones de participantes seleccionados" });
   await expect(bar).toBeVisible();
-  await bar.getByRole("button").first().focus();
-  const controls = bar.locator(":scope > div > div");
-  expect(
-    await controls.evaluate((element) => element.getAnimations({ subtree: true }).length)
-  ).toBe(0);
+  const copy = bar.getByRole("button", { name: "Copiar correos" });
+  const label = copy.getByText("Copiar correos", { exact: true });
+
+  if (await page.evaluate(() => matchMedia("(max-width: 767px)").matches)) {
+    await bar.getByRole("button", { name: "Seleccionar todo" }).tap();
+    await expect(bar.getByText(/^[2-9]\d* seleccionados$/)).toBeVisible();
+    expect(
+      await bar
+        .getByRole("button")
+        .evaluateAll((buttons) => buttons.every((item) => item.scrollWidth <= item.clientWidth))
+    ).toBe(true);
+  } else if (!(await page.evaluate(() => navigator.maxTouchPoints > 0))) {
+    expect(await label.evaluate((element) => element.getBoundingClientRect().width)).toBe(0);
+    await copy.hover();
+    await expect
+      .poll(() => label.evaluate((element) => element.getBoundingClientRect().width))
+      .toBeGreaterThan(80);
+    await page.mouse.move(0, 0);
+    await expect
+      .poll(() => label.evaluate((element) => element.getBoundingClientRect().width))
+      .toBe(0);
+  }
+  const barAnimations = () =>
+    bar.evaluate((element) => element.getAnimations({ subtree: true }).length);
+  await expect.poll(barAnimations).toBe(0);
+  await page.keyboard.press("Tab");
+  await copy.focus();
+  expect(await label.evaluate((element) => element.getBoundingClientRect().width)).toBeGreaterThan(
+    0
+  );
+  expect(await barAnimations()).toBe(0);
   await setMotionReduction(page, true);
   await navigate(page, "Área personal");
   await course(page);

@@ -103,7 +103,6 @@ flowchart TD
 │   ├── specs/            # Especificaciones formales del sistema
 │   └── testing/          # Guías de verificación y arnés Agent QA (agent-qa.md)
 ├── drizzle/              # Migraciones de esquema SQL autogeneradas
-├── e2e/                  # Pruebas de integración End-to-End con Playwright
 ├── firebase/             # Reglas declarativas (firestore.rules, storage.rules) y Cloud Functions
 ├── ios/                  # Scaffold nativo iOS de Capacitor
 ├── lib/                  # Servicios de dominio, access-policy.ts, grades.ts y clientes SDK
@@ -305,7 +304,6 @@ El repositorio implementa un sistema de verificación estricto con validación c
 | `pnpm test`                  |    `< 60s`    | Compilación completa (`next build`) + suites unitarias + smoke tests HTML (`rendered-html.test.mjs`)      |
 | `pnpm qa`                    |   Variable    | Arnés determinístico Agent QA con verificación funcional, visual y de accesibilidad                       |
 | `pnpm run qa:check`          |   `< 3.0s`    | Pruebas unitarias de catálogo y motor Agent QA (`node --experimental-strip-types`)                        |
-| `pnpm run test:e2e`          |   Variable    | Suite de pruebas End-to-End en navegador real con Playwright                                              |
 | `pnpm run test:a11y`         |   `< 5.0s`    | Verificación estática de fuentes y tokens de accesibilidad WCAG 2.2 (axe-core en `qa/`)                   |
 | `pnpm run typecheck`         |   `< 300ms`   | Comprobación estricta de tipos con compilador nativo Go (`tsc 7.1.2`) sin emitir artefactos               |
 | `pnpm run lint`              |   `< 2.0s`    | Auditoría de calidad de código con ESLint 9 (parser AST de TypeScript 6.0.3 aislado)                      |

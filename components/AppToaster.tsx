@@ -9,6 +9,9 @@ export function AppToaster() {
     <SonnerToaster
       position="bottom-center"
       closeButton
+      mobileOffset={{
+        bottom: "calc(var(--mobile-nav-height, 0px) + var(--safe-bottom, 0px) + 12px)",
+      }}
       duration={3500}
       icons={{
         success: (
