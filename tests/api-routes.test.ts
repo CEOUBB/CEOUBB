@@ -149,6 +149,36 @@ test("el listado de cuentas pagina, acota y trata los comodines como texto", asy
   await db.delete(users).where(eq(users.id, longName.id));
 });
 
+// Implements: REQ-PERF-03
+test("las páginas de cuentas siguen el orden del correo y no repiten ni omiten cuentas", async () => {
+  const emails = [
+    "orden-c@ubiobio.cl",
+    "orden-a@ubiobio.cl",
+    "orden-d@ubiobio.cl",
+    "orden-b@ubiobio.cl",
+  ];
+  const accounts = emails.map((email, index) => ({
+    id: `firebase:orden-${index}`,
+    email,
+    name: `Cuenta ${index}`,
+    role: "teacher" as const,
+    createdAt: "2026-03-01",
+  }));
+  await db.insert(users).values(accounts);
+
+  const listed: string[] = [];
+
+  for (const page of [1, 2]) {
+    const result = await (await listUsers(`?q=orden-&limit=2&page=${page}`)).json();
+    listed.push(...result.users.map(({ email }: { email: string }) => email));
+  }
+  assert.deepEqual(listed, emails.toSorted());
+
+  for (const { id } of accounts) {
+    await db.delete(users).where(eq(users.id, id));
+  }
+});
+
 // Implements: REQ-SEC-15, REQ-SEC-17, REQ-SEC-19
 test("los cuerpos excesivos responden 413 aunque no declaren su tamaño", async (t) => {
   const firebase = mockFirebase(t);
