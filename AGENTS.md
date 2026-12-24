@@ -1,4 +1,4 @@
-# AGENTS.md — AI Agent Governance Protocol and System Directives
+# AGENTS.md: AI Agent Governance Protocol and System Directives
 
 > CEOUBB is a production application: the rules below protect real student and teacher data. For Next.js conventions, also read @docs/nextjs/nextjs.instructions.md
 > This document governs architectural invariants, security policies, negative constraints, and quality gates for all AI coding agents (Antigravity, Claude Code, Codex, Cursor) operating on **Centro de Estudio UBB (CEOUBB)**.
@@ -13,9 +13,9 @@ Centro de Estudio UBB is an independent Learning Management System (LMS) designe
 - **Strategic Mission:** Position CEOUBB as the next official LMS of Universidad del Bío-Bío, replacing Moodle UBB and Adecca UBB at institutional scale (>5,000 students, thousands of course sections, multiple faculties).
 - **Scale-First Architecture:** Every data and interface decision must be evaluated against the complete institutional scale, not against a single-cohort pilot.
 - **Independence Disclaimer Guardrail:** Preserve independent platform disclaimers across the UI; app store badges remain non-clickable placeholders until a formal institutional agreement exists.
-- **Strict Language Policy for Commits & PRs:** All commit messages, Pull Request titles, and PR descriptions MUST BE WRITTEN STRICTLY IN SPANISH following Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`).
-- **AI Documentation Language Policy:** All internal agent documentation, architectural notes, specifications, instructions, plans, and guidance files (`AGENTS.md`, `PLAN.md`, `docs/**/*.md`, `.agents/**`) MUST BE WRITTEN EXCLUSIVELY IN ENGLISH.
-- **Safe Autonomous Execution & Persistence (Model Autonomy):** The local verification environment operates with isolated/disposable fixtures and has no production access. Agents are granted explicit authorization to execute read tools, local compilers, linters, formatters, and test suites iteratively. Agents must NOT stop prematurely for micro-step confirmations: investigate failures, refactor the code, and rerun the affected tests autonomously until passing cleanly.
+- **Strict Language Policy for Commits & PRs:** Write commit messages, Pull Request titles, and PR descriptions in Spanish, following Conventional Commits. `scripts/verify-commit-msg.mjs` accepts `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci` and `chore`.
+- **AI Documentation Language Policy:** Write internal agent documentation, architectural notes, specifications, instructions, plans, and guidance files (`AGENTS.md`, `PLAN.md`, `docs/**/*.md`, `.agents/**`) in English.
+- **Safe Autonomous Execution & Persistence (Model Autonomy):** The local verification environment operates with isolated/disposable fixtures and has no production access. Agents are granted explicit authorization to execute read tools, local compilers, linters, formatters, and test suites iteratively. When a check fails, investigate it, correct the code, and rerun the affected tests until they pass, without asking for confirmation between steps.
 - **Living Governance & Co-Evolution:** `AGENTS.md` is a living system directive. Whenever an architectural invariant, security policy, canonical infrastructure identifier, or structural landmark is modified, added, or retired, agents and contributors MUST synchronize and update `AGENTS.md` in the exact same commit or pull request. Do NOT modify this document for routine feature work or localized component fixes.
 
 ---
@@ -130,15 +130,16 @@ To navigate non-obvious structural seams efficiently without burning context on 
 
 ## 4. Contextual Routing & Modular Rules (.agents/rules/*.mdc)
 
-To preserve context budget and prevent token compaction, avoid reading architectural files or rule sets unconditionally. Modern models do not require full codebase ingestion for isolated changes. Consult supporting documents and modular rules strictly when touching their respective domains:
+Read each rule file when the task touches its domain:
 
-- `.agents/rules/001-database-turso.mdc`: Consult ONLY when modifying schemas, migrations, or database queries (`db/**`, `drizzle/**`).
-- `.agents/rules/002-access-security.mdc`: Consult ONLY when modifying auth flows, security rules, or user roles (`lib/access-policy.ts`, `firebase/*.rules`).
-- `.agents/rules/003-ui-components.mdc`: Consult ONLY when creating or refactoring UI components or motion (`components/**`, `app/views/**`, `DESIGN.md`).
-- `.agents/rules/004-mobile-capacitor.mdc`: Consult ONLY when modifying mobile bridge, native wrappers, or safe-area layouts (`capacitor.config.*`, `android/**`).
-- `.agents/rules/005-api-webhooks.mdc`: Consult ONLY when authoring Next.js API route handlers (`app/api/**`).
-- `lib/grades.ts`: Consult ONLY when modifying grade scales, rounding, or weighted evaluation arithmetic.
-- **No Unconditional Reading:** Do NOT read full architectural specs, schema files, or database maps for atomic changes (e.g. typos, copy updates, localized CSS tweaks, isolated bugfixes).
+- `.agents/rules/001-database-turso.mdc`: schemas, migrations, and database queries (`db/**`, `drizzle/**`, `app/api/**`, `lib/services/**`).
+- `.agents/rules/002-access-security.mdc`: auth flows, security rules, and user roles (`lib/access-policy.ts`, `firebase/*.rules`, `app/api/admin/**`).
+- `.agents/rules/003-ui-components.mdc`: UI components, pages, styling, and motion (`app/**/*.tsx`, `components/**`, `app/*.css`, `DESIGN.md`).
+- `.agents/rules/004-mobile-capacitor.mdc`: mobile bridge, native wrappers, and safe areas (`android/**`, `capacitor.config.ts`, `lib/mobile-bridge.ts`, `lib/native-files.ts`, `lib/push-notifications.ts`).
+- `.agents/rules/005-api-webhooks.mdc`: Next.js API route handlers (`app/api/**`).
+- `lib/grades.ts`: grade scales, rounding, and weighted evaluation arithmetic.
+
+Skip full architectural specs, schema files, and database maps for atomic changes such as typos, copy updates, localized CSS tweaks, and isolated bugfixes.
 
 ---
 
@@ -154,7 +155,7 @@ When authoring, refining, or consuming skills (`.agents/skills/`), agents and co
 
 ## 6. Strict Negative Constraints ("Do NOTs")
 
-1. **NO PLACEHOLDERS OR TRUNCATED CODE:** Generating code blocks with `// TODO`, `/* rest of code */`, or partial diffs is strictly prohibited. Every emitted block must be fully functional and compilable.
+1. **NO PLACEHOLDERS OR TRUNCATED CODE:** Do not leave `// TODO`, `/* rest of code */` or omitted sections in files. The code you write must be complete and compile.
 2. **NO TEST WEAKENING (TEST-LOCKING):** Agents are strictly forbidden from weakening assertions, deleting tests, adding `.skip()`, or widening thresholds in `tests/` to force builds to pass.
 3. **NO ANY OR TYPE BYPASS:** Prohibited use of `any`, `@ts-ignore`, or unsafe type assertions (`as unknown as T`) without a deterministic validation parser (Zod).
 4. **NO UNBOUNDED QUERIES:** All database queries must include explicit `.limit()` clauses and indexed pagination cursors.
@@ -163,7 +164,7 @@ When authoring, refining, or consuming skills (`.agents/skills/`), agents and co
    - **Color & Surfaces:** Prohibited use of `#000000`, `bg-black`, `bg-zinc-950` with generic neon accents (`violet-*`, `indigo-*`). Use the surface tokens that `DESIGN.md` documents and `app/globals.css` defines.
    - **Glows & Text Gradients:** Prohibited use of saturated box-shadow glows (`blur-3xl`), glowing borders, and continuous gradient text (`bg-clip-text text-transparent`). Elevate via surface luminance tokens and layered micro-shadows without decorative borders.
    - **Badges & Emojis:** Prohibited use of pulsating pill badges with `animate-ping` and decorative emojis (✨, 🚀, ⚡) as icons.
-   - **Motion & Physics:** Prohibited use of `transition: all` or `transition-all duration-300 ease-in-out`. Specify exact properties (`transform`, `opacity`) with spring physics (`stiffness: 340, damping: 28`) or micro-times (`<= 150ms`). Keyboard actions must be instantaneous (`0ms`).
+   - **Motion & Physics:** Prohibited use of `transition: all` or `transition-all duration-300 ease-in-out`. Specify exact properties (`transform`, `opacity`) with spring physics (`stiffness: 340, damping: 28`) or the curves and durations that `DESIGN.md` documents. Keyboard actions must be instantaneous (`0ms`).
    - **Accessibility (WCAG 2.2):** Mandatory wrapping of animated React components in `useReducedMotion()`. Prohibited modal entrance scaling from `scale(0)` (start from `scale(0.96)` or subtle y-axis translation).
    - **Data & Numerals:** Mandatory application of `font-variant-numeric: tabular-nums lining-nums` (`.num`) on all tables, grades, counters, and dates.
    - **Iconography:** Mandatory exclusive use of `@phosphor-icons/react`. Do not hand-roll raw inline SVG icons.
@@ -175,7 +176,7 @@ When authoring, refining, or consuming skills (`.agents/skills/`), agents and co
 
 When implementing or refactoring entities, clone the architectural patterns of these canonical files:
 
-- **Server Action / Secure Mutation:** `app/api/admin/users/route.ts` (Zod schema validation, server-side session, transactional mutation).
+- **Route Handler / Secure Mutation:** `app/api/admin/users/route.ts` (Zod schema validation, server-side session, Turso write reversed when the Firestore projection fails).
 - **Pure Domain Logic:** `lib/grades.ts` (pure mathematical functions, Chilean rounding, test suite in `tests/grades.test.ts`).
 - **Dashboard Component (React 19):** `app/views/CoursesDashboard.tsx` (semantic tokens consumption, dynamic code-splitting, accessibility).
 
@@ -186,11 +187,11 @@ When implementing or refactoring entities, clone the architectural patterns of t
 ### 8.1 Local Verification Pipeline
 
 ```bash
-pnpm run format              # 0. Code formatting with Prettier (mandatory before commit/push)
-pnpm run format:check        # 1. Formatting verification (<1.0s)
-pnpm run verify:fast         # 2. Native Typecheck (tsc 7.1.2) + Unit Tests (Node/Bun) + SHA-256 Test-Locking Check + OpenSpec Validation
-pnpm run verify:invariants   # 3. Security Invariants + Firebase Rules Validation (<500ms)
-pnpm test                    # 4. Full Production Build + Unit Suites + Rendered HTML Check (Pre-flight)
+pnpm run format              # 0. Prettier (mandatory before commit/push)
+pnpm run format:check        # 1. Formatting verification
+pnpm run verify:fast         # 2. Typecheck, unit tests, SHA-256 test lock, OpenSpec validation
+pnpm run verify:invariants   # 3. Access policy, grades and academic model tests; reads the Firebase rules as text, without the emulator
+pnpm test                    # 4. Production build, unit suites and rendered HTML check
 ```
 
 For Android changes, run `:app:testDebugUnitTest`, `:app:lintDebug`, and
@@ -201,12 +202,12 @@ emulator before instrumentation; restore the production configuration afterward.
 
 ### 8.2 Contractual Definition of Done (DoD)
 
-A task is considered complete ONLY when verified end-to-end. Do not stop at a preliminary implementation:
+A task is complete when all of the following hold:
 
 0. **Autonomous Verification Loop:** The agent has autonomously run formatting (`pnpm run format`), resolved any lint or typecheck errors, and confirmed that relevant test suites pass in green before declaring the task completed.
 1. Every requirement `REQ-XX` from the specification carries its code-level traceability marker `// Implements: REQ-XX`.
 2. `pnpm run typecheck`, `pnpm run lint`, and `pnpm run format:check` terminate with exit code `0` (zero errors, zero warnings, clean Prettier style). Agents must execute `pnpm run format` prior to committing any file.
-3. All unit and integration tests pass with zero test assertions modified or weakened in `tests/`.
+3. All unit and integration tests pass without weakening any test in `tests/` (section 6, rule 2).
 4. Security policies and trans-store synchronization remain fully intact.
 5. Database queries implement strict limits and bounded pagination.
 6. `PLAN.md` is updated with structured handoff notes when applicable.
@@ -247,14 +248,14 @@ Preserve the guarded disposable runtime, ordinary Firebase/session exchange, ori
 - Use fast and type-safe design principles that throw errors
 - Do not add legacy or backward compatibility except for database migrations
 - If front-end or back-end get an unexpected response, print the raw response to help me debug
-- Before using any CSS variable, Tailwind class, TypeScript function, React hook, or utility, verify it actually exists in the codebase. Search for its definition first — never assume a name exists based on convention or naming patterns
+- Before using any CSS variable, Tailwind class, TypeScript function, React hook, or utility, verify it actually exists in the codebase. Search for its definition first; never assume a name exists based on convention or naming patterns
 - Do NOT comment your code (unless openspec/REQ-XX traceability comment)
 - When reorganizing or moving elements, check and fix spacing
 - When adding objects such as Next.js routes, Drizzle schemas, components, scripts, utils etc. always read a sample existing file to learn about our design patterns and follow them
 - Before changing any shared method, type, hook, or convention, always scan for all existing usages first to understand the established pattern, then follow it consistently
 - If I ask you for a refactor or lack specificity, ask follow up questions. Think "What’s wrong with this plan?", "What I am missing?"
 - Use modern APIs and patterns over legacy approaches. Baseline browser support is three months ago
-- When I upload an image for you, describe it with pixel perfect accuracy and aim to replicate it perfectly as close to the image as possible
+- When I upload an image of a design, replicate it as closely as possible
 - Don't hide functionality in methods appearing as getters or checks.
 - Create skills in global .agents/skills, .agent/skills, .claude/skills and .codex/skills
 - For longer operations or migrations, keep scratchdisks, temp data or progress file in a working/ directory in root folder to prevent losing them when the conversation gets compacted. Write long terminal scripts to a temp file in working/ dir (`working/script.mjs` or `working/script.ps1`) first, then execute it with a one-line command, in PowerShell (`pwsh`) on Windows
@@ -263,8 +264,8 @@ Preserve the guarded disposable runtime, ordinary Firebase/session exchange, ori
 - When an API call fails (expired token, auth error, missing permissions), STOP IMMEDIATELY. Do not continue the task, do not speculate, do not produce analysis based on data you don't have. Tell me the exact error, which token/key needs updating and in which file, then wait for me to fix it before continuing
 - When you finish, remove the imports your change left unused and update every other place in the app that depends on what you changed.
 - Read a `SKILL.md` in full before you follow it, and open its reference files when the task needs them.
-- When I say "deepsearch", perform at least 5-8 web searches with varied queries, exploring every angle, synonym, related term, and adjacent topic. Do NOT stop after 2-3 searches. Keep going until results fully repeat with nothing new. Use different phrasings, specific names, niche forums, GitHub forks, PRs, and alternate keywords for each query batch
-- NEVER write em dashes or hyphens in prose
+- When I say "deepsearch", run at least 5 web searches with varied queries (synonyms, specific names, niche forums, GitHub forks and PRs) and continue until new queries return nothing new
+- Do not write em dashes in prose. Hyphens in compound words are fine
 - NEVER hand-roll a .env parser. Values may be wrapped in single/double quotes (e.g. `TURSO_AUTH_TOKEN="eyJ..."`) and naive `split('=')` keeps the literal quotes, breaking auth with cryptic errors. In Node use the BUILT-IN `process.loadEnvFile(path)` (or `node --env-file=.env script.mjs`); it takes a string path or a URL, strips quotes, and throws `ENOENT` on a missing file. Do NOT install the `dotenv` package: it is redundant on Node 22+, and v17 prints an ad on stdout at every script start unless you pass `quiet: true`.
 
 </always_read>
@@ -277,7 +278,7 @@ Preserve the guarded disposable runtime, ordinary Firebase/session exchange, ori
 - Never add translate effects on hover.
 - Only use `console.error`, `console.warn`, or `console.log` as a final catch boundary in the app/route handler to log an error. In all earlier layers, throw typed errors using `throw`.
 - Use modern ES2024+ / TypeScript built-ins: `Object.groupBy`, `Map.groupBy`, `Set` methods (`union`, `intersection`, `difference`, `symmetricDifference`, `isSubsetOf`, `isSupersetOf`), `Promise.withResolvers`, RegExp `v` Flag, and Iterator Helpers (`values()`, `keys()`, `entries()`, `map()`, `filter()`, `reduce()`, `find()`, `some()`, `every()`, `toArray()`).
-- Leave an empty line before the start of `if`, `for`, `while`, `try` blocks — not before continuation keywords (`else`, `else if`, `catch`, `finally`).
+- Leave an empty line before the start of `if`, `for`, `while`, `try` blocks, not before continuation keywords (`else`, `else if`, `catch`, `finally`).
 - Never put multiple statements on a single line inside braces. Always expand to multiple lines.
 - When writing in a language other than English, avoid anglicisms and prefer fluent expressions and native terms. If you must use a scientific term, explain its meaning.
 
