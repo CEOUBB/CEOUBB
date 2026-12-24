@@ -13,12 +13,13 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import type { Course } from "../../../lib/courses.ts";
 import {
   loadOwnQuizResult,
+  loadQuizQuestions,
   saveQuizAnswer,
   startQuizAttempt,
   submitQuizAttempt,
 } from "../../../lib/firebase-classroom-client.ts";
 import { formatGrade } from "../../../lib/grades.ts";
-import type { QuizAttempt, QuizDefinition, QuizResult } from "../../../lib/quizzes.ts";
+import type { QuizAttempt, QuizQuestion, QuizResult, QuizSummary } from "../../../lib/quizzes.ts";
 import { formatDay } from "../../../lib/portal-utils.ts";
 import type { Note } from "./classroom-utils.ts";
 import { QuestionField } from "./QuizQuestionField.tsx";
@@ -31,6 +32,8 @@ import {
   type SaveState,
 } from "./quiz-shared.ts";
 
+type OpenQuiz = QuizSummary & { questions: QuizQuestion[] };
+
 export function StudentQuizzes({
   course,
   quizzes,
@@ -39,25 +42,29 @@ export function StudentQuizzes({
   note,
 }: {
   course: Course;
-  quizzes: QuizDefinition[];
+  quizzes: QuizSummary[];
   loading: boolean;
   readOnly: boolean;
   note: (text: string, tone?: Note["tone"]) => void;
 }) {
   const [initialLoading] = useState(loading);
-  const [activeQuiz, setActiveQuiz] = useState<QuizDefinition | null>(null);
+  const [activeQuiz, setActiveQuiz] = useState<OpenQuiz | null>(null);
   const [attempt, setAttempt] = useState<QuizAttempt | null>(null);
   const [result, setResult] = useState<QuizResult | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
 
-  const open = async (quiz: QuizDefinition) => {
+  const open = async (quiz: QuizSummary) => {
+    const reveal = async () =>
+      setActiveQuiz({ ...quiz, questions: await loadQuizQuestions(course.id, quiz.id) });
+
     setOpening(quiz.id);
-    setActiveQuiz(quiz);
+    setActiveQuiz(null);
     setAttempt(null);
     setResult(null);
     try {
       const existing = await loadOwnQuizResult(course.id, quiz.id);
       if (existing) {
+        await reveal();
         setResult(existing);
         return;
       }
@@ -66,15 +73,14 @@ export function StudentQuizzes({
           "La sección está archivada y este cuestionario no tiene una entrega registrada.",
           "bad"
         );
-        setActiveQuiz(null);
         return;
       }
       const outcome = await startQuizAttempt(course.id, quiz.id);
+      await reveal();
       if (outcome.status === "submitted") setResult(outcome.result);
       else setAttempt(outcome.attempt);
     } catch (cause) {
       note(cause instanceof Error ? cause.message : "No se pudo abrir el cuestionario.", "bad");
-      setActiveQuiz(null);
     } finally {
       setOpening(null);
     }
@@ -123,8 +129,8 @@ export function StudentQuizzes({
                 {quiz.description && <p>{quiz.description}</p>}
                 <div className="quiz-card-facts">
                   <span>
-                    <Exam size={16} aria-hidden="true" /> {quiz.questions.length}{" "}
-                    {quiz.questions.length === 1 ? "pregunta" : "preguntas"}
+                    <Exam size={16} aria-hidden="true" /> {quiz.questionCount}{" "}
+                    {quiz.questionCount === 1 ? "pregunta" : "preguntas"}
                   </span>
                   <span>
                     <ClockCountdown size={16} aria-hidden="true" /> {quiz.durationMinutes}{" "}
@@ -158,7 +164,7 @@ function QuizRunner({
   onBack,
 }: {
   courseId: string;
-  quiz: QuizDefinition;
+  quiz: OpenQuiz;
   attempt: QuizAttempt;
   onResult: (result: QuizResult) => void;
   onBack: () => void;
@@ -374,11 +380,11 @@ function QuizCorrectionView({
   result,
   onBack,
 }: {
-  quiz: QuizDefinition;
+  quiz: OpenQuiz;
   result: QuizResult;
   onBack: () => void;
 }) {
-  const byQuestion = new Map<string, (typeof quiz.questions)[number]>();
+  const byQuestion = new Map<string, QuizQuestion>();
   for (const question of quiz.questions) {
     byQuestion.set(question.id, question);
   }

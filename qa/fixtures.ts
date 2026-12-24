@@ -493,17 +493,39 @@ export function qaFirestoreDocuments(pdfSize: number, pdfSha256: string): QaDocu
       },
     });
   }
-  for (const quizId of [QA_IDS.quiz, QA_IDS.apiQuiz]) {
+  const quizzes = [
+    { quizId: QA_IDS.quiz, title: "Cuestionario de práctica QA" },
+    { quizId: QA_IDS.apiQuiz, title: "Cuestionario de contrato API QA" },
+  ];
+  const description = "Una pregunta sintética con corrección automática.";
+
+  docs.push({
+    path: `courses/${QA_SECTIONS.active}/meta/quizzes`,
+    data: {
+      items: Object.fromEntries(
+        quizzes.map(({ quizId, title }) => [
+          quizId,
+          {
+            title,
+            description,
+            durationMinutes: 15,
+            gradeItemId: QA_IDS.quizEvaluation,
+            questionCount: 1,
+            createdAt: stamp,
+          },
+        ])
+      ),
+    },
+  });
+
+  for (const { quizId, title } of quizzes) {
     docs.push(
       {
         path: `courses/${QA_SECTIONS.active}/quizzes/${quizId}`,
         data: {
           courseId: QA_SECTIONS.active,
-          title:
-            quizId === QA_IDS.quiz
-              ? "Cuestionario de práctica QA"
-              : "Cuestionario de contrato API QA",
-          description: "Una pregunta sintética con corrección automática.",
+          title,
+          description,
           durationMinutes: 15,
           gradeItemId: QA_IDS.quizEvaluation,
           status: "published",

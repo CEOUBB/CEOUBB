@@ -1,15 +1,13 @@
 import type {
   ImportedQuizQuestion,
   QuizAttempt,
-  QuizDefinition,
   QuizQuestion,
   QuizQuestionKind,
   QuizResult,
+  QuizSummary,
 } from "../quizzes.ts";
 import { cloudFunctions, currentUser, firestore, isDevOrLocalEnvironment } from "./sdk.ts";
 import { iso } from "./mappers.ts";
-
-export const MAX_QUIZZES_PER_SECTION = 100;
 
 export type StartQuizOutcome =
   { status: "active"; attempt: QuizAttempt } | { status: "submitted"; result: QuizResult };
@@ -74,18 +72,14 @@ function quizQuestions(value: unknown): QuizQuestion[] {
   });
 }
 
-function toQuiz(id: string, value: Record<string, unknown>): QuizDefinition {
+function toSummary(id: string, value: Record<string, unknown>): QuizSummary {
   return {
     id,
-    courseId: String(value.courseId ?? ""),
     title: String(value.title ?? "Cuestionario"),
     description: String(value.description ?? ""),
     durationMinutes: Number(value.durationMinutes) || 1,
     gradeItemId: String(value.gradeItemId ?? ""),
-    status: "published",
-    questions: quizQuestions(value.questions),
-    totalPoints: Number(value.totalPoints) || 0,
-    createdBy: String(value.createdBy ?? ""),
+    questionCount: Number(value.questionCount) || 0,
     createdAt: iso(value.createdAt),
   };
 }
@@ -117,10 +111,10 @@ function toResult(value: Record<string, unknown>): QuizResult {
   };
 }
 
+// Implements: REQ-QUIZ-03
 export function watchQuizzes(
   courseId: string,
-  canTeach: boolean,
-  onChange: (quizzes: QuizDefinition[]) => void,
+  onChange: (quizzes: QuizSummary[]) => void,
   onError: (message: string) => void
 ) {
   let active = true;
@@ -128,19 +122,12 @@ export function watchQuizzes(
   firestore()
     .then(({ sdk, db }) => {
       if (!active) return;
-      const collection = sdk.collection(db, "courses", courseId, "quizzes");
-      const query = canTeach
-        ? sdk.query(collection, sdk.limit(MAX_QUIZZES_PER_SECTION))
-        : sdk.query(
-            collection,
-            sdk.where("status", "==", "published"),
-            sdk.limit(MAX_QUIZZES_PER_SECTION)
-          );
       stop = sdk.onSnapshot(
-        query,
+        sdk.doc(db, "courses", courseId, "meta", "quizzes"),
         (snapshot) => {
-          const quizzes = snapshot.docs
-            .map((document) => toQuiz(document.id, document.data()))
+          const items: Record<string, Record<string, unknown>> = snapshot.data()?.items ?? {};
+          const quizzes = Object.entries(items)
+            .map(([id, value]) => toSummary(id, value))
             .sort((left, right) =>
               right.createdAt < left.createdAt ? -1 : right.createdAt > left.createdAt ? 1 : 0
             );
@@ -181,6 +168,19 @@ export async function startQuizAttempt(courseId: string, quizId: string) {
     courseId,
     quizId,
   });
+}
+
+// Implements: REQ-QUIZ-03, REQ-QUIZ-04
+export async function loadQuizQuestions(courseId: string, quizId: string) {
+  const { sdk, db } = await firestore();
+  try {
+    const snapshot = await sdk.getDoc(sdk.doc(db, "courses", courseId, "quizzes", quizId));
+    const questions = quizQuestions(snapshot.data()?.questions);
+    if (questions.length === 0) throw new Error("El cuestionario ya no está disponible.");
+    return questions;
+  } catch (cause) {
+    throw quizError(cause);
+  }
 }
 
 export async function loadOwnQuizResult(courseId: string, quizId: string) {

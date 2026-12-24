@@ -78,6 +78,7 @@ const nextConfig: NextConfig = {
     minimumCacheTTL: 86400,
   },
   productionBrowserSourceMaps: false,
+  poweredByHeader: false,
   allowedDevOrigins: ["192.168.1.7", "192.168.1.*", "localhost", "127.0.0.1"],
   async headers() {
     return [

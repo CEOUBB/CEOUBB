@@ -20,14 +20,14 @@ Límites institucionales: 2 MiB por archivo, 500 preguntas por importación, 50 
 
 - **REQ-QUIZ-01 (Ubiquitous):** The system SHALL parse bounded UTF-8 GIFT and CSV banks into deterministic, typed questions while preserving prompt, alternatives, accepted answers and feedback without executing imported HTML.
 - **REQ-QUIZ-02 (Unwanted):** IF an imported item is malformed, unsupported, duplicated or exceeds a limit, THEN the system SHALL reject or warn about that item with its source position and SHALL NOT publish it silently.
-- **REQ-QUIZ-03 (Event-driven):** WHEN an authorized teacher publishes a quiz, the system SHALL validate the linked gradebook item and persist the student-visible definition separately from its server-only answer key.
+- **REQ-QUIZ-03 (Event-driven):** WHEN an authorized teacher publishes a quiz, the system SHALL validate the linked gradebook item and persist a student-visible catalog entry without questions, the question set and its server-only answer key in separate documents. The question set SHALL be readable by a student only after that student has a server-created attempt.
 - **REQ-QUIZ-04 (State-driven):** WHILE a student has an active attempt, the system SHALL expose the server-issued deadline, restore the saved draft and prevent answer writes after expiry or submission.
 - **REQ-QUIZ-05 (Event-driven):** WHEN a student changes an answer, the system SHALL auto-save that question independently and communicate pending, saved or failed state without blocking navigation.
 - **REQ-QUIZ-06 (Event-driven):** WHEN a student submits or the timer expires, the system SHALL grade the saved server-side draft exactly once and return immediate per-question correction.
 - **REQ-QUIZ-07 (Event-driven):** WHEN grading succeeds, the system SHALL convert points to Chilean scale 1.0–7.0 through the grade math source in `lib/grades.ts`, update only the linked grade item and append an immutable audit record with previous value, new value, student, quiz and timestamp.
 - **REQ-QUIZ-08 (Unwanted):** IF a caller is unauthenticated, not enrolled, has an unauthorized section role, targets an archived section or requests an unavailable quiz, THEN the system SHALL deny the operation with a stable Firebase error code and clean Chilean Spanish message.
 - **REQ-QUIZ-09 (State-driven):** WHILE a section is archived, the system SHALL render historical quiz results read-only and SHALL NOT allow publication, starts, answer writes or submissions.
-- **REQ-QUIZ-10 (Ubiquitous):** The system SHALL keep reads and writes bounded for 3,000 concurrent sessions by using one quiz document, one private key document, one draft document per student, one result document per student and no unbounded collection listener.
+- **REQ-QUIZ-10 (Ubiquitous):** The system SHALL keep reads and writes bounded for 3,000 concurrent sessions by using one catalog document per section, one quiz document, one private key document, one draft document per student, one result document per student and no unbounded collection listener.
 
 ## 2. Criterios BDD
 
@@ -46,7 +46,8 @@ Scenario: Importar CSV entre comillas y con saltos de línea
 Scenario: Separar cuestionario y pauta
   Given an authenticated teacher assigned to an open section
   When the teacher publishes a valid imported quiz linked to a grade item
-  Then enrolled students can read prompts and alternatives
+  Then enrolled students can read the title, duration and question count
+  And prompts and alternatives stay denied until the student starts the attempt
   And no student-readable document contains accepted answers or tolerances
 
 Scenario: Reanudar un intento con temporizador autoritativo
@@ -137,17 +138,14 @@ type QuizAnswerKey = {
   feedback: string;
 };
 
-type QuizDefinition = {
+type QuizSummary = {
   id: string;
-  courseId: string;
   title: string;
   description: string;
   durationMinutes: number;
   gradeItemId: string;
-  status: "published";
-  questions: QuizQuestion[];
-  totalPoints: number;
-  createdBy: string;
+  questionCount: number;
+  createdAt: string;
 };
 
 type QuizResult = {
@@ -163,14 +161,15 @@ type QuizResult = {
 
 ### 3.2 Persistencia Firestore
 
-| Ruta                                                 | Lectura cliente                                             | Escritura cliente                               | Contenido                                |
-| :--------------------------------------------------- | :---------------------------------------------------------- | :---------------------------------------------- | :--------------------------------------- |
-| `courses/{sectionId}/quizzes/{quizId}`               | Docente asignado o estudiante matriculado si está publicado | Nunca                                           | Configuración y preguntas sin pauta      |
-| `courses/{sectionId}/quizKeys/{quizId}`              | Nunca                                                       | Nunca                                           | Pauta completa, sólo Admin SDK           |
-| `courses/{sectionId}/quizzes/{quizId}/drafts/{uid}`  | Propio estudiante o docente asignado                        | Sólo merge del propio `answers` antes del plazo | Inicio, vencimiento, respuestas y estado |
-| `courses/{sectionId}/quizzes/{quizId}/results/{uid}` | Propio estudiante o docente asignado                        | Nunca                                           | Puntaje, nota y corrección inmediata     |
-| `courses/{sectionId}/grades/{uid}`                   | Política vigente                                            | Nunca                                           | Notas oficiales existentes               |
-| `courses/{sectionId}/gradeAudit/{id}`                | Política vigente                                            | Nunca                                           | Mutación inmutable con `source: quiz`    |
+| Ruta                                                 | Lectura cliente                                       | Escritura cliente                               | Contenido                                        |
+| :--------------------------------------------------- | :---------------------------------------------------- | :---------------------------------------------- | :----------------------------------------------- |
+| `courses/{sectionId}/meta/quizzes`                   | Integrantes de la sección                             | Nunca                                           | Catálogo: título, duración y número de preguntas |
+| `courses/{sectionId}/quizzes/{quizId}`               | Docente asignado o estudiante con un intento iniciado | Nunca                                           | Configuración y preguntas sin pauta              |
+| `courses/{sectionId}/quizKeys/{quizId}`              | Nunca                                                 | Nunca                                           | Pauta completa, sólo Admin SDK                   |
+| `courses/{sectionId}/quizzes/{quizId}/drafts/{uid}`  | Propio estudiante o docente asignado                  | Sólo merge del propio `answers` antes del plazo | Inicio, vencimiento, respuestas y estado         |
+| `courses/{sectionId}/quizzes/{quizId}/results/{uid}` | Propio estudiante o docente asignado                  | Nunca                                           | Puntaje, nota y corrección inmediata             |
+| `courses/{sectionId}/grades/{uid}`                   | Política vigente                                      | Nunca                                           | Notas oficiales existentes                       |
+| `courses/{sectionId}/gradeAudit/{id}`                | Política vigente                                      | Nunca                                           | Mutación inmutable con `source: quiz`            |
 
 ### 3.3 Escala de nota
 

@@ -1,0 +1,6 @@
+Contact: https://github.com/CEOUBB/CEOUBB/security/advisories/new
+Contact: mailto:contacto@ceoubb.com
+Expires: 2027-12-22T00:00:00.000Z
+Preferred-Languages: es, en
+Canonical: https://ceoubb.com/.well-known/security.txt
+Policy: https://github.com/CEOUBB/CEOUBB/blob/main/SECURITY.md

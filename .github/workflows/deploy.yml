@@ -9,9 +9,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-  pull-requests: write
-  deployments: write
 
 concurrency:
   group: deploy-cloudflare-${{ github.event.pull_request.number || github.ref }}
@@ -21,6 +18,9 @@ jobs:
   staging:
     name: Validate main in staging
     if: github.event_name == 'push'
+    permissions:
+      contents: read
+      id-token: write
     uses: ./.github/workflows/firebase-release.yml
     with:
       promote_to_production: true
@@ -30,17 +30,21 @@ jobs:
     needs: staging
     if: always() && (github.event_name == 'pull_request' || needs.staging.result == 'success')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      deployments: write
     environment: ${{ github.event_name == 'push' && 'Production' || 'Preview' }}
     timeout-minutes: 20
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # actions/checkout@v7
 
       - name: Install pnpm
-        uses: pnpm/action-setup@v6
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # pnpm/action-setup@v6
 
       - name: Setup Node.js
-        uses: actions/setup-node@v7
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # actions/setup-node@v7
         with:
           node-version: 22.x
           cache: "pnpm"
@@ -49,7 +53,7 @@ jobs:
         run: pnpm install --frozen-lockfile
 
       - name: Restore Next.js build cache
-        uses: actions/cache@v6
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # actions/cache@v6
         with:
           path: ${{ github.workspace }}/.next/cache
           key: ${{ runner.os }}-nextjs-${{ hashFiles('**/pnpm-lock.yaml') }}-${{ hashFiles('**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx') }}
@@ -106,7 +110,7 @@ jobs:
 
       - name: Register GitHub Deployment Status
         if: success() && (steps.deploy-prod.outputs.url != '' || steps.deploy-preview.outputs.url != '')
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # actions/github-script@v9
         env:
           DEPLOY_URL: ${{ steps.deploy-prod.outputs.url || steps.deploy-preview.outputs.preview_url || steps.deploy-preview.outputs.url }}
         with:
@@ -150,7 +154,7 @@ jobs:
 
       - name: Comment Preview URL on PR
         if: github.event_name == 'pull_request' && (steps.deploy-preview.outputs.preview_url != '' || steps.deploy-preview.outputs.url != '')
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # actions/github-script@v9
         env:
           PREVIEW_URL: ${{ steps.deploy-preview.outputs.preview_url || steps.deploy-preview.outputs.deployment_url }}
           STAGING_URL: ${{ steps.deploy-preview.outputs.url }}

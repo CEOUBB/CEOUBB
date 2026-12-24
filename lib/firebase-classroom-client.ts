@@ -138,11 +138,11 @@ export {
 export type { StartQuizOutcome } from "./firebase/quizzes.ts";
 
 export {
-  MAX_QUIZZES_PER_SECTION,
   watchQuizzes,
   publishQuiz,
   startQuizAttempt,
   loadOwnQuizResult,
+  loadQuizQuestions,
   saveQuizAnswer,
   submitQuizAttempt,
 } from "./firebase/quizzes.ts";

@@ -22,7 +22,16 @@ async function runAuditRetention(env, ctx) {
 }
 
 export default {
-  fetch: worker.fetch,
+  fetch(request, env, ctx) {
+    const url = new URL(request.url);
+
+    if (url.protocol === "http:" && /(^|\.)ceoubb\.com$/.test(url.hostname)) {
+      url.protocol = "https:";
+      return Response.redirect(url.href, 308);
+    }
+
+    return worker.fetch(request, env, ctx);
+  },
   scheduled(_controller, env, ctx) {
     ctx.waitUntil(runAuditRetention(env, ctx));
   },

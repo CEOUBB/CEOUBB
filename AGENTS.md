@@ -78,6 +78,12 @@ Preview CI updates only the existing `ceoubb-preview` Worker using its individua
 - A Storage object under `courses/{sectionId}/` is deleted only when no document in `posts`, `hiddenItems` or `trash` lists it in `attachmentPaths`; duplicates share objects.
 - `publishScheduledCourseContent` (`firebase/functions/course-page-schedule.js`) publishes due content and purges expired trash every five minutes; it needs the Cloud Scheduler API and the collection-group overrides in `firebase/firestore.indexes.json`.
 
+### 2.2.3 Quiz Content and Submission Evidence
+
+- `courses/{sectionId}/meta/quizzes` is the server-written catalog that every member lists; it never holds questions. Questions stay in `quizzes/{quizId}`, readable by a student only once `drafts/{uid}` exists, and answer keys stay in `quizKeys`. `publishQuiz` writes all of them in one transaction.
+- Students replace a submission receipt but never delete it, nor the file it references.
+- Cloud Functions are excluded from `firebase-release.yml` while the Firebase projects have no active billing. Functions source changes do not reach production until they are deployed or moved to Cloudflare.
+
 ### 2.3 Mobile Seam & Remote Architecture
 
 - **Capacitor 8 Runtime (`cl.ubb.centroestudio`):** Remote-first. The WebView loads `https://ceoubb.com`; `capacitor/www/` hosts only the offline fallback document.

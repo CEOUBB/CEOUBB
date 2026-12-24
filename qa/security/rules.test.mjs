@@ -6,8 +6,20 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, writeBatch } from "firebase/firestore";
-import { getBytes, ref, uploadBytes } from "firebase/storage";
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  limit,
+  query,
+  serverTimestamp,
+  setDoc,
+  where,
+  writeBatch,
+} from "firebase/firestore";
+import { deleteObject, getBytes, ref, uploadBytes } from "firebase/storage";
 
 const projectId = "demo-ceoubb-rules";
 const sectionId = "audit-section";
@@ -226,6 +238,81 @@ test("direct receipts preserve individual submissions and reject both team modal
       )
     );
   }
+});
+
+test("quiz questions stay closed until the student has an attempt", async () => {
+  const course = ["courses", sectionId];
+  await environment.withSecurityRulesDisabled(async (admin) => {
+    const database = admin.firestore();
+    await setDoc(doc(database, ...course, "quizzes", "quiz"), {
+      status: "published",
+      questions: [{ id: "q-1", prompt: "Synthetic prompt" }],
+    });
+    await setDoc(doc(database, ...course, "meta", "quizzes"), {
+      items: { quiz: { questionCount: 1 } },
+    });
+  });
+  const read = (name, ...path) => getDoc(doc(context(name).firestore(), ...course, ...path));
+  const database = context("student").firestore();
+
+  await assertSucceeds(read("student", "meta", "quizzes"));
+  await assertFails(read("external", "meta", "quizzes"));
+  await assertFails(
+    setDoc(doc(context("teacher").firestore(), ...course, "meta", "quizzes"), { items: {} })
+  );
+  await assertSucceeds(read("teacher", "quizzes", "quiz"));
+  await assertFails(read("student", "quizzes", "quiz"));
+  await assertFails(
+    getDocs(
+      query(
+        collection(database, ...course, "quizzes"),
+        where("status", "==", "published"),
+        limit(100)
+      )
+    )
+  );
+  await assertFails(
+    setDoc(doc(database, ...course, "quizzes", "quiz", "drafts", identities.student.uid), {
+      answers: {},
+    })
+  );
+
+  await environment.withSecurityRulesDisabled((admin) =>
+    setDoc(doc(admin.firestore(), ...course, "quizzes", "quiz", "drafts", identities.student.uid), {
+      answers: {},
+    })
+  );
+  await assertSucceeds(read("student", "quizzes", "quiz"));
+  await assertFails(read("teammate", "quizzes", "quiz"));
+});
+
+test("students cannot erase a registered submission or its file", async () => {
+  const student = context("student");
+  const uid = identities.student.uid;
+  const reference = doc(
+    student.firestore(),
+    "courses",
+    sectionId,
+    "submissions",
+    "individual_" + uid
+  );
+  const folder = `courses/${sectionId}/submissions/individual/${uid}`;
+  const [file, orphan] = ["report.pdf", `orphan-${Date.now()}.pdf`].map((name) =>
+    ref(student.storage(bucket), `${folder}/${name}`)
+  );
+  await environment.withSecurityRulesDisabled((admin) =>
+    uploadBytes(ref(admin.storage(bucket), file.fullPath), new Uint8Array([1, 2, 3, 4]), {
+      contentType: "application/pdf",
+    })
+  );
+  await assertSucceeds(
+    uploadBytes(orphan, new Uint8Array([1]), { contentType: "application/pdf" })
+  );
+  await assertSucceeds(setDoc(reference, receipt(items[0])));
+
+  await assertFails(deleteDoc(reference));
+  await assertFails(deleteObject(file));
+  await assertSucceeds(deleteObject(orphan));
 });
 
 test("direct messages work in open periods and reject atomic writes after archival", async () => {
