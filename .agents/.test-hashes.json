@@ -10,7 +10,7 @@
   "tests/adecca-import.test.ts": "174fe1c5b97cc9de4beb8056ff937c5e2972b69e40a05d20c0904d2e91139034",
   "tests/admin-api.test.ts": "021400e700a76b453d28beaf4e14463f078c96bd6cc768ae564f1734dd7bb725",
   "tests/api-access-contract.test.ts": "8342ed084c71148186fddca43aeb3965603da1dc4f5c6e1a7cafe64a11715291",
-  "tests/api-routes.test.ts": "70715e176faa161b34f4195833fb9dd64e5b18fe0b59fc0f1d78c87bd5cea485",
+  "tests/api-routes.test.ts": "7f56305beade61bc11af1e8d894168719b892b7383cb019c051ea7e7223fa390",
   "tests/app-check.test.ts": "f29a8779dc793ec837b11eb8ab88d9e4d2878c456f3ed37fffbfe6004f020920",
   "tests/assistant-role.test.ts": "91a578004517d3914c700a6787cd56a374d7f9c433dabf503544ef265a34123b",
   "tests/bulk-enrollment.test.ts": "b48d34495c87d1c952a6664ce5f2bb9c1e514afd8534310af83b6eeb141dd337",

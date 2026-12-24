@@ -42,7 +42,15 @@ async function calendarGestures(page: Page) {
   const { height } = await bounds(slot);
   await slot.click();
   await expect(dialog.getByLabel("Desde", { exact: true })).toHaveValue("09:00");
-  await dialog.getByLabel("Hasta", { exact: true }).fill("10:45");
+  await expect(dialog.getByLabel("Hasta", { exact: true })).toHaveValue("10:00");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+
+  const empty = await bounds(slot);
+  await drag(page, { ...empty, y: empty.y + 2 }, { ...empty, y: empty.y + height * 1.5 });
+  await page.mouse.up();
+  await expect(dialog.getByLabel("Desde", { exact: true })).toHaveValue("09:00");
+  await expect(dialog.getByLabel("Hasta", { exact: true })).toHaveValue("10:45");
   await dialog.getByLabel("Título", { exact: true }).fill("QA gesto");
   await dialog.getByRole("button", { name: "Guardar bloque" }).click();
   await expect(dialog).toHaveCount(0);
@@ -79,15 +87,12 @@ async function calendarGestures(page: Page) {
   await expect(preview).toHaveCount(0);
   await expect(dialog).toHaveCount(0);
 
-  const compact = (page.viewportSize()?.width ?? 0) < 760;
-
-  if (compact) {
-    const held = await bounds(slot);
-    await touch({ x: held.x, y: held.y + 2 }, { x: held.x, y: held.y + height / 2 }, 450);
-    await expect(dialog.getByLabel("Desde", { exact: true })).toHaveValue("09:00");
-    await page.keyboard.press("Escape");
-    await expect(dialog).toHaveCount(0);
-  }
+  const held = await bounds(slot);
+  await touch({ x: held.x, y: held.y + 2 }, { x: held.x, y: held.y + height / 2 }, 450);
+  await expect(dialog.getByLabel("Desde", { exact: true })).toHaveValue("09:00");
+  await dialog.getByLabel("Título", { exact: true }).fill("QA toque");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
   await session.detach();
 }
 
