@@ -13,9 +13,9 @@ Centro de Estudio UBB is an independent Learning Management System (LMS) designe
 - **Strategic Mission:** Position CEOUBB as the next official LMS of Universidad del Bío-Bío, replacing Moodle UBB and Adecca UBB at institutional scale (>5,000 students, thousands of course sections, multiple faculties).
 - **Scale-First Architecture:** Every data and interface decision must be evaluated against the complete institutional scale, not against a single-cohort pilot.
 - **Independence Disclaimer Guardrail:** Preserve independent platform disclaimers across the UI; app store badges remain non-clickable placeholders until a formal institutional agreement exists.
-- **Strict Language Policy for Commits & PRs:** All commit messages, Pull Request titles, and PR descriptions MUST BE WRITTEN STRICTLY IN SPANISH following Conventional Commits (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`).
-- **AI Documentation Language Policy:** All internal agent documentation, architectural notes, specifications, instructions, plans, and guidance files (`AGENTS.md`, `PLAN.md`, `docs/**/*.md`, `.agents/**`) MUST BE WRITTEN EXCLUSIVELY IN ENGLISH.
-- **Safe Autonomous Execution & Persistence (Model Autonomy):** The local verification environment operates with isolated/disposable fixtures and has no production access. Agents are granted explicit authorization to execute read tools, local compilers, linters, formatters, and test suites iteratively. Agents must NOT stop prematurely for micro-step confirmations: investigate failures, refactor the code, and rerun the affected tests autonomously until passing cleanly.
+- **Strict Language Policy for Commits & PRs:** Write commit messages, Pull Request titles, and PR descriptions in Spanish, following Conventional Commits. `scripts/verify-commit-msg.mjs` accepts `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci` and `chore`.
+- **AI Documentation Language Policy:** Write internal agent documentation, architectural notes, specifications, instructions, plans, and guidance files (`AGENTS.md`, `PLAN.md`, `docs/**/*.md`, `.agents/**`) in English.
+- **Safe Autonomous Execution & Persistence (Model Autonomy):** The local verification environment operates with isolated/disposable fixtures and has no production access. Agents are granted explicit authorization to execute read tools, local compilers, linters, formatters, and test suites iteratively. When a check fails, investigate it, correct the code, and rerun the affected tests until they pass, without asking for confirmation between steps.
 - **Living Governance & Co-Evolution:** `AGENTS.md` is a living system directive. Whenever an architectural invariant, security policy, canonical infrastructure identifier, or structural landmark is modified, added, or retired, agents and contributors MUST synchronize and update `AGENTS.md` in the exact same commit or pull request. Do NOT modify this document for routine feature work or localized component fixes.
 
 ---
@@ -130,15 +130,16 @@ To navigate non-obvious structural seams efficiently without burning context on 
 
 ## 4. Contextual Routing & Modular Rules (.agents/rules/*.mdc)
 
-To preserve context budget and prevent token compaction, avoid reading architectural files or rule sets unconditionally. Modern models do not require full codebase ingestion for isolated changes. Consult supporting documents and modular rules strictly when touching their respective domains:
+Read each rule file when the task touches its domain:
 
-- `.agents/rules/001-database-turso.mdc`: Consult ONLY when modifying schemas, migrations, or database queries (`db/**`, `drizzle/**`).
-- `.agents/rules/002-access-security.mdc`: Consult ONLY when modifying auth flows, security rules, or user roles (`lib/access-policy.ts`, `firebase/*.rules`).
-- `.agents/rules/003-ui-components.mdc`: Consult ONLY when creating or refactoring UI components or motion (`components/**`, `app/views/**`, `DESIGN.md`).
-- `.agents/rules/004-mobile-capacitor.mdc`: Consult ONLY when modifying mobile bridge, native wrappers, or safe-area layouts (`capacitor.config.*`, `android/**`).
-- `.agents/rules/005-api-webhooks.mdc`: Consult ONLY when authoring Next.js API route handlers (`app/api/**`).
-- `lib/grades.ts`: Consult ONLY when modifying grade scales, rounding, or weighted evaluation arithmetic.
-- **No Unconditional Reading:** Do NOT read full architectural specs, schema files, or database maps for atomic changes (e.g. typos, copy updates, localized CSS tweaks, isolated bugfixes).
+- `.agents/rules/001-database-turso.mdc`: schemas, migrations, and database queries (`db/**`, `drizzle/**`, `app/api/**`, `lib/services/**`).
+- `.agents/rules/002-access-security.mdc`: auth flows, security rules, and user roles (`lib/access-policy.ts`, `firebase/*.rules`, `app/api/admin/**`).
+- `.agents/rules/003-ui-components.mdc`: UI components, pages, styling, and motion (`app/**/*.tsx`, `components/**`, `app/*.css`, `DESIGN.md`).
+- `.agents/rules/004-mobile-capacitor.mdc`: mobile bridge, native wrappers, and safe areas (`android/**`, `capacitor.config.ts`, `lib/mobile-bridge.ts`, `lib/native-files.ts`, `lib/push-notifications.ts`).
+- `.agents/rules/005-api-webhooks.mdc`: Next.js API route handlers (`app/api/**`).
+- `lib/grades.ts`: grade scales, rounding, and weighted evaluation arithmetic.
+
+Skip full architectural specs, schema files, and database maps for atomic changes such as typos, copy updates, localized CSS tweaks, and isolated bugfixes.
 
 ---
 
@@ -175,7 +176,7 @@ When authoring, refining, or consuming skills (`.agents/skills/`), agents and co
 
 When implementing or refactoring entities, clone the architectural patterns of these canonical files:
 
-- **Server Action / Secure Mutation:** `app/api/admin/users/route.ts` (Zod schema validation, server-side session, transactional mutation).
+- **Route Handler / Secure Mutation:** `app/api/admin/users/route.ts` (Zod schema validation, server-side session, Turso write reversed when the Firestore projection fails).
 - **Pure Domain Logic:** `lib/grades.ts` (pure mathematical functions, Chilean rounding, test suite in `tests/grades.test.ts`).
 - **Dashboard Component (React 19):** `app/views/CoursesDashboard.tsx` (semantic tokens consumption, dynamic code-splitting, accessibility).
 
@@ -186,11 +187,11 @@ When implementing or refactoring entities, clone the architectural patterns of t
 ### 8.1 Local Verification Pipeline
 
 ```bash
-pnpm run format              # 0. Code formatting with Prettier (mandatory before commit/push)
-pnpm run format:check        # 1. Formatting verification (<1.0s)
-pnpm run verify:fast         # 2. Native Typecheck (tsc 7.1.2) + Unit Tests (Node/Bun) + SHA-256 Test-Locking Check + OpenSpec Validation
-pnpm run verify:invariants   # 3. Security Invariants + Firebase Rules Validation (<500ms)
-pnpm test                    # 4. Full Production Build + Unit Suites + Rendered HTML Check (Pre-flight)
+pnpm run format              # 0. Prettier (mandatory before commit/push)
+pnpm run format:check        # 1. Formatting verification
+pnpm run verify:fast         # 2. Typecheck, unit tests, SHA-256 test lock, OpenSpec validation
+pnpm run verify:invariants   # 3. Access policy, grades and academic model tests; reads the Firebase rules as text, without the emulator
+pnpm test                    # 4. Production build, unit suites and rendered HTML check
 ```
 
 For Android changes, run `:app:testDebugUnitTest`, `:app:lintDebug`, and
@@ -201,7 +202,7 @@ emulator before instrumentation; restore the production configuration afterward.
 
 ### 8.2 Contractual Definition of Done (DoD)
 
-A task is considered complete ONLY when verified end-to-end. Do not stop at a preliminary implementation:
+A task is complete when all of the following hold:
 
 0. **Autonomous Verification Loop:** The agent has autonomously run formatting (`pnpm run format`), resolved any lint or typecheck errors, and confirmed that relevant test suites pass in green before declaring the task completed.
 1. Every requirement `REQ-XX` from the specification carries its code-level traceability marker `// Implements: REQ-XX`.
