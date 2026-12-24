@@ -1,9 +1,7 @@
 "use client";
 
-import { addTransitionType, startTransition, useEffect } from "react";
+import { startTransition, useEffect, useOptimistic } from "react";
 import { MotionGlobalConfig } from "motion/react";
-
-export type ViewTransitionType = "tab-forward" | "tab-back";
 
 const MODIFIER_KEYS = new Set(["Shift", "Control", "Alt", "Meta", "CapsLock"]);
 
@@ -54,14 +52,24 @@ export function afterExit(element: Element | null, done: () => void) {
 }
 
 // Implements: REQ-MOTION-01
-export function transitionView(update: () => void, type?: ViewTransitionType) {
+export function transitionView(update: () => void) {
   if (prefersInstantChange()) {
     update();
     return;
   }
 
-  startTransition(() => {
-    if (type) addTransitionType(type);
-    update();
-  });
+  startTransition(update);
+}
+
+// Implements: REQ-MOTION-09
+export function useNavigationTarget(current: string) {
+  const [target, showTarget] = useOptimistic(current);
+
+  const navigateTo = (next: string, navigate: () => void) =>
+    transitionView(() => {
+      if (!prefersInstantChange()) showTarget(next);
+      navigate();
+    });
+
+  return [target, navigateTo] as const;
 }

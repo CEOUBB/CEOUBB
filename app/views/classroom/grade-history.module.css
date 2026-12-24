@@ -171,6 +171,12 @@
   flex-shrink: 0;
 }
 
+@media (max-width: 767px) {
+  .dialog {
+    width: 100%;
+  }
+}
+
 @media (max-width: 600px) {
   .header,
   .context,

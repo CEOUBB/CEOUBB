@@ -3,9 +3,16 @@
 @source "../components";
 @source "../lib";
 
-.ceoubb-toast-close {
-  min-width: 24px;
-  min-height: 24px;
+[data-sonner-toast][data-styled="true"].ceoubb-toast {
+  padding-inline-end: 48px;
+  .ceoubb-toast-close {
+    inset: 50% 10px auto auto;
+    width: 28px;
+    height: 28px;
+    color: var(--text-muted);
+    background: transparent;
+    transform: translateY(-50%);
+  }
 }
 
 /* ─────────────────────────────────────────────────────────────
@@ -1125,12 +1132,6 @@ html[data-reduced-motion="true"] {
     animation: none !important;
     transition: none !important;
   }
-
-  &::view-transition-group(*),
-  &::view-transition-old(*),
-  &::view-transition-new(*) {
-    animation: none !important;
-  }
 }
 
 /* ── Contacto y preguntas frecuentes ──────────────────────── */
@@ -1649,115 +1650,6 @@ html[data-reduced-motion="true"] {
 @media (max-width: 600px) {
   .policy-answer {
     padding-left: 16px;
-  }
-}
-
-/* ==========================================================================
-   Transiciones de vista del campus
-   Implements: REQ-VT-01, REQ-VT-02, REQ-MOTION-02, REQ-MOTION-03, REQ-MOTION-04
-   ========================================================================== */
-
-::view-transition {
-  pointer-events: none;
-}
-
-::view-transition-group(*) {
-  animation-duration: var(--vt-move, 150ms);
-  animation-timing-function: var(--ease-spring);
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 140ms;
-}
-
-.app-header {
-  view-transition-name: app-header;
-}
-
-.mobile-nav {
-  view-transition-name: mobile-nav;
-}
-
-::view-transition-old(app-header),
-::view-transition-old(mobile-nav) {
-  display: none;
-}
-
-::view-transition-new(app-header),
-::view-transition-new(mobile-nav) {
-  animation: none;
-}
-
-::view-transition-old(.screen-exit),
-::view-transition-old(.tab-exit-forward),
-::view-transition-old(.tab-exit-back) {
-  animation: vt-leave 80ms var(--ease-out-quint, ease-out) both;
-}
-
-::view-transition-new(.screen-enter) {
-  --vt-from: 0 6px;
-  animation: vt-arrive 150ms var(--ease-spring) both;
-}
-
-::view-transition-old(.tab-exit-forward) {
-  --vt-to: -12px 0;
-}
-
-::view-transition-old(.tab-exit-back) {
-  --vt-to: 12px 0;
-}
-
-::view-transition-new(.tab-enter-forward) {
-  --vt-from: 10px 0;
-  animation: vt-arrive 150ms var(--ease-spring) both;
-}
-
-::view-transition-new(.tab-enter-back) {
-  --vt-from: -10px 0;
-  animation: vt-arrive 150ms var(--ease-spring) both;
-}
-
-::view-transition-old(.reveal),
-::view-transition-new(.reveal) {
-  animation-duration: 140ms;
-  animation-timing-function: cubic-bezier(0.33, 0, 0.2, 1);
-}
-
-::view-transition-group(.course-divider) {
-  animation-duration: 150ms;
-  animation-timing-function: cubic-bezier(0.2, 0.85, 0.15, 1);
-}
-
-::view-transition-group(.tab-indicator) {
-  animation-duration: 150ms;
-  animation-timing-function: var(--ease-spring);
-}
-
-::view-transition-old(.tab-indicator),
-::view-transition-new(.tab-indicator) {
-  height: 100%;
-}
-
-@keyframes vt-leave {
-  to {
-    opacity: 0;
-    translate: var(--vt-to, 0 0);
-  }
-}
-
-@keyframes vt-arrive {
-  from {
-    opacity: 0;
-    translate: var(--vt-from, 0 0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
   }
 }
 

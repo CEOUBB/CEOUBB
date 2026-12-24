@@ -262,6 +262,7 @@ export const QA_SCENARIOS: readonly QaScenario[] = [
       ...classroom,
       ...settings,
       "app/portal-ui.tsx",
+      "lib/view-transition.ts",
       "lib/hooks/use-hydrated-reduced-motion.ts",
     ],
     "student",
@@ -269,6 +270,7 @@ export const QA_SCENARIOS: readonly QaScenario[] = [
     true,
     ["keyboard", "navigation", "reduced", "restored"]
   ),
+  scenario("shell.early-tap", "shell", [...shell, "lib/early-tap.ts"], "student", "loading", true),
   scenario("courses.student", "courses", courses, "student", "populated", true),
   scenario("courses.teacher", "courses", courses, "teacher", "populated"),
   scenario("courses.owner", "courses", courses, "owner", "populated"),

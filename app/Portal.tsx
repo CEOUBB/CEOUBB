@@ -6,11 +6,12 @@ import { LazyMotion, MotionConfig } from "motion/react";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { usePortalCore } from "./usePortalCore";
 import { LoadingScreen } from "./LoadingScreen";
-import { PortalHeader, PortalMainView, PortalSidebar } from "./portal-shell";
+import { PortalHeader, PortalMainView, PortalSidebar, preloadViews } from "./portal-shell";
 import { MobileBottomNav } from "./mobile-shell";
 import type { SessionState } from "../lib/portal-utils";
 import { AccessScreen } from "./access-screen";
 import { useInputModality } from "../lib/view-transition";
+import { replayEarlyTap } from "../lib/early-tap";
 import "./campus-base.css";
 import "./mobile-shell.css";
 import "./campus.css";
@@ -54,6 +55,20 @@ export function Portal({
       delete root.dataset.reducedMotion;
     };
   }, [core.user, core.prefersReducedMotion]);
+
+  const signedIn = core.user !== null;
+  const settled = signedIn && !core.notificationsLoading;
+
+  useEffect(() => {
+    if (signedIn) replayEarlyTap();
+  }, [signedIn]);
+
+  // Implements: REQ-PERF-NAV-02
+  useEffect(() => {
+    if (!settled) return;
+    const timer = window.setTimeout(() => void preloadViews().catch(() => undefined), 300);
+    return () => window.clearTimeout(timer);
+  }, [settled]);
 
   const {
     setScreen: coreSetScreen,

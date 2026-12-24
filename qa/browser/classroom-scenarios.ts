@@ -837,6 +837,9 @@ export async function classroomScenario(
         await expect(
           page.getByText("qa.pending@alumnos.ubiobio.cl", { exact: true })
         ).toBeVisible();
+        expect(
+          await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)
+        ).toBe(true);
         await capture("preview");
         const [response] = await Promise.all([
           page.waitForResponse("**/api/enrollments/import/apply"),

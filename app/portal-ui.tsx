@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState, useSyncExternalStore, ViewTransition } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { cachedPhoto, initials, rememberPhoto } from "../lib/portal-utils";
 
@@ -76,45 +76,5 @@ export function Avatar({
         initials(name)
       )}
     </span>
-  );
-}
-
-const SCREEN_ENTER = {
-  "tab-forward": "tab-enter-forward",
-  "tab-back": "tab-enter-back",
-  default: "screen-enter",
-};
-const DEFERRED_UPDATE = {
-  "tab-forward": "none",
-  "tab-back": "none",
-  default: "reveal",
-};
-const SCREEN_EXIT = {
-  "tab-forward": "tab-exit-forward",
-  "tab-back": "tab-exit-back",
-  default: "screen-exit",
-};
-
-// Implements: REQ-SKEL-VT-01, REQ-MOTION-02
-export function Screen({ children }: { children: React.ReactNode }) {
-  return (
-    <ViewTransition default="none" enter={SCREEN_ENTER} exit={SCREEN_EXIT}>
-      {children}
-    </ViewTransition>
-  );
-}
-
-// Implements: REQ-MOTION-03
-export function Deferred({
-  fallback,
-  children,
-}: {
-  fallback: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <ViewTransition default="none" update={DEFERRED_UPDATE}>
-      <Suspense fallback={fallback}>{children}</Suspense>
-    </ViewTransition>
   );
 }

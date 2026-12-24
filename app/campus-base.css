@@ -4591,6 +4591,9 @@ div.editor-latex-token {
   display: flex;
   flex-direction: column;
   gap: var(--space-lg);
+  &[data-selecting] {
+    padding-bottom: 120px;
+  }
 }
 
 .participants-toolbar {
@@ -10392,6 +10395,7 @@ div.editor-latex-token {
 }
 
 .quiz-question legend {
+  float: inline-start;
   display: grid;
   grid-template-columns: 36px minmax(0, 1fr) auto;
   gap: 10px;

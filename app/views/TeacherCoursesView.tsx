@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useReducer, useState, ViewTransition, type FormEvent } from "react";
+import { useEffect, useReducer, useState, type FormEvent } from "react";
 import { useQueryState, parseAsStringLiteral } from "nuqs";
 import { teacherTabs } from "../../lib/search-params";
 import { ArrowRight, BookOpenText, Plus, Trash, UserPlus, X } from "@phosphor-icons/react";
@@ -27,7 +27,6 @@ import {
   updateManagedCourse,
 } from "../../lib/teacher-course-client";
 import { transitionView } from "../../lib/view-transition";
-import { Screen } from "../portal-ui";
 import { GradebookSettingsEditor } from "./classroom/GradebookSettingsEditor";
 import { GradebookEditorSkeleton, TeacherCoursesBodySkeleton } from "./ViewSkeletons";
 
@@ -146,14 +145,10 @@ export function TeacherCoursesView({
   const tab = urlTab;
 
   const handleTabChange = (nextTab: ManagerTab) => {
-    const order = teacherTabs.indexOf(nextTab) - teacherTabs.indexOf(tab);
-    transitionView(
-      () => {
-        void setUrlTab(nextTab);
-        dispatch({ type: "SET_TAB", tab: nextTab });
-      },
-      order > 0 ? "tab-forward" : "tab-back"
-    );
+    transitionView(() => {
+      void setUrlTab(nextTab);
+      dispatch({ type: "SET_TAB", tab: nextTab });
+    });
   };
 
   const reload = async (preferredId?: string) => {
@@ -323,13 +318,13 @@ export function TeacherCoursesView({
                 </ManagerTabButton>
               </div>
 
-              <Screen key={tab}>
+              <div className="screen" key={tab}>
                 {tab === "data" && (
                   <CourseDataForm course={selected} key={selected.id} onUpdated={handleUpdated} />
                 )}
                 {tab === "evaluations" && <CourseEvaluations course={selected} key={selected.id} />}
                 {tab === "assistants" && <CourseAssistants course={selected} key={selected.id} />}
-              </Screen>
+              </div>
             </div>
           )}
         </div>
@@ -356,11 +351,7 @@ function ManagerTabButton({
       type="button"
     >
       {children}
-      {active && (
-        <ViewTransition default="none" name="manager-tab-indicator" share="tab-indicator">
-          <span aria-hidden="true" className="manager-tab-indicator" />
-        </ViewTransition>
-      )}
+      {active && <span aria-hidden="true" className="manager-tab-indicator" />}
     </button>
   );
 }
