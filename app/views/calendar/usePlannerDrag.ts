@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { MouseEvent, PointerEvent } from "react";
+import { flushSync } from "react-dom";
 import {
   DAY_END_MINUTES,
   DAY_START_MINUTES,
@@ -239,7 +240,8 @@ export function usePlannerDrag({
     const { day, start, end } = current.selection;
     const { item } = current;
     if (current.mode === "create") {
-      onCreate(day, start, end, rectFor(current.column, start, end));
+      const anchor = rectFor(current.column, start, end);
+      requestAnimationFrame(() => flushSync(() => onCreate(day, start, end, anchor)));
       return;
     }
     if (!item?.startTime || !item.endTime) return;
