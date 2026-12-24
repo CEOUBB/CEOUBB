@@ -1,14 +1,11 @@
 import assert from "node:assert/strict";
 import { mkdtempSync, rmSync } from "node:fs";
-import { readFile } from "node:fs/promises";
-import { createRequire, stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import test, { after, before } from "node:test";
-import { pathToFileURL } from "node:url";
 import { sql } from "drizzle-orm";
 import { NextRequest } from "next/server.js";
-import { z } from "zod";
+import "./helpers/next-resolver.ts";
 import {
   PRIVATE_API_HEADERS,
   privateJson,
@@ -33,8 +30,6 @@ const profileSessionsRoute = await import("../app/api/profile/sessions/route.ts"
 const devLoginRoute = await import("../app/api/auth/dev-login/route.ts");
 const adeccaRoute = await import("../app/api/courses/[sectionId]/imports/adecca/route.ts");
 const moodleRoute = await import("../app/api/courses/[sectionId]/imports/moodle/route.ts");
-
-const require = createRequire(import.meta.url);
 
 type StreamingRequestInit = RequestInit & { duplex: "half" };
 
@@ -64,28 +59,6 @@ function chunkedRequest(
     duplex: "half",
   };
   return new Request(url, init);
-}
-
-async function loadProxy(): Promise<{ proxy: (request: NextRequest) => Response }> {
-  const source = await readFile(new URL("../proxy.ts", import.meta.url), "utf8");
-  const stripped = stripTypeScriptTypes(source);
-  const nextServerUrl = pathToFileURL(require.resolve("next/server")).href;
-  const qaRuntimeUrl = pathToFileURL(resolve("lib/qa-runtime.ts")).href;
-  const sessionCookieUrl = pathToFileURL(resolve("lib/session-cookie.ts")).href;
-  const rewritten = stripped
-    .replace(/from\s+"next\/server"/g, `from "${nextServerUrl}"`)
-    .replace(/from\s+"\.\/lib\/qa-runtime"/g, `from "${qaRuntimeUrl}"`)
-    .replace(/from\s+"\.\/lib\/session-cookie"/g, `from "${sessionCookieUrl}"`);
-  const loaded: unknown = await import(
-    `data:text/javascript;base64,${Buffer.from(rewritten, "utf8").toString("base64")}`
-  );
-  const proxySchema = z.object({
-    proxy: z.function({
-      input: [z.instanceof(NextRequest)],
-      output: z.instanceof(Response),
-    }),
-  });
-  return proxySchema.parse(loaded);
 }
 
 function restoreEnv(snapshot: Record<string, string | undefined>) {
@@ -556,7 +529,7 @@ test("proxy.ts attaches private, no-store and Vary: * to private API routes whil
   delete process.env.CEOUBB_QA;
   delete process.env.NEXT_PUBLIC_CEOUBB_QA;
 
-  const { proxy } = await loadProxy();
+  const { proxy } = await import("../proxy.ts");
 
   for (const pathname of ["/api/enrollments/me", "/api/profile/sessions", "/api/auth/logout"]) {
     const resp = proxy(new NextRequest(`https://ceoubb.com${pathname}`));

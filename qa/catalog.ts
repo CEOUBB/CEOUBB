@@ -319,6 +319,8 @@ export const QA_SCENARIOS: readonly QaScenario[] = [
     "form",
     "persisted",
   ]),
+  scenario("calendar.gestures", "calendar", calendar, "student", "success"),
+  scenario("calendar.shortcuts", "calendar", calendar, "student", "populated"),
   scenario(
     "resources.index",
     "resources",
@@ -609,6 +611,7 @@ export const QA_EXCLUSIVE_WRITES = [
   "page.trash",
   "page.edit",
   "page.dialogs",
+  "calendar.gestures",
 ];
 
 // Implements: REQ-QA-02

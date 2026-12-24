@@ -1,4 +1,4 @@
-import { eq, or, sql } from "drizzle-orm";
+import { asc, eq, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "../../../../db";
 import { users } from "../../../../db/schema";
@@ -84,6 +84,7 @@ export async function GET(request: Request) {
         })
         .from(users)
         .where(whereClause)
+        .orderBy(asc(users.email))
         .limit(limit)
         .offset(offset),
     ]);

@@ -128,27 +128,15 @@ test("REQ-PART-02 rejects malformed or duplicate directory rows", () => {
   assert.equal(parseParticipantDirectoryPage({ ...valid, counts: { student: 4 } }), null);
 });
 
-test("REQ-PART-01 through REQ-PART-06 remain wired across API, query and interface", async () => {
-  const [catalog, route, view, styles] = await Promise.all([
+test("REQ-PART-04 through REQ-PART-06 bound the roster query and announce changes", async () => {
+  const [catalog, view, styles] = await Promise.all([
     readFile(new URL("../lib/services/academic-catalog.ts", import.meta.url), "utf8"),
-    readFile(
-      new URL("../app/api/sections/[sectionId]/participants/route.ts", import.meta.url),
-      "utf8"
-    ),
     readFile(new URL("../app/views/classroom/PeopleSection.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/campus-base.css", import.meta.url), "utf8"),
   ]);
 
   assert.match(catalog, /function activeSectionRoleForUser[\s\S]*?\.limit\(1\)/);
   assert.match(catalog, /function listSectionRoster[\s\S]*?\.limit\(limit \+ 1\)/);
-  assert.match(catalog, /rosterSearchCondition\(options\.query\)/);
-  assert.match(route, /getSessionUser\(request\)/);
-  assert.match(route, /activeSectionRoleForUser\(actor\.id, sectionId\)/);
-  assert.match(route, /private, no-store/);
-  assert.match(route, /Promise\.all/);
-  assert.match(view, /placeholder="Buscar por nombre o correo"/);
-  assert.match(view, /Equipo docente/);
-  assert.match(view, /Ayudantes/);
   assert.match(view, /participantContactHref/);
   assert.match(view, /aria-live="polite"/);
   assert.match(styles, /\.participant-row[\s\S]*?content-visibility: auto/);

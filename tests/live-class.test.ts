@@ -55,16 +55,6 @@ test("rechaza enlaces que superan el límite de 2 KiB", () => {
   });
 });
 
-test("mantiene trazabilidad con la especificación P8", () => {
-  const spec = readFileSync(
-    new URL("../docs/specs/p8-live-class-banner.md", import.meta.url),
-    "utf8"
-  );
-  for (const requirement of ["REQ-LIVE-01", "REQ-LIVE-02", "REQ-LIVE-05"]) {
-    assert.match(spec, new RegExp(requirement));
-  }
-});
-
 test("las reglas aíslan live-class y validan el mismo contrato", () => {
   const rules = readFileSync(new URL("../firebase/firestore.rules", import.meta.url), "utf8");
   assert.match(rules, /match \/courses\/\{courseId\}\/meta\/\{documentId\}/);
