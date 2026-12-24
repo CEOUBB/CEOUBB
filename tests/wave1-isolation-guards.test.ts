@@ -1,11 +1,10 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRequire, stripTypeScriptTypes } from "node:module";
-import { resolve } from "node:path";
 import test from "node:test";
-import { pathToFileURL } from "node:url";
 import { NextRequest } from "next/server.js";
 import { z } from "zod";
+import "./helpers/next-resolver.ts";
 import { GET as interopContentGet } from "../app/api/interop/content/[grant]/[...path]/route.ts";
 import { isTeacherPreviewEnabled } from "../app/preview/docente/teacher-preview-environment.ts";
 import { roleForEmail } from "../lib/access-policy.ts";
@@ -27,28 +26,6 @@ function restoreEnv(snapshot: Record<string, string | undefined>) {
     if (value === undefined) Reflect.deleteProperty(process.env, key);
     else process.env[key] = value;
   }
-}
-
-async function loadProxy(): Promise<{ proxy: (request: NextRequest) => Response }> {
-  const source = await readFile(new URL("../proxy.ts", import.meta.url), "utf8");
-  const stripped = stripTypeScriptTypes(source);
-  const nextServerUrl = pathToFileURL(require.resolve("next/server")).href;
-  const qaRuntimeUrl = pathToFileURL(resolve("lib/qa-runtime.ts")).href;
-  const sessionCookieUrl = pathToFileURL(resolve("lib/session-cookie.ts")).href;
-  const rewritten = stripped
-    .replace(/from\s+"next\/server"/g, `from "${nextServerUrl}"`)
-    .replace(/from\s+"\.\/lib\/qa-runtime"/g, `from "${qaRuntimeUrl}"`)
-    .replace(/from\s+"\.\/lib\/session-cookie"/g, `from "${sessionCookieUrl}"`);
-  const loaded: unknown = await import(
-    `data:text/javascript;base64,${Buffer.from(rewritten, "utf8").toString("base64")}`
-  );
-  const proxySchema = z.object({
-    proxy: z.function({
-      input: [z.instanceof(NextRequest)],
-      output: z.instanceof(Response),
-    }),
-  });
-  return proxySchema.parse(loaded);
 }
 
 test("REQ-SEC-01: roleForEmail exige parte local no vacía sin @ ni espacios y coincide con política compilada", () => {
@@ -236,7 +213,7 @@ test("REQ-QMD-05: proxy.ts devuelve 404 con no-store para /api/interop/content/ 
   delete process.env.CEOUBB_QA;
   delete process.env.NEXT_PUBLIC_CEOUBB_QA;
 
-  const { proxy } = await loadProxy();
+  const { proxy } = await import("../proxy.ts");
 
   const blockedOnPlatform = proxy(
     new NextRequest("https://ceoubb.com/api/interop/content/some-grant/player")

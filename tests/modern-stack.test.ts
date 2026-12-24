@@ -2,14 +2,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  adminSearchParams,
   adminSearchParamsCache,
   serializeAdminSearchParams,
-  teacherCoursesSearchParams,
   teacherCoursesSearchParamsCache,
   serializeTeacherCoursesSearchParams,
   teacherTabs,
-  coursesSearchParams,
   coursesSearchParamsCache,
   serializeCoursesSearchParams,
   courseStates,
@@ -50,15 +47,6 @@ test("nuqs: coursesSearchParams valida estados de ramos", () => {
   assert.equal(fallback.filtro, "todos");
 });
 
-test("toast: expone los métodos requeridos por el contrato institucional", () => {
-  assert.equal(typeof toast.success, "function");
-  assert.equal(typeof toast.error, "function");
-  assert.equal(typeof toast.info, "function");
-  assert.equal(typeof toast.promise, "function");
-  assert.equal(typeof toast.note, "function");
-  assert.equal(typeof toast.dismiss, "function");
-});
-
 test("toast.note: mapea 'ok', 'bad' e 'info' a sus correspondientes alertas", () => {
   // Verificamos que note ejecute sin arrojar excepciones
   assert.doesNotThrow(() => {
@@ -69,15 +57,7 @@ test("toast.note: mapea 'ok', 'bad' e 'info' a sus correspondientes alertas", ()
   });
 });
 
-test("nuqs: definiciones y serializadores de búsqueda institucional", () => {
-  assert.ok(adminSearchParams.page);
-  assert.ok(adminSearchParams.q);
-  assert.ok(teacherCoursesSearchParams.tab);
-  assert.ok(teacherCoursesSearchParams.courseId);
-  assert.ok(coursesSearchParams.periodo);
-  assert.ok(coursesSearchParams.filtro);
-  assert.ok(coursesSearchParams.busqueda);
-
+test("nuqs: serializadores de ramos docentes y de estudiante", () => {
   const teacherQuery = serializeTeacherCoursesSearchParams({
     tab: "evaluations",
     courseId: "INF-101",

@@ -20,6 +20,13 @@ import {
 } from "../lib/services/teacher-course-management.ts";
 
 const require = createRequire(import.meta.url);
+const bash =
+  process.platform === "win32"
+    ? join(
+        spawnSync("git", ["--exec-path"], { encoding: "utf8" }).stdout.trim(),
+        "../../../bin/bash.exe"
+      )
+    : "bash";
 
 test("release scripts fail closed without signing credentials or a preview token", async () => {
   const release = loadYaml(
@@ -34,8 +41,6 @@ test("release scripts fail closed without signing credentials or a preview token
   const preview = deploy.jobs.deploy.steps.find((step) => step.id === "deploy-preview");
   assert.equal(preview.env.CLOUDFLARE_API_TOKEN, "${{ secrets.CLOUDFLARE_PREVIEW_API_TOKEN }}");
   const dir = await mkdtemp(join(tmpdir(), "ceoubb-security-workflow-"));
-  const bash =
-    process.platform === "win32" ? join(process.env.ProgramFiles, "Git/bin/bash.exe") : "bash";
   const environment = {
     PATH: process.env.PATH,
     SYSTEMROOT: process.env.SYSTEMROOT,
@@ -75,8 +80,6 @@ test("preview publication reports the staging domain only after deployment succe
   );
   const preview = deploy.jobs.deploy.steps.find((step) => step.id === "deploy-preview");
   const dir = await mkdtemp(join(tmpdir(), "ceoubb-preview-workflow-"));
-  const bash =
-    process.platform === "win32" ? join(process.env.ProgramFiles, "Git/bin/bash.exe") : "bash";
   const output = join(dir, "output");
   const environment = {
     PATH: process.env.PATH,

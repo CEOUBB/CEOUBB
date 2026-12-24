@@ -72,7 +72,6 @@ test("Firebase grants assistants content only and preserves teacher-only academi
   const storage = await readFile(new URL("../firebase/storage.rules", import.meta.url), "utf8");
 
   assert.match(firestore, /function sectionRole\(seccionId\)/);
-  assert.match(firestore, /function assistsSection\(seccionId\)/);
   assert.match(firestore, /function managesSectionContent\(seccionId\)/);
   assert.match(
     firestore,

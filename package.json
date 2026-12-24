@@ -15,7 +15,6 @@
     "test": "next build && node scripts/run-unit-tests.mjs && node tests/rendered-html.test.mjs",
     "test:unit": "node scripts/run-unit-tests.mjs",
     "test:a11y": "node --experimental-strip-types --test tests/accessibility.test.ts",
-    "test:e2e": "playwright test",
     "qa": "node --experimental-strip-types scripts/qa.mjs",
     "qa:bun": "bun scripts/qa.mjs",
     "qa:check": "node --experimental-strip-types --test qa/*.test.mjs qa/*.test.ts",

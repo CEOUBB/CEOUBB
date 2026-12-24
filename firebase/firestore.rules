@@ -5,8 +5,11 @@ service cloud.firestore {
     function signedIn() {
       return request.auth != null && request.auth.token.email_verified == true
         && (!exists(/databases/$(database)/documents/authRevocations/$(request.auth.uid))
-          || !get(/databases/$(database)/documents/authRevocations/$(request.auth.uid)).data.get('disabled', false)
-            && request.auth.token.auth_time > get(/databases/$(database)/documents/authRevocations/$(request.auth.uid)).data.revokedAt);
+          || outlivesRevocation(get(/databases/$(database)/documents/authRevocations/$(request.auth.uid)).data));
+    }
+
+    function outlivesRevocation(revocation) {
+      return !revocation.get('disabled', false) && request.auth.token.auth_time > revocation.revokedAt;
     }
 
     function email() {
@@ -53,11 +56,11 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/academicSections/$(seccionId)).data.periodoId;
     }
 
+    // Una petición admite 10 consultas entre get() y exists(). Aquí basta get():
+    // sobre un documento inexistente falla y la escritura queda denegada.
     function sectionIsWritable(seccionId) {
       return signedIn()
         && validCourse(seccionId)
-        && exists(/databases/$(database)/documents/academicSections/$(seccionId))
-        && exists(/databases/$(database)/documents/academicPeriods/$(sectionPeriodId(seccionId)))
         && get(/databases/$(database)/documents/academicPeriods/$(sectionPeriodId(seccionId))).data.status == 'abierto';
     }
 
@@ -181,12 +184,14 @@ service cloud.firestore {
     }
 
     // Implements: REQ-ASST-03, REQ-ASST-04, REQ-ASST-05
-    function assistsSection(seccionId) {
-      return isMember() && isEnrolled(seccionId) && sectionRole(seccionId) == 'assistant';
-    }
-
+    // Una regla admite 1000 expresiones y cada signedIn() consulta la revocación:
+    // aquí el rango y el rol de sección se leen una sola vez.
     function managesSectionContent(seccionId) {
-      return teachesSection(seccionId) && hasTeachingRole(seccionId) || assistsSection(seccionId);
+      let account = role();
+      let section = sectionRole(seccionId);
+      return account == 'owner'
+        || account == 'teacher' && isTeacherEmail() && section in ['teacher', 'coordinator', 'assistant']
+        || account == 'student' && isStudent() && section == 'assistant';
     }
 
     function validCalendarEventShape() {
@@ -452,7 +457,6 @@ service cloud.firestore {
           && data.evalId is string && data.evalId.matches('^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$')
           && submissionId == data.evalId + '_' + request.auth.uid
           && data.evaluation is map && data.evaluation.id == data.evalId
-          && exists(/databases/$(database)/documents/courses/$(courseId)/meta/gradebook)
           && data.evaluation in get(/databases/$(database)/documents/courses/$(courseId)/meta/gradebook).data.items
           && data.evaluation.get('submissionMode', 'individual') == 'individual'
           && data.authorName is string && data.authorName.size() <= 120

@@ -36,7 +36,7 @@ The existing event schema is reused, including `clase`. No migration and no seco
 
 ## Evidence and limits
 
-- `e2e/calendar-ceo72.spec.ts`: five journeys in Chromium (1280 px) and Pixel 7, ten runs in total. They cover control heights, the flat block surface, CDP touch long press for creation and movement, a vertical flick that must not create, mouse creation, movement and resizing, Escape cancellation, month keyboard navigation, atomic recurrence, a failed save, more than 200 records, agenda and day views, shortcuts, the date picker, the academic peek, course filters and the collapsible side column.
+- Interaction journeys live in QA: `calendar.gestures` (move, resize, Escape cancellation, vertical flick and long press) and `calendar.shortcuts`. `tests/firebase-subscriptions.test.ts` covers atomic recurrence, a failed save and more than 200 records. They replaced `e2e/calendar-ceo72.spec.ts`, retired on 2026-12-23.
 - `tests/planner-views.test.ts` seals the pure date and duration helpers.
 - QA catalog: `calendar.day`, `calendar.agenda` and `calendar.quick-create` join the existing calendar scenarios.
 - Screenshots were inspected at 1280, 900, 412 and 320 px for the week, day, month, agenda, quick create, peek, picker and shortcut states.
