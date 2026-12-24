@@ -1,5 +1,12 @@
 # Centro de Estudio UBB: Project Plan & Agent Handoff
 
+## Handoff: Backend on Cloudflare Workers, 2026-12-24
+
+- Scope: branch `feat/migracion-cloudflare`, [ADR 0005](docs/adr/0005-cloudflare-backend.md). Callables, files, push notifications and scheduled content leave Cloud Functions and Cloud Storage, which need billing, and run in the existing Worker.
+- Verified: unit tests, the emulator suite (`pnpm run check:rules`, including the comparison with `storage.rules`) and the bundled Worker in local `workerd` with its cron trigger.
+- Not verified: a real FCM delivery, the CPU limit of the free plan under load and the KV permission of each deployment token.
+- Data: production Firestore had no quizzes, grades or submissions on 2026-12-24, so nothing was migrated. The old bucket was not inspected.
+
 ## Handoff: Test suite audit, 2026-12-23
 
 - Scope: branch `t3/auditar-mejorar-tests`. The only production change is in the Firebase rules.

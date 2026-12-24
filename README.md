@@ -14,7 +14,7 @@ Plataforma de gestión del aprendizaje (Learning Management System, LMS) y entor
 
 - **Portal Web:** [ceoubb.com](https://ceoubb.com) (Alojado en Cloudflare Workers Edge Runtime)
 - **Cliente Móvil:** Runtime nativo Capacitor 8 (`cl.ubb.centroestudio`, Android minSdk 26 / Target SDK 36) con soporte offline y notificaciones push FCM.
-- **Región Cloud:** `southamerica-west1` (Santiago de Chile) para Firebase Authentication, Cloud Firestore, Cloud Storage y Cloud Functions.
+- **Región Cloud:** `southamerica-west1` (Santiago de Chile) para Cloud Firestore. Los archivos y las operaciones del servidor funcionan en Cloudflare Workers ([ADR 0005](docs/adr/0005-cloudflare-backend.md)).
 
 ---
 
@@ -61,8 +61,11 @@ flowchart TD
     subgraph Cloud ["Proyección Operativa (southamerica-west1)"]
         Auth["Firebase Authentication\n(Google Sign-In @ubiobio.cl)"]
         Firestore["Cloud Firestore\n- Publicaciones y Materiales\n- Proyección de Matrícula exists()"]
-        Storage["Cloud Storage\n- Documentos y Archivos de Cursos"]
-        Functions["Cloud Functions (Node.js 22)\n- Notificaciones Push FCM\n- Auditoría de Calificaciones\n- Motor de Cuestionarios"]
+    end
+
+    subgraph Backend ["Servidor en Cloudflare Workers"]
+        Files["Workers KV\n- Documentos y Archivos de Cursos"]
+        Functions["Operaciones (firebase/functions)\n- Notificaciones Push FCM\n- Auditoría de Calificaciones\n- Motor de Cuestionarios"]
     end
 
     Web --> Cloudflare
@@ -71,10 +74,11 @@ flowchart TD
     Cloudflare -->|libSQL over HTTPS| Turso
     Web -->|SDK v12| Auth
     Web -->|SDK v12| Firestore
-    Web -->|SDK v12| Storage
+    Cloudflare --> Files
+    Cloudflare --> Functions
     Mobile -->|Capacitor Bridge| Auth
     Mobile -->|SDK v12| Firestore
-    Firestore -->|Triggers| Functions
+    Functions -->|REST| Firestore
     Functions -->|FCM Push| Mobile
 ```
 
@@ -103,6 +107,7 @@ flowchart TD
 │   ├── specs/            # Especificaciones formales del sistema
 │   └── testing/          # Guías de verificación y arnés Agent QA (agent-qa.md)
 ├── drizzle/              # Migraciones de esquema SQL autogeneradas
+├── cloudflare/           # Servidor del Worker: archivos, operaciones y tareas programadas
 ├── firebase/             # Reglas declarativas (firestore.rules, storage.rules) y Cloud Functions
 ├── ios/                  # Scaffold nativo iOS de Capacitor
 ├── lib/                  # Servicios de dominio, access-policy.ts, grades.ts y clientes SDK

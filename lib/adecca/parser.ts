@@ -1,5 +1,6 @@
 import Papa from "papaparse";
 import { normalizeAccessEmail, roleForEmail } from "../access-policy.ts";
+import { MAX_FILE_BYTES } from "../file-limits.ts";
 // Implements: REQ-PERF-LOAD-01
 import { sanitizeAcademicHtml } from "../academic-sanitizer.ts";
 import { htmlToAcademicMarkdown } from "../multimodal-editor.ts";
@@ -40,7 +41,7 @@ export const MAX_ADECCA_ARCHIVE_BYTES = MAX_MOODLE_ARCHIVE_BYTES;
 export const MAX_ADECCA_EXPANDED_BYTES = MAX_MOODLE_EXPANDED_BYTES;
 export const MAX_ADECCA_ENTRIES = MAX_MOODLE_ENTRIES;
 export const MAX_ADECCA_MANIFEST_BYTES = MAX_MOODLE_XML_BYTES;
-export const MAX_ADECCA_FILE_BYTES = 50 * 1024 * 1024;
+export const MAX_ADECCA_FILE_BYTES = MAX_FILE_BYTES;
 export const MAX_ADECCA_CSV_BYTES = 1024 * 1024;
 export const MAX_ADECCA_CSV_ROWS = 5_000;
 
@@ -663,7 +664,7 @@ async function materialFromEntry(
     return null;
   }
   if (entry.size > MAX_ADECCA_FILE_BYTES) {
-    omission(omissions, "file-size", title, "El archivo supera 50 MiB.");
+    omission(omissions, "file-size", title, "El archivo supera 25 MB.");
     return null;
   }
   const bytes = await archive.read(entry.archivePath, MAX_ADECCA_FILE_BYTES);

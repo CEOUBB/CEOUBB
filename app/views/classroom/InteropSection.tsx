@@ -23,7 +23,7 @@ import {
   type InteropResource,
   type InteropTool,
 } from "../../../lib/interop/client";
-import { MAX_PACKAGE_BYTES } from "../../../lib/interop/limits";
+import { MAX_FILE_BYTES } from "../../../lib/file-limits";
 import type { Note } from "./classroom-utils";
 import { InteropAuthoringPanel } from "./InteropAuthoringPanel";
 import { ToolRegistration } from "./InteropToolRegistration";
@@ -176,8 +176,8 @@ export function InteropSection({
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
-    if (file.size > MAX_PACKAGE_BYTES || !file.name.toLowerCase().endsWith(".zip"))
-      return note("Selecciona un ZIP de hasta 50 MiB.", "bad");
+    if (file.size > MAX_FILE_BYTES || !file.name.toLowerCase().endsWith(".zip"))
+      return note("Selecciona un ZIP de hasta 25 MB.", "bad");
     performAction(async () => {
       note("Validando y guardando el paquete…");
       await interopRequest(base, z.object({ id: z.string() }), {

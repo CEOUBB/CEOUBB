@@ -3,13 +3,24 @@
   "name": "ceoubb",
   "main": "cloudflare-worker.js",
   "compatibility_date": "2025-02-15",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat", "nodejs_compat_populate_process_env"],
+  // firebase/functions corre dentro del Worker: estos módulos reemplazan los SDK de Google.
+  "alias": {
+    "firebase-admin/app": "./cloudflare/functions.ts",
+    "firebase-admin/firestore": "./cloudflare/firestore.ts",
+    "firebase-admin/messaging": "./cloudflare/messaging.ts",
+    "firebase-admin/storage": "./cloudflare/storage.ts",
+    "firebase-functions/v2": "./cloudflare/functions.ts",
+    "firebase-functions/v2/firestore": "./cloudflare/functions.ts",
+    "firebase-functions/v2/https": "./cloudflare/functions.ts",
+    "firebase-functions/v2/scheduler": "./cloudflare/functions.ts",
+  },
   // Hardening: Desactivar workers.dev en producción para obligar paso por el WAF de ceoubb.com
   "workers_dev": false,
   "preview_urls": false,
   "minify": true,
   "triggers": {
-    "crons": ["30 5 * * *"],
+    "crons": ["30 5 * * *", "*/5 * * * *"],
   },
   "routes": [
     {
@@ -50,6 +61,8 @@
     "TURSO_DATABASE_URL": "libsql://ceoubb-ceoubb.aws-us-east-1.turso.io",
     "TURSO_HTTP_URL": "https://ceoubb-ceoubb.aws-us-east-1.turso.io",
   },
+  "kv_namespaces": [{ "binding": "FILES" }],
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "ceoubb" }],
   "placement": {
     "mode": "smart",
   },
@@ -60,6 +73,8 @@
   "env": {
     "staging": {
       "name": "ceoubb-staging",
+      "kv_namespaces": [{ "binding": "FILES" }],
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "ceoubb-staging" }],
       // Hardening: Desactivar workers.dev y preview_urls en staging para igualar la postura WAF de producción
       "workers_dev": false,
       "preview_urls": false,
@@ -91,6 +106,8 @@
     },
     "preview": {
       "name": "ceoubb-preview",
+      "kv_namespaces": [{ "binding": "FILES" }],
+      "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "ceoubb-preview" }],
       "workers_dev": false,
       "preview_urls": false,
       "routes": [],

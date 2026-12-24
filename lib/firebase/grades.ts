@@ -24,7 +24,7 @@ type AuditedMutationResult = {
   changedCount: number;
 };
 
-const MAX_AUDITED_ROWS_PER_CALL = 100;
+const MAX_AUDITED_ROWS_PER_CALL = 8;
 const MAX_CONCURRENT_AUDITED_CALLS = 4;
 
 /**

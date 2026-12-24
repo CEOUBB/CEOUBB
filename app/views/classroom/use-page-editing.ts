@@ -675,7 +675,7 @@ export function usePageEditing({
         );
       } catch (cause) {
         toast.error(
-          `No se pudo subir ${file.name}. ${pageErrorText(cause, "Revisa el tamaño (hasta 50 MB) y el tipo de archivo.")}`
+          `No se pudo subir ${file.name}. ${pageErrorText(cause, "Revisa el tamaño (hasta 25 MB) y el tipo de archivo.")}`
         );
       } finally {
         setUploads((list) => list.filter((entry) => entry.key !== key));

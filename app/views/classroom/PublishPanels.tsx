@@ -130,7 +130,7 @@ export function AttachmentField({
         >
           Seleccionar del equipo
         </button>
-        <small>PDF, PPT, DOCX, XLSX, ZIP o imagen. Hasta 50 MB cada uno.</small>
+        <small>PDF, PPT, DOCX, XLSX, ZIP o imagen. Hasta 25 MB cada uno.</small>
         <input
           accept=".pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx,.zip,.txt,.csv,image/png,image/jpeg,image/webp"
           aria-hidden="true"

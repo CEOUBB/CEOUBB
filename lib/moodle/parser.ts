@@ -1,5 +1,6 @@
 import Papa from "papaparse";
 import { normalizeAccessEmail, roleForEmail } from "../access-policy.ts";
+import { MAX_FILE_BYTES } from "../file-limits.ts";
 // Implements: REQ-PERF-LOAD-01
 import { sanitizeAcademicHtml } from "../academic-sanitizer.ts";
 import { htmlToAcademicMarkdown } from "../multimodal-editor.ts";
@@ -422,8 +423,8 @@ function filesFromCatalog(
       omission(omissions, "file-size", title, "El archivo está vacío o no declara tamaño válido.");
       continue;
     }
-    if (record.fileSize > 50 * 1024 * 1024) {
-      omission(omissions, "file-size", title, "El archivo supera 50 MiB.");
+    if (record.fileSize > MAX_FILE_BYTES) {
+      omission(omissions, "file-size", title, "El archivo supera 25 MB.");
       continue;
     }
     if (!fileIsSupported(record.fileName, record.contentType)) {
@@ -758,7 +759,7 @@ async function prepareMoodle(file: MoodleSourceFile): Promise<PreparedCourseImpo
     omissions,
     uploadBytes: files.reduce((total, item) => total + item.fileSize, 0),
   };
-  return { preview, readArchiveFile: (path) => archive.read(path, 50 * 1024 * 1024) };
+  return { preview, readArchiveFile: (path) => archive.read(path, MAX_FILE_BYTES) };
 }
 
 // Implements: REQ-MOODLE-01, REQ-MOODLE-02, REQ-MOODLE-06

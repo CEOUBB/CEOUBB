@@ -1,4 +1,5 @@
 import { firebaseRestOrigins } from "../firebase-endpoints.ts";
+import { fileNamespace, openStoredFile } from "./file-store.ts";
 import {
   AVATAR_CONTENT_TYPES,
   NOTIFICATION_CHANNELS,
@@ -50,6 +51,9 @@ export function avatarStoragePath(uid: string, contentType: string): string {
 }
 
 export function avatarPublicUrl(storagePath: string): string {
+  if (fileNamespace()) {
+    return `/api/profile/photo?path=${encodeURIComponent(storagePath)}&v=${Date.now()}`;
+  }
   return `${firebaseRestOrigins().storageDownload}/v0/b/${STORAGE_BUCKET}/o/${encodeURIComponent(storagePath)}?alt=media`;
 }
 
@@ -64,6 +68,12 @@ export async function uploadAvatarObject(
   bytes: ArrayBuffer,
   contentType: string
 ): Promise<void> {
+  const files = fileNamespace();
+
+  if (files) {
+    await files.put(storagePath, bytes, { metadata: { contentType, size: bytes.byteLength } });
+    return;
+  }
   const token = await googleAccessToken(STORAGE_SCOPE);
   const response = await fetch(
     `${firebaseRestOrigins().storage}/upload/storage/v1/b/${STORAGE_BUCKET}/o?uploadType=media&name=${encodeURIComponent(storagePath)}`,
@@ -76,8 +86,20 @@ export async function uploadAvatarObject(
   if (!response.ok) throw new Error("No se pudo guardar la imagen en el almacenamiento.");
 }
 
+// Implements: REQ-CFG-02, REQ-CF-03
+export async function readAvatarObject(storagePath: string) {
+  const files = fileNamespace();
+  return files ? openStoredFile(files, storagePath) : null;
+}
+
 // Implements: REQ-CFG-03
 export async function deleteAvatarObject(storagePath: string): Promise<void> {
+  const files = fileNamespace();
+
+  if (files) {
+    await files.delete(storagePath);
+    return;
+  }
   const token = await googleAccessToken(STORAGE_SCOPE);
   const response = await fetch(
     `${firebaseRestOrigins().storage}/storage/v1/b/${STORAGE_BUCKET}/o/${encodeURIComponent(storagePath)}`,

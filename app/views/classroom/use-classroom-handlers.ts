@@ -163,7 +163,7 @@ export function useClassroomHandlers(course: Course, user: User, sectionRole: Se
       const form = new FormData(event.currentTarget);
       const notifyStudents = String(form.get("notificationMode")) !== "silent";
       try {
-        await publishClassroomPost(course.id, {
+        const notified = await publishClassroomPost(course.id, {
           title: String(form.get("title") ?? ""),
           body: String(form.get("body") ?? ""),
           kind: String(form.get("kind") ?? "notice"),
@@ -175,9 +175,11 @@ export function useClassroomHandlers(course: Course, user: User, sectionRole: Se
         });
         formElement.reset();
         note(
-          notifyStudents
+          notified
             ? "Publicado correctamente y notificado al curso."
-            : "Publicado correctamente sin enviar alertas.",
+            : notifyStudents
+              ? "Publicado correctamente, pero no se pudo notificar al curso."
+              : "Publicado correctamente sin enviar alertas.",
           "ok"
         );
         return true;

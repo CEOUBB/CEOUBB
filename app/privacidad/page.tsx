@@ -184,10 +184,10 @@ function RetentionSection() {
         <span className="num">6</span>. Proveedores y telemetría
       </h2>
       <p>
-        La plataforma se apoya en Google Firebase para autenticación, base de datos operacional,
-        almacenamiento de archivos y notificaciones; en Turso para la estructura académica
-        relacional; y en Cloudflare para publicar ceoubb.com. Cada proveedor procesa la información
-        conforme a sus propias condiciones y medidas de seguridad.
+        La plataforma se apoya en Google Firebase para autenticación, base de datos operacional y
+        notificaciones; en Turso para la estructura académica relacional; y en Cloudflare para
+        publicar ceoubb.com y almacenar los archivos. Cada proveedor procesa la información conforme
+        a sus propias condiciones y medidas de seguridad.
       </p>
       <p>
         El formulario de{" "}

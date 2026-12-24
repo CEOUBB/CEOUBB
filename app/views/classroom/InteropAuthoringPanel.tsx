@@ -44,7 +44,7 @@ export function InteropAuthoringPanel({
         <section className="interop-authoring-pane">
           <h3>Objeto de aprendizaje</h3>
           <p className="interop-help">
-            SCORM 1.2, SCORM 2004 o xAPI con un solo objeto. ZIP de hasta 50 MiB.
+            SCORM 1.2, SCORM 2004 o xAPI con un solo objeto. ZIP de hasta 25 MB.
           </p>
           <label className="interop-upload">
             <Package size={26} weight="duotone" aria-hidden="true" />

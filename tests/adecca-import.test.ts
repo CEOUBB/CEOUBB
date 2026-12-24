@@ -493,7 +493,7 @@ test("REQ-ADECCA-02/05/10: hashes, IDs, tipos y lotes son deterministas y acotad
   assert.equal(MAX_ADECCA_ARCHIVE_BYTES, 250 * 1024 * 1024);
   assert.equal(MAX_ADECCA_EXPANDED_BYTES, 512 * 1024 * 1024);
   assert.equal(MAX_ADECCA_ENTRIES, 20_000);
-  assert.equal(MAX_ADECCA_FILE_BYTES, 50 * 1024 * 1024);
+  assert.equal(MAX_ADECCA_FILE_BYTES, 25 * 1024 * 1024);
   assert.equal(adeccaFileIsSupported("guia.pdf", "application/pdf"), true);
   assert.equal(adeccaFileIsSupported("pagina.html", "text/html"), false);
   assert.equal(adeccaFileIsSupported("script.js", "application/javascript"), false);
@@ -596,18 +596,20 @@ test("REQ-ADECCA-06/08: esquema y migración crean auditoría y pendientes separ
 });
 
 test("REQ-ADECCA-05..11: API, cliente, retención y UI mantienen los invariantes", async () => {
-  const [route, service, client, dialog, classroom, retention, migration] = await Promise.all([
-    readFile(
-      new URL("../app/api/courses/[sectionId]/imports/adecca/route.ts", import.meta.url),
-      "utf8"
-    ),
-    readFile(new URL("../lib/services/adecca-import.ts", import.meta.url), "utf8"),
-    readFile(new URL("../lib/firebase/adecca-import.ts", import.meta.url), "utf8"),
-    readFile(new URL("../app/views/classroom/AdeccaImportDialog.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/views/classroom/ClassroomView.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/api/cron/audit-retention/route.ts", import.meta.url), "utf8"),
-    readFile(new URL("../drizzle/0014_importacion_adecca.sql", import.meta.url), "utf8"),
-  ]);
+  const [route, service, client, files, dialog, classroom, retention, migration] =
+    await Promise.all([
+      readFile(
+        new URL("../app/api/courses/[sectionId]/imports/adecca/route.ts", import.meta.url),
+        "utf8"
+      ),
+      readFile(new URL("../lib/services/adecca-import.ts", import.meta.url), "utf8"),
+      readFile(new URL("../lib/firebase/adecca-import.ts", import.meta.url), "utf8"),
+      readFile(new URL("../lib/firebase/files.ts", import.meta.url), "utf8"),
+      readFile(new URL("../app/views/classroom/AdeccaImportDialog.tsx", import.meta.url), "utf8"),
+      readFile(new URL("../app/views/classroom/ClassroomView.tsx", import.meta.url), "utf8"),
+      readFile(new URL("../app/api/cron/audit-retention/route.ts", import.meta.url), "utf8"),
+      readFile(new URL("../drizzle/0014_importacion_adecca.sql", import.meta.url), "utf8"),
+    ]);
   assert.match(route, /getSessionUser\(request\)/);
   assert.match(route, /authorizeAdeccaImport/);
   assert.match(route, /containsForbiddenSecretField/);
@@ -617,7 +619,8 @@ test("REQ-ADECCA-05..11: API, cliente, retención y UI mantienen los invariantes
   assert.doesNotMatch(service, /JSON\.stringify\(compact\)\.slice/);
   assert.match(client, /customMetadata\.contentHash === source\.contentHash/);
   assert.match(client, /metadata\.size === source\.fileSize/);
-  assert.match(client, /signal\?\.addEventListener\("abort"/);
+  assert.match(client, /onProgress: onBytes,\s*signal,/);
+  assert.match(files, /signal\?\.addEventListener\("abort"/);
   assert.match(dialog, /useState\(false\)/);
   assert.match(dialog, /aria-label="Progreso de la importación ADECCA"/);
   assert.match(dialog, /Cancelar importación/);

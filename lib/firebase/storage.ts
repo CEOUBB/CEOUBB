@@ -1,14 +1,13 @@
 import {
   cloudFunctions,
-  cloudStorage,
   firestore,
   currentUser,
   authorFields,
   isDevOrLocalEnvironment,
 } from "./sdk.ts";
+import { MAX_FILE_BYTES } from "../file-limits.ts";
+import { downloadFile, uploadFile } from "./files.ts";
 import { folderName, iso, type ClassroomAttachment } from "./mappers.ts";
-
-const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 /** Techo por entrega: un informe con imágenes cabe, un video no. */
 // Implements: REQ-EVAL-01
@@ -50,6 +49,10 @@ export type SubmissionTeam = {
   memberIds: string[];
 };
 
+function percentOf(onProgress: (percent: number) => void) {
+  return (current: number, total: number) => onProgress(Math.round((100 * current) / total));
+}
+
 /** Deja el nombre en caracteres seguros para una ruta de Cloud Storage. */
 export function safeFileName(value: string) {
   return value.replace(/[^\p{L}\p{N}._-]/gu, "_").slice(0, 120) || "entrega";
@@ -78,27 +81,15 @@ export async function uploadPostAttachment(
   file: File,
   onProgress: (percent: number) => void
 ): Promise<ClassroomAttachment> {
-  if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES)
-    throw new Error("El archivo debe pesar entre 1 byte y 50 MB.");
+  if (file.size <= 0 || file.size > MAX_FILE_BYTES)
+    throw new Error("El archivo debe pesar entre 1 byte y 25 MB.");
   const contentType = file.type || "application/octet-stream";
   let userUid = "dev:teacher-demo";
   try {
     const user = await currentUser();
     userUid = user.uid;
     const storagePath = `courses/${courseId}/${userUid}/${Date.now()}_${safeFileName(file.name)}`;
-    const cloud = await cloudStorage();
-    const task = cloud.sdk.uploadBytesResumable(cloud.sdk.ref(cloud.storage, storagePath), file, {
-      contentType,
-    });
-    await new Promise<void>((resolve, reject) =>
-      task.on(
-        "state_changed",
-        (snapshot) =>
-          onProgress(Math.round((100 * snapshot.bytesTransferred) / snapshot.totalBytes)),
-        reject,
-        resolve
-      )
-    );
+    await uploadFile(storagePath, file, { contentType, onProgress: percentOf(onProgress) });
     return { name: file.name, storagePath, contentType, size: file.size };
   } catch (cause) {
     if (isDevOrLocalEnvironment()) {
@@ -116,24 +107,13 @@ export async function uploadClassroomFile(
   folder: string,
   onProgress: (percent: number) => void
 ) {
-  if (file.size <= 0 || file.size > MAX_UPLOAD_BYTES)
-    throw new Error("El archivo debe pesar entre 1 byte y 50 MB.");
+  if (file.size <= 0 || file.size > MAX_FILE_BYTES)
+    throw new Error("El archivo debe pesar entre 1 byte y 25 MB.");
   const user = await currentUser();
   const safeName = safeFileName(file.name);
   const contentType = file.type || "application/octet-stream";
   const storagePath = `courses/${courseId}/${user.uid}/${Date.now()}_${safeName}`;
-  const cloud = await cloudStorage();
-  const task = cloud.sdk.uploadBytesResumable(cloud.sdk.ref(cloud.storage, storagePath), file, {
-    contentType,
-  });
-  await new Promise<void>((resolve, reject) =>
-    task.on(
-      "state_changed",
-      (snapshot) => onProgress(Math.round((100 * snapshot.bytesTransferred) / snapshot.totalBytes)),
-      reject,
-      resolve
-    )
-  );
+  await uploadFile(storagePath, file, { contentType, onProgress: percentOf(onProgress) });
   const { sdk, db } = await firestore();
   await sdk.addDoc(sdk.collection(db, "courses", courseId, "posts"), {
     ...authorFields(user),
@@ -188,26 +168,10 @@ export async function uploadStudentSubmission(
 ) {
   if (file.size <= 0 || file.size > MAX_SUBMISSION_BYTES)
     throw new Error("La entrega debe pesar entre 1 byte y 25 MB.");
-  /* La sesión, la huella del archivo y el SDK de Storage no dependen entre sí:
-     resolverlas en serie sumaba la lectura completa del archivo al arranque. */
-  const [user, sha256, cloud] = await Promise.all([
-    currentUser(),
-    fileDigestSha256(file),
-    cloudStorage(),
-  ]);
+  const [user, sha256] = await Promise.all([currentUser(), fileDigestSha256(file)]);
   const contentType = file.type || "application/octet-stream";
   const storagePath = submissionStoragePath(courseId, evalId, user.uid, file.name, Date.now());
-  const task = cloud.sdk.uploadBytesResumable(cloud.sdk.ref(cloud.storage, storagePath), file, {
-    contentType,
-  });
-  await new Promise<void>((resolve, reject) =>
-    task.on(
-      "state_changed",
-      (snapshot) => onProgress(Math.round((100 * snapshot.bytesTransferred) / snapshot.totalBytes)),
-      reject,
-      resolve
-    )
-  );
+  await uploadFile(storagePath, file, { contentType, onProgress: percentOf(onProgress) });
 
   if (team) {
     await registerTeamSubmission({
@@ -427,9 +391,8 @@ export async function renameClassroomFile(courseId: string, id: string, fileName
 
 export async function classroomFileBlob(storagePath: string) {
   try {
-    const { sdk, storage } = await cloudStorage();
     // Implements: REQ-SEC-02 — SEC-06: cada descarga evalúa las reglas vigentes.
-    return await sdk.getBlob(sdk.ref(storage, storagePath), MAX_UPLOAD_BYTES);
+    return await downloadFile(storagePath);
   } catch (cause) {
     if (isDevOrLocalEnvironment()) {
       return null;

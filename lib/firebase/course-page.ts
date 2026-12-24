@@ -1,11 +1,6 @@
 import type { DocumentData, QueryDocumentSnapshot, Transaction } from "firebase/firestore";
-import {
-  authorFields,
-  cloudStorage,
-  currentUser,
-  firestore,
-  isDevOrLocalEnvironment,
-} from "./sdk.ts";
+import { authorFields, currentUser, firestore, isDevOrLocalEnvironment } from "./sdk.ts";
+import { deleteFile } from "./files.ts";
 import { chunkOperations } from "./grades.ts";
 import { deleteDevPost } from "./posts.ts";
 import { folderName, iso, toAttachments, toPost, type ClassroomAttachment } from "./mappers.ts";
@@ -512,15 +507,9 @@ async function referenced(courseId: string, path: string) {
 export async function releaseUploadedFiles(courseId: string, paths: readonly string[]) {
   const owned = [...new Set(paths)].filter((path) => path.startsWith(`courses/${courseId}/`));
   if (owned.length === 0) return;
-  const cloud = await cloudStorage();
   const release = async (path: string) => {
     if (await referenced(courseId, path)) return;
-    try {
-      await cloud.sdk.deleteObject(cloud.sdk.ref(cloud.storage, path));
-    } catch (cause) {
-      const code = typeof cause === "object" && cause && "code" in cause ? cause.code : "";
-      if (code !== "storage/object-not-found") throw cause;
-    }
+    await deleteFile(path);
   };
   await chunkOperations(owned, RELEASES_IN_FLIGHT).reduce(
     (previous, group) => previous.then(() => Promise.all(group.map(release))).then(() => undefined),

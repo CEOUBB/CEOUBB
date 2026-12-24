@@ -11,6 +11,7 @@ import {
 } from "../../db/schema.ts";
 import type { PublicUser } from "../auth.ts";
 import { normalizeAccessEmail, roleForEmail } from "../access-policy.ts";
+import { MAX_FILE_BYTES } from "../file-limits.ts";
 import { stableMoodleDocumentId } from "../moodle/ids.ts";
 import type {
   MoodleImportPost,
@@ -28,7 +29,6 @@ import {
 } from "./enrollment-projection.ts";
 
 const MAX_IMPORT_BATCH = 100;
-const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const POST_KINDS = ["notice", "guide", "assessment", "resource"] as const;
 const SECTION_ID_PATTERN = /^[a-z0-9][a-z0-9-]{1,60}$/;
 
