@@ -61,7 +61,7 @@
     "TURSO_DATABASE_URL": "libsql://ceoubb-ceoubb.aws-us-east-1.turso.io",
     "TURSO_HTTP_URL": "https://ceoubb-ceoubb.aws-us-east-1.turso.io",
   },
-  "kv_namespaces": [{ "binding": "FILES" }],
+  "kv_namespaces": [{ "binding": "FILES", "id": "9255d3efeec4426194cd42b19337aa58" }],
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "ceoubb" }],
   "placement": {
     "mode": "smart",
