@@ -773,15 +773,11 @@ exports.saveAuditedGradeFeedback = onCall({ ...APP_CHECK_OBSERVATION_OPTIONS }, 
         writes.push({ userId, ref: gradeRefs[index], nextFeedback, change });
       }
       for (const write of writes) {
-        transaction.set(
-          write.ref,
-          {
-            feedback: write.nextFeedback,
-            updatedBy: actor.actorUid,
-            updatedAt: FieldValue.serverTimestamp(),
-          },
-          { merge: true }
-        );
+        transaction.update(write.ref, {
+          feedback: write.nextFeedback,
+          updatedBy: actor.actorUid,
+          updatedAt: FieldValue.serverTimestamp(),
+        });
         const auditRef = db.collection("courses").doc(next.courseId).collection("gradeAudit").doc();
         transaction.create(auditRef, {
           targetType: "feedback",

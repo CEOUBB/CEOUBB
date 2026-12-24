@@ -29,6 +29,7 @@ import type {
   AdeccaRosterParticipant,
 } from "../adecca/types.ts";
 import { normalizeAccessEmail, roleForEmail } from "../access-policy.ts";
+import { MAX_FILE_BYTES } from "../file-limits.ts";
 import { placementFor } from "../course-page.ts";
 import { postKind } from "../firebase/mappers.ts";
 import type { PublicUser } from "../auth.ts";
@@ -52,7 +53,6 @@ export { ADECCA_IMPORT_REQUIREMENTS } from "../adecca/types.ts";
 
 const MAX_IMPORT_BATCH = 100;
 const MAX_IMPORT_LIST = 50;
-const MAX_FILE_BYTES = 50 * 1024 * 1024;
 const MAX_REPORT_WARNINGS = 100;
 const MAX_REPORTED_ITEMS = 20_000;
 const MAX_PLANNED_PARTICIPANTS = 5_000;

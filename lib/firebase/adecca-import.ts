@@ -7,7 +7,8 @@ import type {
   PreparedAdeccaCourseImport,
 } from "../adecca/types.ts";
 import { safeFileName } from "./storage.ts";
-import { cloudStorage, currentUser } from "./sdk.ts";
+import { fileMetadata, uploadFile } from "./files.ts";
+import { currentUser } from "./sdk.ts";
 
 export type AdeccaImportProgress = {
   phase: "starting" | "files" | "content" | "participants" | "complete";
@@ -107,7 +108,6 @@ async function uploadImportedFile(
   prepared: PreparedAdeccaCourseImport,
   index: number,
   userUid: string,
-  cloud: Awaited<ReturnType<typeof cloudStorage>>,
   onBytes: (current: number, total: number) => void,
   signal?: AbortSignal
 ): Promise<AdeccaImportPost> {
@@ -119,44 +119,20 @@ async function uploadImportedFile(
   ensureNotAborted(signal);
   const name = safeFileName(source.fileName);
   const storagePath = `courses/${sectionId}/${userUid}/adecca_${prepared.preview.source.sourceKey.slice(0, 12)}_${source.contentHash.slice(0, 12)}_${name}`;
-  const reference = cloud.sdk.ref(cloud.storage, storagePath);
-  let exists = false;
-  try {
-    const metadata = await cloud.sdk.getMetadata(reference);
-    ensureNotAborted(signal);
-    exists =
-      metadata.size === source.fileSize &&
-      metadata.customMetadata?.sourceSystem === "adecca" &&
-      metadata.customMetadata.contentHash === source.contentHash;
-  } catch (error) {
-    const code = (error as { code?: string }).code ?? "";
-    if (code !== "storage/object-not-found") throw error;
-  }
+  const metadata = await fileMetadata(storagePath);
+  ensureNotAborted(signal);
+  const exists =
+    metadata !== null &&
+    metadata.size === source.fileSize &&
+    metadata.customMetadata.sourceSystem === "adecca" &&
+    metadata.customMetadata.contentHash === source.contentHash;
+
   if (!exists) {
-    ensureNotAborted(signal);
-    const task = cloud.sdk.uploadBytesResumable(reference, bytes, {
+    await uploadFile(storagePath, bytes, {
       contentType: source.contentType || "application/octet-stream",
-      customMetadata: {
-        sourceSystem: "adecca",
-        sourceId: source.sourceId,
-        contentHash: source.contentHash,
-      },
-    });
-    await new Promise<void>((resolve, reject) => {
-      const cancel = () => task.cancel();
-      signal?.addEventListener("abort", cancel, { once: true });
-      task.on(
-        "state_changed",
-        (snapshot) => onBytes(snapshot.bytesTransferred, snapshot.totalBytes),
-        (error) => {
-          signal?.removeEventListener("abort", cancel);
-          reject(error);
-        },
-        () => {
-          signal?.removeEventListener("abort", cancel);
-          resolve();
-        }
-      );
+      customMetadata: { sourceSystem: "adecca", contentHash: source.contentHash },
+      onProgress: onBytes,
+      signal,
     });
   } else {
     onBytes(source.fileSize, source.fileSize);
@@ -235,7 +211,7 @@ export async function executeAdeccaImport(
     contentHash: "",
   }));
   if (preview.files.length > 0) {
-    const [user, cloud] = await Promise.all([currentUser(), cloudStorage()]);
+    const user = await currentUser();
     ensureNotAborted(signal);
     const uploadedPosts: (AdeccaImportPost | null)[] = new Array(preview.files.length).fill(null);
     let nextIndex = 0;
@@ -258,7 +234,6 @@ export async function executeAdeccaImport(
             prepared,
             index,
             user.uid,
-            cloud,
             (current, total) =>
               onProgress({
                 phase: "files",

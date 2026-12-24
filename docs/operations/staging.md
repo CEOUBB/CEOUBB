@@ -37,7 +37,7 @@ La URL no secreta de `ceoubb-staging` queda declarada en el workflow. Firebase n
 ## Flujo de publicación
 
 1. Cada push a `main` invoca `.github/workflows/firebase-release.yml` con `promote_to_production: true` desde `.github/workflows/deploy.yml`.
-2. El workflow verifica el commit, publica reglas e índices al alias `staging`, y ejecuta el sembrado. Functions queda fuera del despliegue mientras los proyectos de Firebase no tengan facturación activa.
+2. El workflow verifica el commit, publica reglas e índices al alias `staging`, y ejecuta el sembrado. El código de `firebase/functions` se publica dentro del Worker de Cloudflare (ADR 0005).
 3. Sólo después del éxito del mismo SHA continúa el despliegue web productivo en Cloudflare Workers.
 4. La promoción Firebase productiva depende del éxito de staging para el mismo SHA y queda detenida en el Environment `Production` hasta la aprobación de su revisor designado.
 

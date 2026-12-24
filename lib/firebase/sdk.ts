@@ -44,7 +44,10 @@ export function cloudFunctions() {
     .then(() => import("firebase/functions"))
     .then((sdk) => ({
       sdk,
-      functions: sdk.getFunctions(firebaseApp, "southamerica-west1"),
+      functions: sdk.getFunctions(
+        firebaseApp,
+        qaClientRuntime() ? "southamerica-west1" : `${window.location.origin}/api/functions`
+      ),
     }));
   return functionsHandle;
 }
@@ -92,6 +95,14 @@ export function currentUser(): Promise<SessionIdentity> {
       resolve(user);
     });
   });
+}
+
+// Implements: REQ-CF-02
+export async function idToken(): Promise<string> {
+  await currentUser();
+
+  if (!auth.currentUser) throw new Error("Tu sesión de Google expiró. Vuelve a ingresar.");
+  return auth.currentUser.getIdToken();
 }
 
 export function emailOf(user: Pick<SessionIdentity, "email">): string {

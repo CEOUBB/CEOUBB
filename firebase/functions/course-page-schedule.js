@@ -4,7 +4,8 @@ const RETENTION_DAYS = 30;
 const DUE_LIMIT = 200;
 const TX_ITEM_BATCH_LIMIT = 200;
 const MAX_SECTION_BATCHES = 50;
-const CONCURRENCY = 10;
+const CONCURRENCY = 1;
+const MAX_REFERENCE_CHECKS = 8;
 const CONTENT_COLLECTIONS = ["posts", "hiddenItems", "trash"];
 
 function attachmentPaths(data) {
@@ -62,6 +63,14 @@ async function runBounded(items, limit, worker) {
   await Promise.all(Array.from({ length: slots }, () => next()));
 }
 
+// Implements: REQ-CF-05
+function shuffled(items) {
+  return items
+    .map((item) => ({ item, order: Math.random() }))
+    .sort((left, right) => left.order - right.order)
+    .map(({ item }) => item);
+}
+
 async function sectionIsOpen(db, courseId, transaction) {
   const sectionRef = db.collection("academicSections").doc(courseId);
   const section = await (transaction ? transaction.get(sectionRef) : sectionRef.get());
@@ -74,16 +83,16 @@ async function sectionIsOpen(db, courseId, transaction) {
 }
 
 // Implements: REQ-PAGE-05
-async function publishDueSections(db, now) {
+async function publishDueSections(db, now, closed) {
   const due = await db
     .collectionGroup("pageSections")
     .where("publishAt", "<=", now)
     .limit(DUE_LIMIT)
     .get();
   let publishedCount = 0;
-  await runBounded(due.docs, CONCURRENCY, async (section) => {
+  await runBounded(shuffled(due.docs), CONCURRENCY, async (section) => {
     const course = section.ref.parent.parent;
-    if (!course) return;
+    if (!course || closed.has(course.id)) return;
     try {
       let cursor = null;
       let sectionPublished = false;
@@ -99,7 +108,10 @@ async function publishDueSections(db, now) {
         const count = typeof members.size === "number" ? members.size : members.docs.length;
         const isFinal = count < TX_ITEM_BATCH_LIMIT;
         const outcome = await db.runTransaction(async (transaction) => {
-          if (!(await sectionIsOpen(db, course.id, transaction))) return "stop";
+          if (!(await sectionIsOpen(db, course.id, transaction))) {
+            closed.add(course.id);
+            return "stop";
+          }
           const fresh = await transaction.get(section.ref);
           if (!fresh.exists || !isDue(fresh.get("publishAt"), now)) return "stop";
           const items =
@@ -141,19 +153,22 @@ async function publishDueSections(db, now) {
 }
 
 // Implements: REQ-PAGE-05
-async function publishDueItems(db, now) {
+async function publishDueItems(db, now, closed) {
   const due = await db
     .collectionGroup("hiddenItems")
     .where("publishAt", "<=", now)
     .limit(DUE_LIMIT)
     .get();
   let publishedCount = 0;
-  await runBounded(due.docs, CONCURRENCY, async (candidate) => {
+  await runBounded(shuffled(due.docs), CONCURRENCY, async (candidate) => {
     const course = candidate.ref.parent.parent;
-    if (!course) return;
+    if (!course || closed.has(course.id)) return;
     try {
       const didPublish = await db.runTransaction(async (transaction) => {
-        if (!(await sectionIsOpen(db, course.id, transaction))) return false;
+        if (!(await sectionIsOpen(db, course.id, transaction))) {
+          closed.add(course.id);
+          return false;
+        }
         const item = await transaction.get(candidate.ref);
         if (!item.exists || !isDue(item.get("publishAt"), now)) return false;
         const sectionId = typeof item.get("sectionId") === "string" ? item.get("sectionId") : "";
@@ -202,11 +217,19 @@ async function purgeExpiredTrash(db, bucket, now) {
     .get();
   const filesByCourse = new Map();
   const writer = db.bulkWriter();
+  let checks = 0;
+  let purged = 0;
   for (const entry of expired.docs) {
     const course = entry.ref.parent.parent;
     if (!course) continue;
+    const entryPaths = attachmentPaths(entry.data());
+
+    // Implements: REQ-CF-05
+    if (checks > 0 && checks + entryPaths.length > MAX_REFERENCE_CHECKS) break;
+    checks += entryPaths.length;
+    purged += 1;
     const files = filesByCourse.get(course.path) ?? { course, paths: new Set() };
-    for (const path of attachmentPaths(entry.data())) {
+    for (const path of entryPaths) {
       if (path.startsWith(`courses/${course.id}/`) && isCourseMaterialPath(course.id, path)) {
         files.paths.add(path);
       }
@@ -228,14 +251,15 @@ async function purgeExpiredTrash(db, bucket, now) {
       }
     }
   });
-  return expired.size;
+  return purged;
 }
 
 // Implements: REQ-PAGE-05, REQ-PAGE-06
 async function runCoursePageSchedule(db, bucket, now = Timestamp.now()) {
-  const sections = await publishDueSections(db, now);
-  const items = await publishDueItems(db, now);
   const purged = await purgeExpiredTrash(db, bucket, now);
+  const closed = new Set();
+  const sections = await publishDueSections(db, now, closed);
+  const items = await publishDueItems(db, now, closed);
   return { sections, items, purged };
 }
 

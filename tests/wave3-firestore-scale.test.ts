@@ -179,10 +179,14 @@ export function isDevOrLocalEnvironment() {
 
   const sdkUrl = `data:text/javascript;base64,${Buffer.from(sdkStubSource, "utf8").toString("base64")}`;
   const mappersUrl = pathToFileURL(resolve("lib/firebase/mappers.ts")).href;
+  const limitsUrl = pathToFileURL(resolve("lib/file-limits.ts")).href;
+  const filesUrl = pathToFileURL(resolve("lib/firebase/files.ts")).href;
   const rawSource = await readFile(new URL("../lib/firebase/storage.ts", import.meta.url), "utf8");
   const stripped = stripTypeScriptTypes(rawSource)
     .replace(/from\s+"\.\/sdk\.ts"/g, `from "${sdkUrl}"`)
-    .replace(/from\s+"\.\/mappers\.ts"/g, `from "${mappersUrl}"`);
+    .replace(/from\s+"\.\/mappers\.ts"/g, `from "${mappersUrl}"`)
+    .replace(/from\s+"\.\.\/file-limits\.ts"/g, `from "${limitsUrl}"`)
+    .replace(/from\s+"\.\/files\.ts"/g, `from "${filesUrl}"`);
   const loaded: unknown = await import(
     `data:text/javascript;base64,${Buffer.from(stripped, "utf8").toString("base64")}`
   );

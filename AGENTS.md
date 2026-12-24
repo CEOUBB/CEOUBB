@@ -36,7 +36,7 @@ Role derivation is strictly deterministic and governed exclusively by institutio
 
 1. `lib/access-policy.ts`
 2. `firebase/firestore.rules`
-3. `firebase/storage.rules`
+3. `firebase/storage.rules` (mirrored for production files in `cloudflare/files.ts`)
 4. `android/app/src/main/res/values/firebase.xml` (institutional Firebase identifiers only)
 
 ### 2.1.1 Section Isolation (SPEC-010 / REQ-SEC-02)
@@ -56,7 +56,7 @@ Preview CI updates only the existing `ceoubb-preview` Worker using its individua
 ### 2.2 Data Partitioning & Persistence
 
 - **System of Record (SoR):** Turso/libSQL with Drizzle ORM stores the relational academic structure (`facultades`, `carreras`, `secciones`, `inscripciones`, `usuarios`).
-- **Operational Projection:** Firestore holds real-time posts, notifications, files, and the one-way membership projection used by `exists()` in security rules.
+- **Operational Projection:** Firestore holds real-time posts, notifications, file references, and the one-way membership projection used by `exists()` in security rules.
 - **Course Identity:** A course is always a **Section** (_subject $\times$ academic period $\times$ section_), never a plain unstructured string.
 - **Grade Arithmetic:** `lib/grades.ts` is the single source of truth for the Chilean 1.0–7.0 scale and weighted average calculations.
 
@@ -76,13 +76,20 @@ Preview CI updates only the existing `ceoubb-preview` Worker using its individua
 - Only avisos may notify students; page items are written with `notifyStudents: false`.
 - Any content manager of the section edits any content document; every client write carries `updatedBy` equal to the writer and `authorId` is immutable. The rule whitelists `contentFields()` and `trashFields()` must equal `CONTENT_FIELDS` and `TRASH_FIELDS`.
 - A Storage object under `courses/{sectionId}/` is deleted only when no document in `posts`, `hiddenItems` or `trash` lists it in `attachmentPaths`; duplicates share objects.
-- `publishScheduledCourseContent` (`firebase/functions/course-page-schedule.js`) publishes due content and purges expired trash every five minutes; it needs the Cloud Scheduler API and the collection-group overrides in `firebase/firestore.indexes.json`.
+- `publishScheduledCourseContent` (`firebase/functions/course-page-schedule.js`) publishes due content and purges expired trash every five minutes from the Worker's cron trigger; it needs the collection-group overrides in `firebase/firestore.indexes.json`.
 
 ### 2.2.3 Quiz Content and Submission Evidence
 
 - `courses/{sectionId}/meta/quizzes` is the server-written catalog that every member lists; it never holds questions. Questions stay in `quizzes/{quizId}`, readable by a student only once `drafts/{uid}` exists, and answer keys stay in `quizKeys`. `publishQuiz` writes all of them in one transaction.
 - Students replace a submission receipt but never delete it, nor the file it references.
-- Cloud Functions are excluded from `firebase-release.yml` while the Firebase projects have no active billing. Functions source changes do not reach production until they are deployed or moved to Cloudflare.
+
+### 2.2.4 Cloudflare Backend (ADR 0005)
+
+- `firebase/functions/` runs inside the Worker: `alias` in `wrangler.jsonc` replaces the Google SDKs with the modules in `cloudflare/`. New Firestore calls in Functions must exist in `cloudflare/firestore.ts`. Cloud Functions and Cloud Storage are not deployed, because the Firebase projects have no active billing.
+- `cloudflare/backend.ts` serves `/api/functions/*` (an explicit callable list) and `/api/files/*`, both behind a verified Firebase ID token.
+- `cloudflare/files.ts` mirrors `firebase/storage.rules`; change both together. `qa/security/cloudflare-backend.test.mjs` compares their answers in the emulators.
+- An invocation admits 50 external requests on the free plan: bound any loop over Firestore or FCM before adding it. A KV value admits 25 MB (`lib/file-limits.ts`).
+- Browser code reaches files only through `lib/firebase/files.ts`, which uses the Storage emulator under QA. Keep the activity projection disabled: its trigger has no Cloudflare equivalent.
 
 ### 2.3 Mobile Seam & Remote Architecture
 
@@ -120,7 +127,8 @@ To navigate non-obvious structural seams efficiently without burning context on 
 | **Firebase Project ID**    | `centro-de-estudio-ubb`                                 |
 | **Messaging Sender ID**    | `411177916202`                                          |
 | **Firebase Region**        | `southamerica-west1`                                    |
-| **Default Storage Bucket** | `centro-de-estudio-ubb.firebasestorage.app`             |
+| **Default Storage Bucket** | `centro-de-estudio-ubb.firebasestorage.app` (QA only)   |
+| **File Storage**           | Workers KV, binding `FILES`                             |
 | **Android Application ID** | `cl.ubb.centroestudio` (minSdk 26)                      |
 | **Web Hosting**            | Cloudflare Workers (`https://ceoubb.com`)               |
 | **Web Database**           | Turso/libSQL (`TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`) |

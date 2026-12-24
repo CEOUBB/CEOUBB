@@ -2,6 +2,7 @@ import { createSign } from "node:crypto";
 import { z } from "zod";
 import { firebaseRestOrigins } from "../firebase-endpoints.ts";
 import { resolveQaRuntime } from "../qa-runtime.ts";
+import { fileNamespace } from "./file-store.ts";
 import { SECTION_ROLES, firebaseUidOf, type SectionRole } from "../section-roles.ts";
 export type { SectionRole };
 
@@ -302,6 +303,9 @@ export async function projectEnrollments(
 export async function invalidateCourseDownloadTokens(sectionId?: string, dryRun = false) {
   if (sectionId !== undefined && !isValidPathSegment(sectionId))
     throw new Error("Sección inválida.");
+
+  // Implements: REQ-CF-03
+  if (fileNamespace()) return 0;
   const bucket =
     process.env.FIREBASE_STORAGE_BUCKET ||
     process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ||

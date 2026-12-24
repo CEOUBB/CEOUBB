@@ -1,5 +1,6 @@
 import { and, eq } from "drizzle-orm";
 import { firebaseRestOrigins } from "../firebase-endpoints.ts";
+import { MAX_FILE_BYTES } from "../file-limits.ts";
 import { getDb } from "../../db/index.ts";
 import { interopResources } from "../../db/schema.ts";
 import type { PublicUser } from "../auth.ts";
@@ -8,6 +9,7 @@ import { packageBuffer } from "../interop/zip.ts";
 import { inspectLearningPackage, packageContentType } from "../interop/packages.ts";
 import { resolveQaRuntime } from "../qa-runtime.ts";
 import { FIREBASE_PROJECT_ID, googleAccessToken, STORAGE_SCOPE } from "./enrollment-projection.ts";
+import { fileNamespace, openStoredFile } from "./file-store.ts";
 import {
   authorizeInteropSection,
   hasInteropSectionAuthorization,
@@ -37,6 +39,14 @@ const objectUrl = (path: string) =>
   encodeURIComponent(path);
 
 async function uploadObject(path: string, bytes: Uint8Array, contentType: string, token: string) {
+  const files = fileNamespace();
+
+  if (files) {
+    await files.put(path, packageBuffer(bytes), {
+      metadata: { contentType, size: bytes.byteLength },
+    });
+    return;
+  }
   const url =
     firebaseRestOrigins().storage +
     "/upload/storage/v1/b/" +
@@ -52,6 +62,12 @@ async function uploadObject(path: string, bytes: Uint8Array, contentType: string
   if (!response.ok) fail("No se pudo guardar el paquete en el almacenamiento privado.", 503);
 }
 async function deleteObject(path: string, token: string) {
+  const files = fileNamespace();
+
+  if (files) {
+    await files.delete(path);
+    return;
+  }
   await fetch(objectUrl(path), {
     method: "DELETE",
     headers: { Authorization: "Bearer " + token },
@@ -59,6 +75,14 @@ async function deleteObject(path: string, token: string) {
   });
 }
 export async function readInteropObject(path: string) {
+  const files = fileNamespace();
+
+  if (files) {
+    const file = await openStoredFile(files, path);
+    return file
+      ? new Response(file.body, { headers: { "Content-Type": file.metadata.contentType } })
+      : fail("El archivo del recurso no está disponible.", 404);
+  }
   const response = await fetch(objectUrl(path) + "?alt=media", {
     headers: { Authorization: "Bearer " + (await googleAccessToken(STORAGE_SCOPE)) },
     cache: "no-store",
@@ -70,6 +94,7 @@ export async function readInteropObject(path: string) {
 }
 export const UPLOAD_CONCURRENCY = 6;
 export const MAX_WORKER_PACKAGE_ENTRIES = 400;
+const MAX_NAMESPACE_PACKAGE_ENTRIES = 150;
 
 // Implements: REQ-INT-05 REQ-QMD-06
 export async function runWithConcurrency<T>(
@@ -113,6 +138,11 @@ export async function importLearningPackage(
   if (!hasInteropSectionAuthorization(authorization, actor, sectionId, true)) {
     await authorizeInteropSection(actor, sectionId, true);
   }
+
+  // Implements: REQ-CF-03
+  if (fileNamespace() && bytes.byteLength > MAX_FILE_BYTES) {
+    fail("El paquete supera el máximo de 25 MB.", 413);
+  }
   const fingerprint = Buffer.from(
     await crypto.subtle.digest("SHA-256", packageBuffer(bytes))
   ).toString("hex");
@@ -126,15 +156,17 @@ export async function importLearningPackage(
 
   if (existing) return { id: existing.id, reused: true };
   const { archive, manifest } = await inspectLearningPackage(bytes);
-  if (archive.entries.length > MAX_WORKER_PACKAGE_ENTRIES) {
+  const maxEntries = fileNamespace() ? MAX_NAMESPACE_PACKAGE_ENTRIES : MAX_WORKER_PACKAGE_ENTRIES;
+
+  if (archive.entries.length > maxEntries) {
     fail(
-      `El paquete supera el máximo de ${MAX_WORKER_PACKAGE_ENTRIES} archivos soportados por importación directa.`,
+      `El paquete supera el máximo de ${maxEntries} archivos soportados por importación directa.`,
       413
     );
   }
   const id = crypto.randomUUID();
   const prefix = "interop/" + sectionId + "/" + id + "/";
-  const token = await googleAccessToken(STORAGE_SCOPE);
+  const token = fileNamespace() ? "" : await googleAccessToken(STORAGE_SCOPE);
   const uploaded: string[] = [];
   let published = false;
 

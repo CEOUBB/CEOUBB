@@ -1,4 +1,6 @@
+import { qaClientRuntime } from "../qa-runtime.ts";
 import {
+  cloudFunctions,
   firestore,
   currentUser,
   authorFields,
@@ -709,6 +711,20 @@ export function watchCourseActivity(
   };
 }
 
+// Implements: REQ-CF-04
+async function announceClassroomPost(courseId: string, postId: string): Promise<boolean> {
+  if (qaClientRuntime()) return true;
+
+  try {
+    const { sdk, functions } = await cloudFunctions();
+    await sdk.httpsCallable(functions, "announceCoursePost")({ courseId, postId });
+    return true;
+  } catch (cause) {
+    console.error("[avisos] No se pudo notificar la publicación:", cause);
+    return false;
+  }
+}
+
 // Implements: REQ-PUB-06, REQ-PUB-09, REQ-PAGE-09
 export async function publishClassroomPost(
   courseId: string,
@@ -722,7 +738,7 @@ export async function publishClassroomPost(
     notifyStudents: boolean;
     attachments?: ClassroomAttachment[];
   }
-) {
+): Promise<boolean> {
   const rawLinkUrl = input.linkUrl.trim();
   const linkUrl = rawLinkUrl ? safeLinkDestination(rawLinkUrl) : "";
   if (rawLinkUrl && (!linkUrl || !/^https?:\/\//i.test(linkUrl))) {
@@ -771,11 +787,13 @@ export async function publishClassroomPost(
 
   try {
     const { sdk, db } = await firestore();
-    await sdk.addDoc(sdk.collection(db, "courses", courseId, "posts"), {
+    const post = await sdk.addDoc(sdk.collection(db, "courses", courseId, "posts"), {
       ...postFields,
       createdAt: sdk.serverTimestamp(),
       updatedAt: sdk.serverTimestamp(),
     });
+
+    return input.notifyStudents ? await announceClassroomPost(courseId, post.id) : false;
   } catch (cause) {
     if (isDevOrLocalEnvironment()) {
       const createdAt = new Date().toISOString();
@@ -802,7 +820,7 @@ export async function publishClassroomPost(
         publishAt: "",
         location: "posts",
       });
-      return;
+      return input.notifyStudents;
     }
     throw cause;
   }

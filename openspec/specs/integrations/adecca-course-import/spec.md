@@ -21,7 +21,7 @@ Secrets in manifest keys or values SHALL invalidate the package. Personal email/
 
 ### Requirement: Reject Hostile or Oversized Packages (REQ-ADECCA-02)
 
-IF an archive exceeds 250 MiB compressed, 512 MiB expanded, 20,000 entries, contains traversal, duplicate paths, encryption, invalid CRC, active files or an individual file above 50 MiB, THEN the system SHALL reject or omit the affected content before any persistent write.
+IF an archive exceeds 250 MiB compressed, 512 MiB expanded, 20,000 entries, contains traversal, duplicate paths, encryption, invalid CRC, active files or an individual file above 25 MB, THEN the system SHALL reject or omit the affected content before any persistent write.
 
 #### Scenario: An archive escapes its root
 

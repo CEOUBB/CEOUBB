@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getDb } from "../../../../db";
 import { users } from "../../../../db/schema";
 import { getSessionUser } from "../../../../lib/auth";
+import { privateJson } from "../../../../lib/api-http";
 import {
   AVATAR_CONTENT_TYPES,
   AVATAR_MAX_BYTES,
@@ -14,6 +15,7 @@ import {
   avatarStoragePath,
   deleteAvatarObject,
   projectUserPhotoToFirestore,
+  readAvatarObject,
   uploadAvatarObject,
 } from "../../../../lib/services/user-profile";
 
@@ -27,6 +29,28 @@ const fotoSchema = z.object({
   contentType: z.enum(AVATAR_CONTENT_TYPES),
   size: z.number().int().positive().max(AVATAR_MAX_BYTES, "La imagen no puede superar los 2 MB."),
 });
+
+// Implements: REQ-CFG-02, REQ-CF-03
+export async function GET(request: Request) {
+  if (!(await getSessionUser(request))) {
+    return privateJson({ error: "Sesión no válida." }, { status: 401 });
+  }
+  const path = new URL(request.url).searchParams.get("path") ?? "";
+
+  if (!/^avatars\/[^/\s]{1,128}\/profile\.(png|jpg|webp)$/.test(path)) {
+    return privateJson({ error: "La foto indicada no es válida." }, { status: 400 });
+  }
+  const photo = await readAvatarObject(path);
+
+  if (!photo) return privateJson({ error: "La foto no existe." }, { status: 404 });
+  return new Response(photo.body, {
+    headers: {
+      "Cache-Control": "private, max-age=60",
+      "Content-Type": photo.metadata.contentType,
+      Vary: "Cookie",
+    },
+  });
+}
 
 // Implements: REQ-CFG-02
 export async function POST(request: Request) {

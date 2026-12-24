@@ -49,7 +49,7 @@ WHEN an authorized teacher confirms import, the system SHALL map Moodle sections
 
 ### Requirement: Verify and Bound Every Imported File (REQ-MOODLE-04)
 
-IF a Moodle file is empty, exceeds 50 MiB, fails its declared SHA-1, has an active or executable extension, lacks a backing archive entry, or escapes its declared path, THEN the system SHALL skip the file and SHALL include the exact reason in the report.
+IF a Moodle file is empty, exceeds 25 MB, fails its declared SHA-1, has an active or executable extension, lacks a backing archive entry, or escapes its declared path, THEN the system SHALL skip the file and SHALL include the exact reason in the report.
 
 #### Scenario: A tampered PDF is skipped
 

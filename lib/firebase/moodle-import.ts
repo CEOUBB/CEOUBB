@@ -6,7 +6,8 @@ import type {
   PreparedCourseImport,
 } from "../moodle/types.ts";
 import { safeFileName } from "./storage.ts";
-import { cloudStorage, currentUser } from "./sdk.ts";
+import { fileMetadata, uploadFile } from "./files.ts";
+import { currentUser } from "./sdk.ts";
 
 export type MoodleImportProgress = {
   phase: "starting" | "files" | "content" | "participants" | "complete";
@@ -39,7 +40,6 @@ async function uploadImportedFile(
   prepared: PreparedCourseImport,
   index: number,
   userUid: string,
-  cloud: Awaited<ReturnType<typeof cloudStorage>>,
   onBytes: (current: number, total: number) => void
 ): Promise<MoodleImportPost> {
   const source = prepared.preview.files[index];
@@ -47,32 +47,14 @@ async function uploadImportedFile(
   await verifyMoodleFileBytes(source, bytes);
   const name = safeFileName(source.fileName);
   const storagePath = `courses/${sectionId}/${userUid}/moodle_${prepared.preview.source.sourceKey.slice(0, 12)}_${source.contentHash.slice(0, 12)}_${name}`;
-  const reference = cloud.sdk.ref(cloud.storage, storagePath);
-  let exists = false;
-  try {
-    const metadata = await cloud.sdk.getMetadata(reference);
-    exists = metadata.size === source.fileSize;
-  } catch (error) {
-    const code = (error as { code?: string }).code ?? "";
-    if (code !== "storage/object-not-found") throw error;
-  }
-  if (!exists) {
-    const task = cloud.sdk.uploadBytesResumable(reference, new Uint8Array(bytes), {
+  const metadata = await fileMetadata(storagePath);
+
+  if (metadata?.size !== source.fileSize) {
+    await uploadFile(storagePath, new Uint8Array(bytes), {
       contentType: source.contentType || "application/octet-stream",
-      customMetadata: {
-        sourceSystem: "moodle",
-        sourceId: source.sourceId,
-        contentHash: source.contentHash,
-      },
+      customMetadata: { sourceSystem: "moodle", contentHash: source.contentHash },
+      onProgress: onBytes,
     });
-    await new Promise<void>((resolve, reject) =>
-      task.on(
-        "state_changed",
-        (snapshot) => onBytes(snapshot.bytesTransferred, snapshot.totalBytes),
-        reject,
-        resolve
-      )
-    );
   } else {
     onBytes(source.fileSize, source.fileSize);
   }
@@ -116,7 +98,7 @@ export async function executeMoodleImport(
   let filesImported = 0;
 
   if (preview.files.length > 0) {
-    const [user, cloud] = await Promise.all([currentUser(), cloudStorage()]);
+    const user = await currentUser();
     const uploadedPosts: (MoodleImportPost | null)[] = new Array(preview.files.length).fill(null);
     let nextIndex = 0;
     let finishedCount = 0;
@@ -139,7 +121,6 @@ export async function executeMoodleImport(
             prepared,
             index,
             user.uid,
-            cloud,
             (current, total) =>
               onProgress({
                 phase: "files",
