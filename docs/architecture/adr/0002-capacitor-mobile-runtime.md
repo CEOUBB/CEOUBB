@@ -18,7 +18,7 @@ The legacy mobile client utilized a hand-rolled Android WebView bridge (`Classro
 
 ## Decision
 
-Migrate to **Capacitor 8** (currently `8.5.3`) with a **remote-first runtime**:
+Migrate to **Capacitor 8** with a **remote-first runtime**:
 
 1. The native WebView directly loads the production web app at `https://ceoubb.com`.
 2. `capacitor/www/` contains exclusively a lightweight offline fallback shell.

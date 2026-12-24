@@ -109,7 +109,7 @@ CEOUBB deberá:
 
 7.3. CEOUBB impondrá a cada subencargado obligaciones al menos equivalentes y seguirá respondiendo por el encargo. Cuando exista transferencia internacional, las partes documentarán una causal del artículo 27 del régimen reformado y, si corresponde, usarán las cláusulas modelo vigentes aprobadas por la autoridad competente.
 
-7.4. La residencia de Firestore o Functions en Santiago no elimina las transferencias producidas por Vercel, Turso, Firebase Authentication/FCM, Sentry, redes globales de soporte ni accesos desde otros países.
+7.4. La residencia de Firestore o Functions en Santiago no elimina las transferencias producidas por Cloudflare, Turso, Firebase Authentication/FCM, Sentry, redes globales de soporte ni accesos desde otros países.
 
 ## 8. Derechos de los titulares
 

@@ -14,11 +14,11 @@ Staging no contiene una copia de producción. Su dataset ordinario usa cuatro id
 
 ## Estado provisionado
 
-- Firebase `centro-de-estudio-ubb-staging`: Firestore, Storage, Google Authentication y cuatro Cloud Functions activos en `southamerica-west1`.
+- Firebase `centro-de-estudio-ubb-staging`: Firestore en `southamerica-west1` y Google Authentication. Los archivos y las operaciones del servidor funcionan en el Worker de Cloudflare ([ADR 0005](../adr/0005-cloudflare-backend.md)).
 - Turso `ceoubb-staging`: cinco migraciones aplicadas; el sembrado repetido converge a 4 usuarios, 2 secciones y 8 matrículas.
 - Firestore staging: 24 documentos sintéticos deterministas verificados.
 - GitHub `Staging`: federación OIDC activa y `TURSO_AUTH_TOKEN` cifrado en el Environment.
-- Cloudflare preview uses the existing `ceoubb-preview` Worker at `https://staging.ceoubb.com`, with Firebase and Turso isolated from production. Its custom domain is provisioned outside preview CI. The individual Worker Editor token cannot manage account subdomains or zone routes; preview `workers.dev` and version URLs remain disabled.
+- Las previews usan el Worker existente `ceoubb-preview` en `https://staging.ceoubb.com`, con Firebase y Turso separados de producción. Su dominio se configura fuera de la integración continua. El token individual de edición no administra subdominios de la cuenta ni rutas de la zona, y las direcciones `workers.dev` y de versión permanecen desactivadas.
 
 El primer token Turso emitido durante el provisionamiento fue revocado antes de usarse. Sólo el reemplazo instalado en GitHub y Cloudflare permanece vigente.
 
@@ -41,7 +41,7 @@ La URL no secreta de `ceoubb-staging` queda declarada en el workflow. Firebase n
 3. Sólo después del éxito del mismo SHA continúa el despliegue web productivo en Cloudflare Workers.
 4. La promoción Firebase productiva depende del éxito de staging para el mismo SHA y queda detenida en el Environment `Production` hasta la aprobación de su revisor designado.
 
-Cada despliegue en PR genera un preview en Cloudflare Workers (`wrangler deploy --env preview`). Los comentarios de PR conservan además la URL inmutable de la versión para trazabilidad, pero el acceso funcional y los redireccionamientos OAuth usan el dominio autorizado.
+Cada despliegue en PR genera un preview en Cloudflare Workers (`wrangler deploy --env preview`). El acceso y los redireccionamientos OAuth usan `https://staging.ceoubb.com`.
 
 Para validar o resembrar staging localmente con credenciales dedicadas:
 

@@ -109,7 +109,7 @@ Reimportar el mismo paquete actualiza documentos deterministas y no duplica arch
 
 Una matrícula pendiente conserva solamente correo institucional, sección, rol estudiantil y fechas técnicas. Si la cuenta no inicia sesión dentro de 90 días, queda disponible para purga.
 
-La purga diaria procesa como máximo 5.000 pendientes vencidos por proveedor y ejecución. Cloudflare la programa a las 05:30 UTC; Vercel conserva su endpoint de cron existente. `CRON_SECRET` debe estar configurado en el entorno desplegado y las ejecuciones deben supervisarse: las filas vencidas nunca conceden acceso aunque una purga se retrase.
+La purga diaria procesa como máximo 5.000 pendientes vencidos por proveedor y ejecución. Cloudflare la programa a las 05:30 UTC. `CRON_SECRET` debe estar configurado en el entorno desplegado y las ejecuciones deben supervisarse: las filas vencidas nunca conceden acceso aunque una purga se retrase.
 
 ## Despliegue y recuperación
 
