@@ -5,7 +5,6 @@ import {
   boundedLimit,
   listUserSections,
   listUserSectionMemberships,
-  withCourseTones,
 } from "../../../../lib/services/academic-catalog.ts";
 
 /*
@@ -27,7 +26,7 @@ export async function GET(request: Request) {
       return privateJson({
         sectionIds: [],
         memberships: [],
-        sections: await withCourseTones(sections.items),
+        sections: sections.items,
         nextCursor: sections.nextCursor,
       });
     }
@@ -55,7 +54,7 @@ export async function GET(request: Request) {
     return privateJson({
       sectionIds,
       memberships,
-      sections: await withCourseTones(sections.items),
+      sections: sections.items,
       nextCursor: sections.nextCursor,
     });
   } catch {

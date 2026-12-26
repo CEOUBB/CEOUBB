@@ -397,6 +397,7 @@ export async function commitOpenSectionWrites(sectionId: string, writes: Firesto
     method: "POST",
     headers: jsonHeaders,
     body: JSON.stringify({ options: { readWrite: {} } }),
+    signal: AbortSignal.timeout(15_000),
   });
 
   if (!begin.ok) throw new Error("No se pudo iniciar la comprobación del período.");
@@ -410,6 +411,7 @@ export async function commitOpenSectionWrites(sectionId: string, writes: Firesto
         documents: [`${documents}/academicSections/${sectionId}`],
         transaction,
       }),
+      signal: AbortSignal.timeout(15_000),
     });
 
     if (!section.ok) throw new Error("La sección no está sincronizada.");
@@ -425,6 +427,7 @@ export async function commitOpenSectionWrites(sectionId: string, writes: Firesto
         documents: [`${documents}/academicPeriods/${fields.periodoId.stringValue}`],
         transaction,
       }),
+      signal: AbortSignal.timeout(15_000),
     });
 
     if (!period.ok) throw new Error("El período no está sincronizado.");
@@ -435,6 +438,7 @@ export async function commitOpenSectionWrites(sectionId: string, writes: Firesto
       method: "POST",
       headers: jsonHeaders,
       body: JSON.stringify({ writes, transaction }),
+      signal: AbortSignal.timeout(15_000),
     });
 
     if (!response.ok) throw new Error("El período cambió durante la importación. Reintenta.");
@@ -443,6 +447,7 @@ export async function commitOpenSectionWrites(sectionId: string, writes: Firesto
       method: "POST",
       headers: jsonHeaders,
       body: JSON.stringify({ transaction }),
+      signal: AbortSignal.timeout(15_000),
     }).catch(() => undefined);
     throw cause;
   }
@@ -475,6 +480,7 @@ async function commit(writes: FirestoreWrite[], token: string) {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ writes }),
+      signal: AbortSignal.timeout(15_000),
     }
   );
   if (!response.ok) {
@@ -535,6 +541,7 @@ export async function googleAccessToken(scope: string = DATASTORE_SCOPE): Promis
         grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
         assertion: `${unsigned}.${signature}`,
       }),
+      signal: AbortSignal.timeout(10_000),
     });
 
     if (!response.ok) {

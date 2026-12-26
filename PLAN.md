@@ -1,5 +1,12 @@
 # Centro de Estudio UBB: Project Plan & Agent Handoff
 
+## Handoff: Loading speed and resilience, 2026-12-26
+
+- Scope: branch `claude/adoring-galileo-t5zcux`. Worker placement pinned to `aws:us-east-1`, course tones read in the same query as the sections (three queries in two trips per `/campus`), engraving recompressed to AVIF and preloaded, `ViewErrorBoundary` around the campus views, and time limits on sign-in, revocation and Firestore calls.
+- Covered in `tests/loading-resilience.test.ts` and the QA scenario `shell.view-error`.
+- Verify after deployment: `cf-placement` must stop reporting `remote-AMS`, and static assets must be measured again.
+- Open: a lazy overlay (command palette, courses sheet, notifications drawer) that fails before its idle preload still reaches the global error page. The Firestore free quota and the Worker CPU limit depend on the plan of each account.
+
 ## Handoff: Backend on Cloudflare Workers, 2026-12-24
 
 - Scope: branch `feat/migracion-cloudflare`, [ADR 0005](docs/adr/0005-cloudflare-backend.md). Callables, files, push notifications and scheduled content leave Cloud Functions and Cloud Storage, which need billing, and run in the existing Worker.

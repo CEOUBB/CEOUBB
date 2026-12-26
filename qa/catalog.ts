@@ -94,7 +94,7 @@ const classroom = [
   "app/views/classroom/EmptyState.tsx",
   "app/views/classroom/PaginationActions.tsx",
   "app/views/classroom/RichText.tsx",
-  "app/components/ClassroomErrorBoundary.tsx",
+  "app/components/ViewErrorBoundary.tsx",
 ];
 const coursePage = [
   "lib/course-page.ts",

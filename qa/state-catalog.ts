@@ -50,6 +50,15 @@ export const QA_STATE_SCENARIOS: readonly QaScenario[] = [
     true
   ),
   state(
+    "shell.view-error",
+    "shell",
+    ["app/portal-shell.tsx", "app/components/ViewErrorBoundary.tsx"],
+    "student",
+    "error",
+    true,
+    ["error", "recovered"]
+  ),
+  state(
     "communications.conversation-loading",
     "communications",
     ["app/views/CommunicationsCenter.tsx", "lib/firebase/communications.ts"],

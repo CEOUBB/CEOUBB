@@ -30,7 +30,7 @@ export type RequestAuth = { uid: string; token: z.infer<typeof claimsSchema> };
 let cachedKeys: { fetchedAt: number; keys: Map<string, CryptoKey> } | null = null;
 
 async function loadKeys() {
-  const response = await fetch(KEYS_URL);
+  const response = await fetch(KEYS_URL, { signal: AbortSignal.timeout(10_000) });
 
   if (!response.ok) throw new Error(`Google no entregó sus claves: HTTP ${response.status}.`);
   const { keys } = keySetSchema.parse(await response.json());

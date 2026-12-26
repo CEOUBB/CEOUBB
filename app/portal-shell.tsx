@@ -39,17 +39,23 @@ import type { CourseActivity, CourseGradebook } from "../lib/firebase-classroom-
 import type { CommunicationReadCursor, MessageThreadSummary } from "../lib/communications.ts";
 import type { ManagedCourse } from "../lib/course-management";
 import { Avatar } from "./portal-ui";
+import { ViewErrorBoundary } from "./components/ViewErrorBoundary";
 import { NotificationList } from "./notification-panel";
 import type { NotificationItem } from "../lib/communications.ts";
 import { SiteFooter } from "./site-footer";
 import { CoursesDashboard } from "./views/CoursesDashboard";
 import type { SectionMembership, SectionRole } from "../lib/section-roles";
 
-const MobileNotificationsDrawer = lazy(() =>
+const loadNotificationsDrawer = () =>
   import("./portal-notifications-drawer").then((module) => ({
     default: module.MobileNotificationsDrawer,
-  }))
-);
+  }));
+export const loadCommandPalette = () =>
+  import("./command-palette").then((module) => ({ default: module.CommandPalette }));
+export const loadCoursesSheet = () =>
+  import("./portal-sheets").then((module) => ({ default: module.MobileCoursesSheet }));
+
+const MobileNotificationsDrawer = lazy(loadNotificationsDrawer);
 
 import {
   AdminSkeleton,
@@ -93,7 +99,16 @@ export async function preloadViews() {
 
   if (connection?.saveData) return;
 
-  for (const load of [loadClassroom, loadCalendar, loadCommunications, loadResources]) await load();
+  for (const load of [
+    loadClassroom,
+    loadCalendar,
+    loadCommunications,
+    loadResources,
+    loadCommandPalette,
+    loadCoursesSheet,
+    loadNotificationsDrawer,
+  ])
+    await load();
 }
 
 const FOCUSABLE_POPOVER_ITEMS = 'button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
@@ -597,96 +612,100 @@ export function PortalMainView({
       >
         Vista actual: {context}
       </p>
-      {screen === "course" && openedCourse ? (
-        <div className="screen" key={`course-${openedCourse.id}`}>
-          <Suspense
-            fallback={
-              <ClassroomSkeleton course={openedCourse} sectionRole={sectionRole} user={user} />
-            }
-          >
-            <Classroom
-              course={openedCourse}
-              user={user}
-              sectionRole={sectionRole}
-              goBack={() => setScreen("courses")}
-            />
-          </Suspense>
-        </div>
-      ) : (
-        <div className="portal-main screen" key={screen}>
-          {screen === "courses" && (
-            <CoursesDashboard
-              ready={communicationsReady}
-              courses={courses}
-              archivedCourses={archivedCourses}
-              archivedHasMore={archivedHasMore}
-              archivedLoading={archivedLoading}
-              activity={activity}
-              seen={seen}
-              entries={entries}
-              onCalendar={() => setScreen("calendar")}
-              manageCourses={
-                user.role === "teacher" || user.role === "owner"
-                  ? () => setScreen("teacher")
-                  : undefined
+      <ViewErrorBoundary
+        key={screen === "course" && openedCourse ? `course-${openedCourse.id}` : screen}
+      >
+        {screen === "course" && openedCourse ? (
+          <div className="screen">
+            <Suspense
+              fallback={
+                <ClassroomSkeleton course={openedCourse} sectionRole={sectionRole} user={user} />
               }
-              openCourse={openCourse}
-              onLoadMoreArchived={onLoadMoreArchived}
-            />
-          )}
-          {screen === "calendar" && (
-            <Suspense fallback={<CalendarSkeleton courses={courses} />}>
-              <CalendarView
-                courses={courses}
-                gradebooks={gradebooks}
-                activity={activity}
-                openCourse={openCourse}
-              />
-            </Suspense>
-          )}
-          {screen === "notifications" && (
-            <Suspense fallback={<CommunicationsSkeleton />}>
-              <CommunicationsCenter
-                activity={activity}
-                connectionError={communicationError}
-                ready={communicationsReady}
-                retry={retryCommunications}
-                courses={courses}
-                cursors={communicationCursors}
-                focusThread={focusThread}
-                memberships={memberships}
-                openCourse={openCourse}
-                threads={communicationThreads}
+            >
+              <Classroom
+                course={openedCourse}
                 user={user}
+                sectionRole={sectionRole}
+                goBack={() => setScreen("courses")}
               />
             </Suspense>
-          )}
-          {screen === "settings" && (
-            <Suspense fallback={<SettingsSkeleton user={user} />}>
-              <SettingsView onLogout={onLogout} onPhotoChange={onPhotoChange} user={user} />
-            </Suspense>
-          )}
-          {screen === "resources" && (
-            <Suspense fallback={<ResourcesSkeleton />}>
-              <ResourcesView />
-            </Suspense>
-          )}
-          {screen === "teacher" && (user.role === "teacher" || user.role === "owner") && (
-            <Suspense fallback={<TeacherCoursesSkeleton />}>
-              <TeacherCoursesView
-                onCoursesChanged={onCoursesChanged}
-                openCourse={(course: ManagedCourse) => openCourse(course)}
+          </div>
+        ) : (
+          <div className="portal-main screen">
+            {screen === "courses" && (
+              <CoursesDashboard
+                ready={communicationsReady}
+                courses={courses}
+                archivedCourses={archivedCourses}
+                archivedHasMore={archivedHasMore}
+                archivedLoading={archivedLoading}
+                activity={activity}
+                seen={seen}
+                entries={entries}
+                onCalendar={() => setScreen("calendar")}
+                manageCourses={
+                  user.role === "teacher" || user.role === "owner"
+                    ? () => setScreen("teacher")
+                    : undefined
+                }
+                openCourse={openCourse}
+                onLoadMoreArchived={onLoadMoreArchived}
               />
-            </Suspense>
-          )}
-          {screen === "admin" && user.role === "owner" && (
-            <Suspense fallback={<AdminSkeleton />}>
-              <AdminView />
-            </Suspense>
-          )}
-          {screen === "settings" && <SiteFooter />}
-        </div>
-      )}
+            )}
+            {screen === "calendar" && (
+              <Suspense fallback={<CalendarSkeleton courses={courses} />}>
+                <CalendarView
+                  courses={courses}
+                  gradebooks={gradebooks}
+                  activity={activity}
+                  openCourse={openCourse}
+                />
+              </Suspense>
+            )}
+            {screen === "notifications" && (
+              <Suspense fallback={<CommunicationsSkeleton />}>
+                <CommunicationsCenter
+                  activity={activity}
+                  connectionError={communicationError}
+                  ready={communicationsReady}
+                  retry={retryCommunications}
+                  courses={courses}
+                  cursors={communicationCursors}
+                  focusThread={focusThread}
+                  memberships={memberships}
+                  openCourse={openCourse}
+                  threads={communicationThreads}
+                  user={user}
+                />
+              </Suspense>
+            )}
+            {screen === "settings" && (
+              <Suspense fallback={<SettingsSkeleton user={user} />}>
+                <SettingsView onLogout={onLogout} onPhotoChange={onPhotoChange} user={user} />
+              </Suspense>
+            )}
+            {screen === "resources" && (
+              <Suspense fallback={<ResourcesSkeleton />}>
+                <ResourcesView />
+              </Suspense>
+            )}
+            {screen === "teacher" && (user.role === "teacher" || user.role === "owner") && (
+              <Suspense fallback={<TeacherCoursesSkeleton />}>
+                <TeacherCoursesView
+                  onCoursesChanged={onCoursesChanged}
+                  openCourse={(course: ManagedCourse) => openCourse(course)}
+                />
+              </Suspense>
+            )}
+            {screen === "admin" && user.role === "owner" && (
+              <Suspense fallback={<AdminSkeleton />}>
+                <AdminView />
+              </Suspense>
+            )}
+            {screen === "settings" && <SiteFooter />}
+          </div>
+        )}
+      </ViewErrorBoundary>
     </main>
   );
 }

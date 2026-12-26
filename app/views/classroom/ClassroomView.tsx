@@ -19,7 +19,7 @@ import { RichTextAssets } from "./RichText";
 import { useClassroomHandlers } from "./use-classroom-handlers";
 import type { SectionRole } from "../../../lib/section-roles";
 import { canReadGradeHistory } from "../../../lib/section-roles";
-import { ClassroomErrorBoundary } from "../../components/ClassroomErrorBoundary";
+import { ViewErrorBoundary } from "../../components/ViewErrorBoundary";
 import { GradesSkeleton, InteropWorkspaceSkeleton, QuizListSkeleton } from "../ViewSkeletons";
 
 const GradesSection = dynamic(
@@ -358,7 +358,7 @@ export function ClassroomView({
           role="tabpanel"
           aria-labelledby={`classroom-tab-${tab}`}
         >
-          <ClassroomErrorBoundary fallbackTitle="No se pudo cargar la vista del ramo">
+          <ViewErrorBoundary>
             {tab === "home" && (
               <>
                 <div className="course-home">
@@ -451,7 +451,7 @@ export function ClassroomView({
                 user={user}
               />
             )}
-          </ClassroomErrorBoundary>
+          </ViewErrorBoundary>
         </div>
       </div>
     </div>
