@@ -1110,7 +1110,7 @@ export function GradebookEditorSkeleton() {
             </label>
             <label>
               <span>Fecha</span>
-              <input readOnly tabIndex={-1} type="date" />
+              <input readOnly tabIndex={-1} />
             </label>
             <label>
               <span>Entrega</span>

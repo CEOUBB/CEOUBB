@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Plus, Trash } from "@phosphor-icons/react";
+import { useRef, useState } from "react";
+import { CalendarBlank, Plus, Trash } from "@phosphor-icons/react";
 import { gradeSchemeError } from "../../../lib/course-management";
 import { saveGradebook, type ClassroomStudent } from "../../../lib/firebase-classroom-client";
 import {
@@ -14,7 +14,55 @@ import {
   type GradeItem,
   type SubmissionMode,
 } from "../../../lib/grades";
+import { completedDate, dateFieldText, isIsoDate, typedDate } from "../../../lib/planner";
 import { EvaluationTeamsEditor } from "./EvaluationTeamsEditor";
+
+function EvaluationDateField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const pickerRef = useRef<HTMLInputElement>(null);
+
+  return (
+    <label>
+      <span>Fecha</span>
+      <span className="grades-date-field">
+        <input
+          aria-label="Fecha"
+          autoComplete="off"
+          inputMode="numeric"
+          maxLength={10}
+          onBlur={() => {
+            const completed = completedDate(value);
+
+            if (completed !== value) onChange(completed);
+          }}
+          onChange={(event) => onChange(typedDate(event.target.value))}
+          placeholder="dd/mm/aaaa"
+          value={dateFieldText(value)}
+        />
+        <input
+          aria-hidden="true"
+          onChange={(event) => onChange(event.target.value)}
+          ref={pickerRef}
+          tabIndex={-1}
+          type="date"
+          value={isIsoDate(value) ? value : ""}
+        />
+        <button
+          aria-label="Elegir fecha en el calendario"
+          onClick={() => pickerRef.current?.showPicker()}
+          type="button"
+        >
+          <CalendarBlank aria-hidden="true" size={17} />
+        </button>
+      </span>
+    </label>
+  );
+}
 
 export function GradebookSettingsEditor({
   courseId,
@@ -129,18 +177,15 @@ export function GradebookSettingsEditor({
                   const parsed = event.target.valueAsNumber;
                   patchItem(item.id, { weight: Number.isFinite(parsed) ? parsed : 0 });
                 }}
+                placeholder="0"
                 type="number"
-                value={item.weight}
+                value={item.weight || ""}
               />
             </label>
-            <label>
-              <span>Fecha</span>
-              <input
-                onChange={(event) => patchItem(item.id, { date: event.target.value })}
-                type="date"
-                value={item.date}
-              />
-            </label>
+            <EvaluationDateField
+              onChange={(date) => patchItem(item.id, { date })}
+              value={item.date}
+            />
             {/* Implements: REQ-TEAM-01 */}
             <label>
               <span>Entrega</span>

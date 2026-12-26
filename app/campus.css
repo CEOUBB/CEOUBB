@@ -2182,6 +2182,32 @@ div.page-text {
   background-color: var(--surface-card);
   font-size: 14px;
 }
+.app-shell .grades-date-field {
+  position: relative;
+  display: block;
+  & > input:first-child {
+    padding-inline-end: 38px;
+  }
+  & > input[type="date"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  & > button {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    width: 38px;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    &:hover {
+      color: var(--text-secondary);
+    }
+  }
+}
 .app-shell .grades-editor .remove-row {
   display: grid;
   place-items: center;
@@ -2207,7 +2233,7 @@ div.page-text {
     display: grid;
     padding-inline-end: 38px;
   }
-  :is(.classroom-layout, .teacher-config-panel) .grades-editor-row > label > span {
+  :is(.classroom-layout, .teacher-config-panel) .grades-editor-row > label > span:first-child {
     position: absolute;
     width: 1px;
     height: 1px;
