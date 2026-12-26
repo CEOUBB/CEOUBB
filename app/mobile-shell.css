@@ -214,7 +214,7 @@
   .planner-dialog-row.three {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .planner-dialog-row.three > label:first-child {
+  .planner-dialog-row.three > :first-child {
     grid-column: 1 / -1;
   }
 

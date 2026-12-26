@@ -104,6 +104,7 @@ const coursePage = [
   "app/views/classroom/CoursePage.tsx",
   "app/views/classroom/CoursePageItems.tsx",
   "app/views/classroom/CoursePageEditor.tsx",
+  "components/DateField.tsx",
   "app/views/classroom/use-page-editing.ts",
   "app/views/classroom/CourseTrashDialog.tsx",
   "app/views/classroom/PageDialog.tsx",
@@ -125,6 +126,7 @@ const publications = [
 const grades = [
   "app/views/classroom/GradesSection.tsx",
   "app/views/classroom/GradebookSettingsEditor.tsx",
+  "components/DateField.tsx",
   "lib/firebase/grades.ts",
   "lib/grades.ts",
   "app/views/classroom/EvaluationTeamsEditor.tsx",
@@ -160,6 +162,7 @@ const calendar = [
   "app/views/calendar/CalendarView.tsx",
   "app/views/calendar/CalendarMonth.tsx",
   "app/views/calendar/BlockDialog.tsx",
+  "components/DateField.tsx",
   "app/views/calendar/PlannerGrid.tsx",
   "app/views/calendar/CalendarAgenda.tsx",
   "app/views/calendar/QuickCreate.tsx",

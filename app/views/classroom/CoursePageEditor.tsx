@@ -40,6 +40,7 @@ import {
   Trash,
   type Icon,
 } from "@phosphor-icons/react";
+import { DateField } from "../../../components/DateField";
 import type { Course } from "../../../lib/courses";
 import { type ClassroomState, type CoursePost } from "../../../lib/firebase-classroom-client";
 import {
@@ -57,6 +58,8 @@ import {
 } from "../../../lib/course-page";
 import { useHydratedReducedMotion } from "../../../lib/hooks/use-hydrated-reduced-motion";
 import { afterExit } from "../../../lib/view-transition";
+import { isIsoDate, shiftDate } from "../../../lib/planner";
+import { getSantiagoDateISO } from "../../../lib/portal-utils";
 import { persistDefaultEditor, readDefaultEditor } from "../../../lib/publication-workflow";
 import { toast } from "../../../lib/toast";
 import { PageSectionsView, type ComposeSeed } from "./CoursePage";
@@ -105,18 +108,6 @@ function storage() {
 
 function carriesFiles(event: DragEvent) {
   return event.dataTransfer.types.includes("Files");
-}
-
-function tomorrowMorning() {
-  const date = new Date();
-  date.setDate(date.getDate() + 1);
-  date.setHours(8, 0, 0, 0);
-  return localInputValue(date);
-}
-
-function localInputValue(date: Date) {
-  const offset = date.getTimezoneOffset() * 60_000;
-  return new Date(date.getTime() - offset).toISOString().slice(0, 16);
 }
 
 // Implements: REQ-PAGE-03
@@ -447,8 +438,9 @@ function ScheduleDialog({
   onCancel: () => void;
   onConfirm: (iso: string) => void;
 }) {
-  const [value, setValue] = useState(tomorrowMorning);
-  const [earliest] = useState(() => localInputValue(new Date()));
+  const [today] = useState(() => getSantiagoDateISO());
+  const [day, setDay] = useState(() => shiftDate(today, 1));
+  const [time, setTime] = useState("08:00");
   const [error, setError] = useState("");
   return (
     <PageDialog
@@ -460,8 +452,9 @@ function ScheduleDialog({
         className="page-schedule-form"
         onSubmit={(event) => {
           event.preventDefault();
-          const date = new Date(value);
-          if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
+          const date = new Date(`${day}T${time}`);
+
+          if (!isIsoDate(day) || Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
             setError("Elige una fecha y hora futuras.");
             return;
           }
@@ -469,16 +462,18 @@ function ScheduleDialog({
           onConfirm(date.toISOString());
         }}
       >
-        <label>
-          Fecha y hora
-          <input
-            min={earliest}
-            onChange={(event) => setValue(event.target.value)}
-            required
-            type="datetime-local"
-            value={value}
-          />
-        </label>
+        <div className="page-form-grid">
+          <DateField label="Fecha" min={today} onChange={setDay} required value={day} />
+          <label>
+            Hora
+            <input
+              onChange={(event) => setTime(event.target.value)}
+              required
+              type="time"
+              value={time}
+            />
+          </label>
+        </div>
         {error && (
           <p className="tool-status bad" role="alert">
             {error}

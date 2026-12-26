@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { CalendarBlank, Plus, Trash } from "@phosphor-icons/react";
+import { useState } from "react";
+import { Plus, Trash } from "@phosphor-icons/react";
+import { DateField } from "../../../components/DateField";
 import { gradeSchemeError } from "../../../lib/course-management";
 import { saveGradebook, type ClassroomStudent } from "../../../lib/firebase-classroom-client";
 import {
@@ -14,54 +15,7 @@ import {
   type GradeItem,
   type SubmissionMode,
 } from "../../../lib/grades";
-import { completedDate, dateFieldText, isIsoDate, typedDate } from "../../../lib/planner";
 import { EvaluationTeamsEditor } from "./EvaluationTeamsEditor";
-
-function EvaluationDateField({
-  value,
-  onChange,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const pickerRef = useRef<HTMLInputElement>(null);
-
-  return (
-    <div className="grades-date-field">
-      <label>
-        <span>Fecha</span>
-        <input
-          autoComplete="off"
-          inputMode="numeric"
-          maxLength={10}
-          onBlur={() => {
-            const completed = completedDate(value);
-
-            if (completed !== value) onChange(completed);
-          }}
-          onChange={(event) => onChange(typedDate(event.target.value))}
-          placeholder="dd/mm/aaaa"
-          value={dateFieldText(value)}
-        />
-      </label>
-      <input
-        aria-hidden="true"
-        onChange={(event) => onChange(event.target.value)}
-        ref={pickerRef}
-        tabIndex={-1}
-        type="date"
-        value={isIsoDate(value) ? value : ""}
-      />
-      <button
-        aria-label="Elegir fecha en el calendario"
-        onClick={() => pickerRef.current?.showPicker()}
-        type="button"
-      >
-        <CalendarBlank aria-hidden="true" size={17} />
-      </button>
-    </div>
-  );
-}
 
 export function GradebookSettingsEditor({
   courseId,
@@ -181,7 +135,8 @@ export function GradebookSettingsEditor({
                 value={item.weight || ""}
               />
             </label>
-            <EvaluationDateField
+            <DateField
+              label="Fecha"
               onChange={(date) => patchItem(item.id, { date })}
               value={item.date}
             />

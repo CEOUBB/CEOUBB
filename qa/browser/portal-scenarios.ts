@@ -396,7 +396,16 @@ export async function portalScenario(
       await expect(dialog).toBeVisible();
       if (id === "calendar.recurrence") {
         await dialog.getByLabel("Repetición").selectOption("weekly");
-        await expect(dialog.getByLabel("Repetir hasta")).toBeVisible();
+        const until = dialog.getByRole("textbox", { name: "Repetir hasta" });
+        await until.fill("");
+        await until.pressSequentially("5/1/2027");
+        await until.press("Tab");
+        await expect(until).toHaveValue("05/01/2027");
+        await dialog
+          .getByRole("button", { name: "Repetir hasta: elegir en el calendario" })
+          .click();
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeVisible();
       } else if (id === "calendar.invalid") {
         await dialog.getByLabel("Título", { exact: true }).fill("QA horario inválido");
         await dialog.getByLabel("Desde", { exact: true }).fill("15:00");

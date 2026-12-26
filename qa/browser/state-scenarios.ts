@@ -266,7 +266,7 @@ async function coursePageState(page: Page, id: string, capture: Capture) {
   await expect(schedule).toBeVisible();
   await capture("schedule");
   await schedule.locator("form").evaluate((form: HTMLFormElement) => (form.noValidate = true));
-  await schedule.getByLabel("Fecha y hora").fill("2020-01-01T08:00");
+  await schedule.getByRole("textbox", { name: "Fecha" }).fill("01/01/2020");
   await schedule.getByRole("button", { name: "Programar", exact: true }).click();
   await expect(schedule.getByRole("alert")).toBeVisible();
   await capture("schedule-error");
