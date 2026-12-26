@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { TrashSimple, X } from "@phosphor-icons/react";
+import { DateField } from "../../../components/DateField";
 import { Course } from "../../../lib/courses";
 import { deletePersonalEvent, savePersonalEvent } from "../../../lib/firebase-classroom-client";
 import {
@@ -136,15 +137,12 @@ export function BlockDialog({
           </label>
         </div>
         <div className="planner-dialog-row three">
-          <label>
-            Fecha
-            <input
-              onChange={(event) => set("date", event.target.value)}
-              required
-              type="date"
-              value={values.date}
-            />
-          </label>
+          <DateField
+            label="Fecha"
+            onChange={(date) => set("date", date)}
+            required
+            value={values.date}
+          />
           <label>
             Desde
             <input
@@ -190,17 +188,14 @@ export function BlockDialog({
               </select>
             </label>
             {values.repeatUntil !== undefined && (
-              <label>
-                Repetir hasta
-                <input
-                  type="date"
-                  required
-                  min={values.date}
-                  max={isIsoDate(values.date) ? shiftDate(values.date, 182) : undefined}
-                  value={values.repeatUntil}
-                  onChange={(event) => set("repeatUntil", event.target.value)}
-                />
-              </label>
+              <DateField
+                label="Repetir hasta"
+                max={isIsoDate(values.date) ? shiftDate(values.date, 182) : undefined}
+                min={values.date}
+                onChange={(date) => set("repeatUntil", date)}
+                required
+                value={values.repeatUntil}
+              />
             )}
           </div>
         )}
