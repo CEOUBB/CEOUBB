@@ -1358,9 +1358,20 @@ button.agenda-row {
       font-size: var(--type-section);
       letter-spacing: -0.015em;
     }
+    &:has(> .page-state) {
+      display: grid;
+      & > * {
+        grid-area: 1 / 1;
+      }
+      .page-section-toggle {
+        padding-block: 16px 36px;
+      }
+    }
     & > .page-state {
-      margin-top: -14px;
-      padding: 0 24px 10px;
+      align-self: end;
+      margin: 0;
+      padding: 0 24px 12px;
+      pointer-events: none;
     }
   }
   .page-section-toggle {
@@ -1597,26 +1608,6 @@ div.page-text {
     gap: 14px;
     border-radius: var(--radius-lg);
     padding: 22px;
-    progress {
-      display: block;
-      appearance: none;
-      width: 100%;
-      height: 7px;
-      border: 0;
-      border-radius: 4px;
-      overflow: hidden;
-      background: var(--fill-quiet-strong);
-      accent-color: var(--tone-ink);
-      &::-webkit-progress-bar {
-        background: transparent;
-      }
-      &::-webkit-progress-value {
-        background: var(--tone-ink);
-      }
-      &::-moz-progress-bar {
-        background: var(--tone-ink);
-      }
-    }
   }
   .grades-average,
   .grades-simulation {
@@ -1891,12 +1882,7 @@ div.page-text {
   }
 }
 .quiz-intro {
-  h2 {
-    font-size: 20px;
-    font-weight: 650;
-  }
   p {
-    margin-top: 6px;
     color: var(--text-muted);
     font-size: 14px;
     text-wrap: pretty;
@@ -2092,9 +2078,6 @@ div.page-text {
     .participant-row.has-checkbox {
       grid-template-columns: 28px minmax(0, 1fr) 44px;
     }
-    .participant-row .participant-role {
-      grid-column: -3;
-    }
     .participant-row .participant-contact {
       grid-column: -2;
     }
@@ -2289,9 +2272,6 @@ div.page-text {
 }
 .settings-channel-head {
   display: none;
-}
-.settings-channel-copy small {
-  font-size: 13px;
 }
 .settings-channel-toggles {
   gap: 20px;
@@ -2663,10 +2643,6 @@ div.page-text {
 }
 .portal-main > .planner > .planner-bar {
   margin-bottom: 0;
-}
-.planner-lead p {
-  font-size: 14px;
-  color: var(--text-muted);
 }
 .app-shell .page-head > .planner-actions {
   flex-direction: row;
@@ -3591,7 +3567,7 @@ button.planner-headday {
   }
 }
 .planner-block-open small > span + span::before {
-  content: " · ";
+  content: ", ";
 }
 .planner-block-time span {
   white-space: nowrap;
@@ -4438,18 +4414,13 @@ button.planner-headday {
   .planner-frame[data-span="day"] .planner-ribbon {
     padding-top: 8px;
   }
-  .planner-lead {
-    & h1 {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    & p {
-      display: none;
-    }
+  .planner-bar > h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
   .planner-shortcuts-button {
     display: none;
@@ -5060,13 +5031,9 @@ button.planner-headday {
 .course-notice-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 8px;
+  gap: 4px 16px;
   font-size: 13px;
   color: var(--text-muted);
-  & span::after {
-    margin-left: 8px;
-    content: "·";
-  }
 }
 
 /* ── Aula · edición de la página ────────────────────────── */

@@ -96,6 +96,7 @@ function ClassroomActions({
   canManageContent,
   course,
   editingPage,
+  highlightCompose,
   onReview,
   onEditPage,
   onCompose,
@@ -104,6 +105,7 @@ function ClassroomActions({
   canManageContent: boolean;
   course: Course;
   editingPage: boolean;
+  highlightCompose: boolean;
   onReview: () => void;
   onEditPage: () => void;
   onCompose: () => void;
@@ -169,7 +171,11 @@ function ClassroomActions({
               Editar página
             </button>
           )}
-          <button className="publication-cta" onClick={onCompose} type="button">
+          <button
+            className={highlightCompose ? "publication-cta" : "review-cta"}
+            onClick={onCompose}
+            type="button"
+          >
             <Plus size={17} weight="bold" aria-hidden="true" />
             Nuevo aviso
           </button>
@@ -331,6 +337,7 @@ export function ClassroomView({
               canTeach={canTeach}
               course={course}
               editingPage={editingPage}
+              highlightCompose={tab === "home" && !editingPage}
               onCompose={() => startPublication()}
               onEditPage={startPageEditing}
               onReview={startReview}
@@ -339,7 +346,10 @@ export function ClassroomView({
         </ClassroomHeader>
         <div className="classroom-bar">
           <ClassroomTabs onKeyDown={handleTabKeyDown} onSelect={selectTab} tab={tab} />
-          <LiveClassBanner liveClass={course.readOnly ? null : classroom.liveClass} />
+          <LiveClassBanner
+            liveClass={course.readOnly ? null : classroom.liveClass}
+            prominent={tab === "home" && !canTeach && !canManageContent}
+          />
         </div>
         <div
           className="screen"
@@ -348,7 +358,7 @@ export function ClassroomView({
           role="tabpanel"
           aria-labelledby={`classroom-tab-${tab}`}
         >
-          <ClassroomErrorBoundary fallbackTitle="No se pudo cargar la vista del curso">
+          <ClassroomErrorBoundary fallbackTitle="No se pudo cargar la vista del ramo">
             {tab === "home" && (
               <>
                 <div className="course-home">

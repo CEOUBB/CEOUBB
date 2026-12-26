@@ -211,7 +211,7 @@ test("api.performance.isolation @api @critical @area:classroom", async ({ actor,
     expect(home.headers()["cache-control"]).toMatch(/private.*no-store/);
     expect(home.headers().vary).toMatch(/(?:^|,\s*)rsc(?:,|$)/i);
     const html = await home.text();
-    expect(html).toContain("Mis cursos");
+    expect(html).toContain("Mis ramos");
     expect(html).toContain(QA_USERS[role].id);
     expect(html).toContain(QA_USERS[role].email);
     const rsc = await entry.api.get("/?_rsc=qa-private", { headers: { RSC: "1" } });

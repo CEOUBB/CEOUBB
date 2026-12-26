@@ -1,5 +1,6 @@
 import { Exam, GraduationCap, House, PlugsConnected, UsersThree } from "@phosphor-icons/react";
 import { DEFAULT_FOLDER, materialFolders, type Course } from "../../../lib/courses.ts";
+import type { classroomTabs } from "../../../lib/search-params.ts";
 import type { ClassroomFile, ClassroomState } from "../../../lib/firebase-classroom-client.ts";
 
 /*
@@ -14,7 +15,7 @@ import type { ClassroomFile, ClassroomState } from "../../../lib/firebase-classr
   vive en Notas: evaluaciones, entregas y calificaciones oficiales.
 */
 // Implements: REQ-PUB-13, REQ-EVAL-04
-export type Tab = "home" | "grades" | "quizzes" | "interop" | "people";
+export type Tab = (typeof classroomTabs)[number];
 
 export const COURSE_TABS: { key: Tab; label: string; Icon: typeof House }[] = [
   { key: "home", label: "Portada", Icon: House },
@@ -65,7 +66,7 @@ export function tabTitle(tab: Tab) {
       ? "Cuestionarios y controles"
       : tab === "people"
         ? "Participantes"
-        : "Portada del curso";
+        : "Portada del ramo";
 }
 
 export function studentCount(total: number) {

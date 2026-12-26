@@ -197,7 +197,7 @@ export function weekRangeLabel(from: string, to: string): string {
 export function formatDueDate(value: string): string {
   const parts = dueDateParts(value);
   if (!parts) return "";
-  return parts.time ? `${formatDay(parts.date)} · ${parts.time}` : formatDay(parts.date);
+  return parts.time ? `${formatDay(parts.date)}, ${parts.time}` : formatDay(parts.date);
 }
 
 export function nextEntry(entries: CalendarEntry[]): CalendarEntry | null {
@@ -304,7 +304,7 @@ export function formatDay(value: string): string {
 export function formatDateTime(value: string): string {
   const moment = new Date(value);
   if (Number.isNaN(moment.getTime())) return "";
-  return `${dateFormat.format(moment)} · ${clockFormat.format(moment)}`;
+  return `${dateFormat.format(moment)}, ${clockFormat.format(moment)}`;
 }
 
 export function formatBytes(value: number): string {

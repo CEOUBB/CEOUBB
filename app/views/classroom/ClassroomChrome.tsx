@@ -19,7 +19,7 @@ export function ClassroomHeader({
       <div aria-hidden="true" className="course-print" />
       <div className="classroom-heading">
         <button className="classroom-back" onClick={onBack} type="button">
-          <ArrowLeft size={16} weight="bold" aria-hidden="true" /> Mis cursos
+          <ArrowLeft size={16} weight="bold" aria-hidden="true" /> Mis ramos
         </button>
         <h1>{course.name}</h1>
         <p className="classroom-identity">

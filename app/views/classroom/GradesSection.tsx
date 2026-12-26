@@ -305,9 +305,9 @@ function StudentGrades({
               <span>
                 {item.name}
                 <small className="num">
-                  {item.weight}%{item.date && " · " + formatDay(item.date)}
-                  {submissions.has(item.id) ? " · entregado" : ""}
-                  {officialFeedback[item.id] ? " · con retroalimentación" : ""}
+                  {item.weight}%{item.date && ", " + formatDay(item.date)}
+                  {submissions.has(item.id) ? ", entregado" : ""}
+                  {officialFeedback[item.id] ? ", con retroalimentación" : ""}
                 </small>
               </span>
               <span className="grade-mobile-score num">
@@ -508,13 +508,6 @@ function StudentGradesSummary({
           {official.average === null ? "Sin nota" : formatGrade(official.average)}
         </strong>
       </div>
-      {official.totalWeight > 0 && (
-        <progress
-          aria-label="Ponderación con nota oficial"
-          max={official.totalWeight}
-          value={official.gradedWeight}
-        />
-      )}
       {simulating && (
         <div className="grades-simulation" role="status">
           <div>

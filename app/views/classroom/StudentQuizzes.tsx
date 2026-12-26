@@ -106,7 +106,7 @@ export function StudentQuizzes({
   return (
     <section className="quiz-student-view">
       <header className="quiz-intro">
-        <h2>Cuestionarios de la sección</h2>
+        <h2 className="sr-only">Cuestionarios</h2>
         {!readOnly && quizzes.length > 0 && (
           <p>
             El tiempo corre desde que abres el cuestionario. Tus respuestas se guardan
@@ -139,7 +139,7 @@ export function StudentQuizzes({
                 </div>
               </div>
               <button
-                className="primary-button"
+                className="secondary-button"
                 disabled={opening !== null}
                 onClick={() => open(quiz)}
                 type="button"
@@ -401,7 +401,7 @@ function QuizCorrectionView({
         <div>
           <h2>{quiz.title}</h2>
           <p>
-            Entregado el {formatDay(result.submittedAt)} · {correct} de {quiz.questions.length}{" "}
+            Entregado el {formatDay(result.submittedAt)}, con {correct} de {quiz.questions.length}{" "}
             respuestas correctas
           </p>
         </div>

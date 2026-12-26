@@ -152,7 +152,7 @@ export function EvaluationTeamsEditor({
               </option>
               {available.map((student) => (
                 <option key={student.userId} value={student.userId}>
-                  {student.name} · {student.email}
+                  {student.name} ({student.email})
                 </option>
               ))}
             </select>

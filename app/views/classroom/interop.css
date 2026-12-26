@@ -3,14 +3,6 @@
   gap: var(--space-md);
 }
 
-.interop-lede {
-  margin: -8px 0 var(--space-xs);
-  max-width: 70ch;
-  color: var(--text-muted);
-  font-size: 15px;
-  line-height: 1.55;
-}
-
 .interop-help,
 .interop-player > p {
   color: var(--text-muted);

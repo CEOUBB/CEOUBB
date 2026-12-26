@@ -110,7 +110,6 @@ export function MoodleImportDialog({ course }: { course: Course }) {
               <FileArrowUp aria-hidden="true" size={26} />
               <span>
                 <strong>Seleccionar respaldo .mbz o nómina .csv</strong>
-                <small>Se analiza en este dispositivo antes de publicar cualquier contenido.</small>
               </span>
               <input
                 accept=".mbz,.csv,application/gzip,application/zip,text/csv"
@@ -134,7 +133,7 @@ export function MoodleImportDialog({ course }: { course: Course }) {
                 <strong>{preview.source.courseName || preview.source.fileName}</strong>
                 <small>
                   {preview.source.courseShortName || "Nómina de participantes"}
-                  {preview.source.moodleVersion ? ` · Moodle ${preview.source.moodleVersion}` : ""}
+                  {preview.source.moodleVersion ? `, Moodle ${preview.source.moodleVersion}` : ""}
                 </small>
               </div>
               <dl>

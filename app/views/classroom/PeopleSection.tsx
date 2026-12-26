@@ -21,6 +21,7 @@ import {
 } from "@/components/motion/expandable-action-bar";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { Course } from "../../../lib/courses";
 import { ClassroomStudent } from "../../../lib/firebase-classroom-client";
 import {
@@ -37,6 +38,7 @@ import {
   type ParticipantRoleFilter,
 } from "../../../lib/participants";
 import { initials, type User } from "../../../lib/portal-utils";
+import { participantFilters } from "../../../lib/search-params";
 import { sectionRoleLabel, type SectionRole } from "../../../lib/section-roles";
 import { Avatar } from "../../portal-ui";
 
@@ -141,14 +143,14 @@ function ParticipantRow({
         <strong>
           {participant.name}
           {isCurrentUser && <span className="participant-you">Tú</span>}
+          {participant.role === "coordinator" && (
+            <span className="participant-you">{sectionRoleLabel(participant.role)}</span>
+          )}
         </strong>
         <span className="participant-email">
           {participant.email || "Correo institucional no disponible"}
         </span>
       </div>
-      <span className="participant-role" data-role={participant.role}>
-        {sectionRoleLabel(participant.role)}
-      </span>
       {contactHref ? (
         <a
           aria-label={`Escribir correo a ${participant.name}`}
@@ -206,7 +208,11 @@ export function PeopleSection({
   }, [query]);
 
   const deferredQuery = useDeferredValue(debouncedQuery);
-  const [roleFilter, setRoleFilter] = useState<ParticipantRoleFilter>("all");
+  const [roleFilter, setUrlRole] = useQueryState(
+    "filtro",
+    parseAsStringLiteral(participantFilters).withDefault("all")
+  );
+  const setRoleFilter = (next: ParticipantRoleFilter) => void setUrlRole(next);
   const [directory, setDirectory] = useState<{
     key: string;
     page: ParticipantDirectoryPage | null;
@@ -330,7 +336,7 @@ export function PeopleSection({
 
   const handleComposeEmail = useCallback(() => {
     if (selectedEmails.length === 0) return;
-    const subject = encodeURIComponent(`Consulta ${course.code} · Sección ${course.section}`);
+    const subject = encodeURIComponent(`Consulta ${course.code}, sección ${course.section}`);
     const bcc = encodeURIComponent(selectedEmails.join(","));
     window.open(`mailto:?bcc=${bcc}&subject=${subject}`, "_blank");
   }, [selectedEmails, course.code, course.section]);
@@ -551,7 +557,6 @@ export function PeopleSection({
               <section aria-labelledby={`participant-group-${group.key}`} key={group.key}>
                 <header className="participant-group-heading">
                   <h3 id={`participant-group-${group.key}`}>{group.label}</h3>
-                  <span className="num">{groupCount}</span>
                 </header>
                 {entries.length ? (
                   <div className="participant-list">
@@ -574,7 +579,6 @@ export function PeopleSection({
                     type="button"
                   >
                     {group.action}
-                    <span className="num">{groupCount}</span>
                   </button>
                 )}
               </section>

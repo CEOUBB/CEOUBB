@@ -4,14 +4,20 @@ import type { LiveClassLink } from "../../../lib/live-class";
 import type { Note } from "./classroom-utils";
 
 // Implements: REQ-LIVE-03, REQ-LIVE-04, REQ-LIVE-07
-export function LiveClassBanner({ liveClass }: { liveClass: LiveClassLink | null }) {
+export function LiveClassBanner({
+  liveClass,
+  prominent,
+}: {
+  liveClass: LiveClassLink | null;
+  prominent: boolean;
+}) {
   if (!liveClass) return null;
 
   const provider = liveClass.provider === "teams" ? "Microsoft Teams" : "Zoom";
 
   return (
     <a
-      className="primary-button live-class-join"
+      className={`${prominent ? "primary-button" : "secondary-button"} live-class-join`}
       href={liveClass.url}
       rel="noopener noreferrer"
       target="_blank"
@@ -45,7 +51,7 @@ export function LiveClassEditor({
         </span>
         <span className="rail-card-heading">
           <strong>Enlace de clase en vivo</strong>
-          <small>{liveClass ? "Enlace configurado" : "Sin configurar"}</small>
+          {!liveClass && <small>Sin configurar</small>}
         </span>
       </summary>
       <form key={liveClass?.url ?? "empty"} onSubmit={onSave}>

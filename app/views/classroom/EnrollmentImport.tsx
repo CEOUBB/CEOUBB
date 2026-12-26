@@ -162,7 +162,7 @@ export function EnrollmentImport({ sectionId }: { sectionId: string }) {
             producía dos mensajes que se contradecían al mirarlos rápido. */}
         {file && (
           <span className="enrollment-file-name num">
-            {file.name} · {formatBytes(file.size)}
+            {file.name} ({formatBytes(file.size)})
           </span>
         )}
       </div>

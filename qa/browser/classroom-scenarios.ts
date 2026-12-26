@@ -10,6 +10,7 @@ import {
   course,
   firestoreDocument,
   holdRequest,
+  navigate,
   studentGradeDetail,
 } from "./helpers.ts";
 import type { Capture } from "./portal-scenarios.ts";
@@ -234,7 +235,7 @@ export async function classroomScenario(
       await bar.getByRole("button", { name: "Rehacer", exact: true }).click();
       await expect(created.getByRole("heading", { name: "Texto QA", exact: true })).toBeVisible();
       await bar.getByRole("button", { name: "Listo", exact: true }).click();
-      const announce = page.getByRole("dialog", { name: "¿Avisar al curso del material nuevo?" });
+      const announce = page.getByRole("dialog", { name: "¿Avisar del material nuevo?" });
       await expect(announce).toContainText("Texto QA");
       await announce.getByRole("button", { name: "Ahora no", exact: true }).click();
       await page.reload();
@@ -291,9 +292,7 @@ export async function classroomScenario(
           .click();
         await expect(page.locator('input[name="notificationMode"][value="push"]')).toBeChecked();
         await page.locator(".publish-submit").click();
-        await expect(
-          page.getByRole("dialog", { name: "Confirmar notificación al curso" })
-        ).toBeVisible();
+        await expect(page.getByRole("dialog", { name: "Confirmar la alerta" })).toBeVisible();
       } else if (id === "publication.persistence") {
         await page
           .locator('.publish-alerts > label:has(input[name="notificationMode"][value="silent"])')
@@ -804,6 +803,13 @@ export async function classroomScenario(
           await team.click();
           await expect(team).toHaveAttribute("aria-pressed", "true");
           await expect(all).toHaveAttribute("aria-pressed", "false");
+          await expect(page).toHaveURL(/(?=.*tab=people)(?=.*filtro=teaching)/);
+          await page.reload();
+          await expect(team).toHaveAttribute("aria-pressed", "true");
+          await navigate(page, "Calendario");
+          await expect(page).not.toHaveURL(/filtro=|tab=/);
+          await page.goBack();
+          await expect(team).toHaveAttribute("aria-pressed", "true");
           await all.click();
           await expect(all).toHaveAttribute("aria-pressed", "true");
           await expect(page.locator(".participants-directory")).toHaveAttribute(
@@ -897,7 +903,7 @@ export async function classroomScenario(
   if (id.startsWith("interop.")) {
     await classroomTab(page, "Recursos externos");
     await expect(
-      page.getByRole("heading", { name: "Herramientas y objetos de aprendizaje", exact: true })
+      page.getByRole("heading", { name: "Recursos externos", exact: true })
     ).toBeVisible();
     if (id === "interop.empty")
       await expect(

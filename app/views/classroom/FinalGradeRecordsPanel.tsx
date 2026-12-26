@@ -90,30 +90,13 @@ function FinalGradeRecordTable({
 
   return (
     <>
-      <dl className="final-grade-statistics">
-        <div>
-          <dt>Aprobados</dt>
-          <dd className="num">{statistics.passed}</dd>
-        </div>
-        <div>
-          <dt>Reprobados</dt>
-          <dd className="num">{statistics.failed}</dd>
-        </div>
-        <div>
-          <dt>Promedio sección</dt>
-          <dd className="num">
-            {statistics.sectionAverage === null ? "–" : formatGrade(statistics.sectionAverage)}
-          </dd>
-        </div>
-        <div>
-          <dt>En integradora</dt>
-          <dd className="num">{statistics.integrativeRequired}</dd>
-        </div>
-        <div>
-          <dt>Pendientes</dt>
-          <dd className="num">{statistics.pending}</dd>
-        </div>
-      </dl>
+      {statistics.pending > 0 && (
+        <p className="final-grade-statistics num">
+          {statistics.pending === 1
+            ? "Falta cerrar 1 estudiante."
+            : `Faltan ${statistics.pending} estudiantes por cerrar.`}
+        </p>
+      )}
 
       <div
         className="final-grade-table-wrap"

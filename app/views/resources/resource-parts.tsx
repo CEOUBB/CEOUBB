@@ -92,7 +92,7 @@ export function ResourceRow({ item, mark }: { item: ResourceItem; mark: React.Re
     <li className="res-row">
       <a
         className="res-link"
-        aria-label={`${item.name}${item.tag ? ` · ${item.tag}` : ""} (se abre en una nueva pestaña)`}
+        aria-label={`${item.name}${item.tag ? `, ${item.tag}` : ""} (se abre en una nueva pestaña)`}
         href={item.url}
         rel="noreferrer noopener"
         target="_blank"

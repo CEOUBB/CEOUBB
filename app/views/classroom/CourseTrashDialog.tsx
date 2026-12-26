@@ -148,7 +148,7 @@ export function CourseTrashDialog({
                   <span className="trash-text">
                     <strong>{title}</strong>
                     <small>
-                      {context} · se borra en <span className="num">{days}</span>{" "}
+                      {context}, se borra en <span className="num">{days}</span>{" "}
                       {days === 1 ? "día" : "días"}
                     </small>
                   </span>

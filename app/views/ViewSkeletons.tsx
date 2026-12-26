@@ -28,12 +28,7 @@ import { canManageSectionContent, canTeachSection } from "../../lib/section-role
 import type { SectionRole } from "../../lib/section-roles";
 import { skeletonWave } from "../../lib/skeleton-wave";
 import { useIsMobileApp } from "../../lib/mobile-bridge";
-import {
-  CHANNELS_WITHOUT_SENDER,
-  CHANNEL_LABELS,
-  NOTIFICATION_CHANNELS,
-  cachedPreferences,
-} from "../../lib/user-preferences";
+import { CHANNEL_LABELS, AVAILABLE_CHANNELS, cachedPreferences } from "../../lib/user-preferences";
 import { Avatar } from "../portal-ui";
 import {
   SLOT_HOURS,
@@ -292,7 +287,6 @@ export function CalendarSkeleton({
           onCreate={noop}
           onShortcuts={noop}
           shortcutsRef={shortcuts}
-          summary=""
         />
       </div>
       <div className="planner-body" inert>
@@ -419,11 +413,6 @@ export function AdminSkeleton() {
     >
       <div className="page-head lead">
         <h1>Administración de cuentas</h1>
-        <p>
-          <span>
-            <Line w="10em" quiet />
-          </span>
-        </p>
       </div>
 
       <section className="admin-periods">
@@ -450,7 +439,7 @@ export function AdminSkeleton() {
       <div className="admin-table">
         <div className="admin-head">
           <span>Cuenta</span>
-          <span>Rango</span>
+          <span>Rol</span>
         </div>
         <AccountRowsSkeleton />
       </div>
@@ -623,7 +612,7 @@ export function TeacherCoursesSkeleton() {
     >
       <header className="teacher-manager-hero">
         <h1>Administrar ramos</h1>
-        <button className="primary-button teacher-create-trigger" inert type="button">
+        <button className="secondary-button teacher-create-trigger" inert type="button">
           <Plus aria-hidden="true" size={16} weight="bold" />
           Crear ramo
         </button>
@@ -645,8 +634,7 @@ export function TeacherCoursesBodySkeleton() {
     >
       <aside className="teacher-course-list" inert>
         <div className="teacher-course-list-head">
-          <span>Mis secciones</span>
-          <Line w="1em" quiet />
+          <h2>Mis ramos</h2>
         </div>
         {[0, 1, 2].map((row) => (
           <button
@@ -715,7 +703,7 @@ export function TeacherCoursesBodySkeleton() {
               <input readOnly tabIndex={-1} />
             </label>
             <fieldset className="teacher-tone-picker teacher-field-full">
-              <legend>Identidad visual</legend>
+              <legend>Color</legend>
               {COURSE_TONES.map((tone) => (
                 <label
                   key={tone}
@@ -891,7 +879,6 @@ export function SessionListSkeleton() {
               <Line w="10em" quiet />
             </small>
           </div>
-          <Bone w={118} h={34} r="var(--radius-md)" quiet />
         </li>
       </ul>
     </div>
@@ -954,13 +941,10 @@ export function SettingsSkeleton({ user }: { user: User }) {
               <span>Web</span>
               <span>Push móvil</span>
             </div>
-            {NOTIFICATION_CHANNELS.map((channel) => (
+            {AVAILABLE_CHANNELS.map((channel) => (
               <div className="settings-channel" key={channel}>
                 <div className="settings-channel-copy">
                   <strong>{CHANNEL_LABELS[channel]}</strong>
-                  {CHANNELS_WITHOUT_SENDER.includes(channel) ? (
-                    <small>Aún no se envía.</small>
-                  ) : null}
                 </div>
                 <div className="settings-channel-toggles">
                   {SETTINGS_TARGETS.map((label, index) => (
@@ -992,7 +976,7 @@ export function SettingsSkeleton({ user }: { user: User }) {
         <section className="settings-panel">
           <div className="settings-panel-head">
             <h2>Cuenta y seguridad</h2>
-            <p className="settings-note">Tu rango depende de tu correo institucional.</p>
+            <p className="settings-note">Tu rol depende de tu correo institucional.</p>
           </div>
           <AccountFacts user={user} />
           <h3 className="settings-subhead">Sesiones activas</h3>
@@ -1188,12 +1172,7 @@ export function InteropListSkeleton() {
 export function InteropWorkspaceSkeleton() {
   return (
     <section className="interop-workspace">
-      <div className="section-title compact-title">
-        <h2>Herramientas y objetos de aprendizaje</h2>
-      </div>
-      <p className="interop-lede">
-        Abre los laboratorios, recursos y actividades que comparte tu equipo docente.
-      </p>
+      <h2 className="sr-only">Recursos externos</h2>
       <InteropListSkeleton />
     </section>
   );

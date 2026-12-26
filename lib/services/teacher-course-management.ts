@@ -138,7 +138,7 @@ function toCourse(row: CourseRow, managerId?: string, owner = false): ManagedCou
     teacher: row.teacherName,
     period: row.periodName,
     tone: courseToneValue(toneKey),
-    eyebrow: `${row.periodName} · Sección ${row.sectionNumber}`,
+    eyebrow: `${row.periodName}, sección ${row.sectionNumber}`,
     headline: title,
     summary: row.description?.trim() || "El equipo docente aún no publica una descripción.",
     facts,
@@ -340,7 +340,7 @@ export async function listTeacherCourseCatalog(
   return {
     departments: departmentRows.map((row) => ({
       id: row.id,
-      label: `${row.faculty} · ${row.name}`,
+      label: `${row.faculty}, ${row.name}`,
     })),
     periods: periodRows.map((row) => ({ id: row.id, label: row.name })),
   };

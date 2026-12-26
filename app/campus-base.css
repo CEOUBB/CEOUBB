@@ -2889,23 +2889,13 @@ div.editor-latex-token {
 }
 
 .editor-preview-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
   padding-bottom: 9px;
-  border-bottom: 1px solid var(--border-hairline);
 }
 
 .editor-preview-heading strong {
   color: var(--text-muted);
   font-size: var(--type-caption);
   font-weight: 650;
-}
-
-.editor-preview-heading span {
-  color: var(--text-faint);
-  font-size: var(--type-caption);
 }
 
 .rich-editor textarea.editor-form-value {
@@ -3764,11 +3754,6 @@ div.editor-latex-token {
   transition: color var(--transition-fast);
 }
 
-.publish-reading {
-  color: var(--text-faint);
-  font-size: 13px;
-}
-
 /* La fila de modo del editor mide 40 px (pestanas de 32 px con 3 px de relleno
    y 1 px de borde) y `.rich-editor` la separa del lienzo con 8 px. El inspector
    baja ese mismo tramo para alinearse con la zona de edicion y no con las
@@ -3979,9 +3964,10 @@ div.editor-latex-token {
 .publish-alerts > label {
   display: grid;
   grid-template-columns: 18px 20px minmax(0, 1fr);
-  align-items: start;
+  align-items: center;
   gap: var(--space-xs);
-  padding: 10px 12px;
+  min-height: 44px;
+  padding: 8px 12px;
   border-radius: var(--radius-md);
   cursor: pointer;
   transition:
@@ -4014,7 +4000,7 @@ div.editor-latex-token {
   width: 18px;
   height: 18px;
   min-height: 0;
-  margin: 2px 0 0;
+  margin: 0;
   padding: 0;
   border: 0;
   background: transparent;
@@ -4031,29 +4017,15 @@ div.editor-latex-token {
 }
 
 .publish-alerts svg {
-  margin-top: 1px;
   color: var(--text-muted);
   transition:
     color var(--transition-fast),
     transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-.publish-alerts span {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
 .publish-alerts strong {
   font-size: 14px;
   font-weight: 600;
-}
-
-.publish-alerts small {
-  color: var(--text-muted);
-  font-size: 13px;
-  line-height: 1.4;
 }
 
 @media (max-width: 1024px) {
@@ -4760,9 +4732,6 @@ div.editor-latex-token {
 }
 
 .participant-group-heading {
-  display: flex;
-  align-items: center;
-  gap: 9px;
   margin-bottom: 10px;
 }
 
@@ -4771,12 +4740,6 @@ div.editor-latex-token {
   font-size: 18px;
   font-weight: 650;
   letter-spacing: -0.015em;
-}
-
-.participant-group-heading > span {
-  color: var(--text-muted);
-  font-size: 15px;
-  font-weight: 600;
 }
 
 .participant-list {
@@ -4789,7 +4752,7 @@ div.editor-latex-token {
 
 .participant-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto auto;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-sm);
   min-height: 64px;
@@ -4809,7 +4772,7 @@ div.editor-latex-token {
 }
 
 .participant-row.has-checkbox {
-  grid-template-columns: 28px 44px minmax(0, 1fr) auto auto;
+  grid-template-columns: 28px 44px minmax(0, 1fr) auto;
 }
 
 .participant-checkbox-wrap {
@@ -4863,13 +4826,6 @@ div.editor-latex-token {
   color: var(--text-muted);
   font-size: 13px;
   text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.participant-role {
-  color: var(--text-muted);
-  font-size: var(--type-caption);
-  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -5012,15 +4968,8 @@ div.editor-latex-token {
   .participant-row.has-checkbox {
     grid-template-columns: 24px 40px minmax(0, 1fr) 40px;
   }
-  .participant-row.has-checkbox .participant-role {
-    grid-column: 3;
-  }
   .participant-row.has-checkbox .participant-contact {
     grid-column: 4;
-  }
-  .participant-role {
-    grid-column: 2;
-    justify-self: start;
   }
   .participant-contact {
     grid-column: 3;
@@ -6221,16 +6170,6 @@ div.editor-latex-token {
   color: var(--text-muted);
 }
 
-.team-picker-search {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  max-width: 320px;
-  font-size: var(--type-caption);
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
 .team-picker-list {
   display: flex;
   flex-direction: column;
@@ -6525,30 +6464,8 @@ div.editor-latex-token {
 }
 
 .final-grade-statistics {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
-  gap: var(--space-xs);
-  margin: 0;
-}
-
-.final-grade-statistics > div {
-  display: grid;
-  gap: 2px;
-}
-
-.final-grade-statistics dt {
-  color: var(--text-muted);
-  font-size: var(--type-caption);
-  font-weight: 600;
-}
-
-.final-grade-statistics dd {
-  margin: 0;
-  color: var(--text-body);
-  font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  font-variant-numeric: var(--num);
+  color: var(--text-secondary);
+  font-size: var(--type-text);
 }
 
 .final-grade-table-wrap {
@@ -6634,10 +6551,6 @@ div.editor-latex-token {
   .final-grade-record-actions button,
   .final-grade-roster-error button {
     justify-content: center;
-  }
-
-  .final-grade-statistics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -7158,6 +7071,7 @@ div.editor-latex-token {
   line-height: 1.45;
 }
 .row-state {
+  margin-inline-start: 12px;
   color: var(--state-pending);
   font-weight: 600;
 }
@@ -8459,12 +8373,11 @@ div.editor-latex-token {
   justify-content: space-between;
   min-height: 26px;
   padding: 0 12px;
-  color: var(--text-muted);
-  font-size: 13px;
-  font-weight: 600;
 
-  & .num {
-    font-weight: 500;
+  & h2 {
+    color: var(--text-muted);
+    font-size: var(--type-ui);
+    font-weight: 600;
   }
 }
 
@@ -9683,12 +9596,6 @@ div.editor-latex-token {
   color: var(--text-body);
 }
 
-.settings-channel-copy small {
-  font-size: 14px;
-  line-height: 1.4;
-  color: var(--text-muted);
-}
-
 .settings-channel-toggles {
   display: flex;
   flex-wrap: wrap;
@@ -9780,35 +9687,6 @@ div.editor-latex-token {
   color: var(--color-primary);
   font-size: var(--type-caption);
   font-weight: 600;
-}
-
-.settings-revoke {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-md);
-  background: var(--surface-card);
-  color: var(--text-secondary);
-  font-size: 14px;
-  font-weight: 500;
-  transition:
-    background var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.settings-revoke:hover {
-  background: var(--canvas-soft);
-  border-color: color-mix(in srgb, var(--shield-red) 34%, var(--border-hairline));
-  color: var(--shield-red-deep);
-}
-
-.settings-revoke:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .settings-actions .settings-delete-account {
@@ -10333,16 +10211,15 @@ div.editor-latex-token {
 }
 
 .quiz-back-button {
+  justify-self: start;
   padding: 0 10px;
-  border-color: var(--border-hairline);
-  background: var(--surface-card);
+  margin-inline-start: -10px;
   color: var(--text-secondary);
-  font-size: 13px;
+  font-size: var(--type-ui);
   font-weight: 600;
 }
 
 .quiz-back-button:hover {
-  border-color: color-mix(in srgb, var(--color-primary) 32%, var(--border-hairline));
   color: var(--color-primary);
 }
 
@@ -10666,7 +10543,6 @@ div.editor-latex-token {
     padding: var(--space-lg);
   }
 
-  .quiz-runner-header .quiz-back-button,
   .quiz-timer {
     justify-self: start;
   }

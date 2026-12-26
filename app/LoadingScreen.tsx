@@ -23,7 +23,7 @@ import "./campus.css";
 const SHARED_VIEWS = navItems.filter((item) => item.key !== "teacher" && item.key !== "admin");
 const MOBILE_TABS: MobileTab[] = [
   { key: "courses", label: "Inicio", Icon: House, active: true },
-  { key: "list", label: "Cursos", Icon: Stack, active: false },
+  { key: "list", label: "Ramos", Icon: Stack, active: false },
   { key: "notifications", label: "Avisos", Icon: Bell, active: false },
   { key: "calendar", label: "Calendario", Icon: CalendarBlank, active: false },
   { key: "resources", label: "Recursos", Icon: Books, active: false },
@@ -144,7 +144,7 @@ export function LoadingScreen() {
           </section>
           <section className="dashboard-courses">
             <div className="dashboard-title">
-              <h2>Mis cursos</h2>
+              <h2>Mis ramos</h2>
             </div>
             <div className="course-grid">
               {[0, 1].map((card) => (

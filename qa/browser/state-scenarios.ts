@@ -293,7 +293,7 @@ async function coursePageState(page: Page, id: string, capture: Capture) {
   await page.getByRole("menuitem", { name: "Eliminar", exact: true }).click();
   await expect(itemMenu).toHaveCount(0);
   await bar.getByRole("button", { name: "Listo", exact: true }).click();
-  const announce = page.getByRole("dialog", { name: "¿Avisar al curso del material nuevo?" });
+  const announce = page.getByRole("dialog", { name: "¿Avisar del material nuevo?" });
   await expect(announce).toBeVisible();
   await capture("announce");
   await announce.getByRole("button", { name: "Ahora no", exact: true }).click();
@@ -524,8 +524,7 @@ export async function stateScenario(
       } else {
         if (id === "settings.session-revoke-error")
           await page
-            .getByRole("button", { name: /^Cerrar todas las sesiones, incluida la iniciada el/ })
-            .first()
+            .getByRole("button", { name: "Cerrar todas las sesiones", exact: true })
             .click();
         await expect(page.locator("#settings-sessions-error")).toContainText("QA controlled");
       }

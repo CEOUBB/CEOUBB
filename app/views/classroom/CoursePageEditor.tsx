@@ -783,16 +783,16 @@ function AnnounceDialog({
           <ul className="page-added-list">
             {added.slice(0, 6).map((entry) => (
               <li key={entry.id}>
-                <strong>{entry.sectionTitle}</strong> · {entry.title}
+                <strong>{entry.sectionTitle}</strong>: {entry.title}
               </li>
             ))}
           </ul>
         </>
       }
-      note="Puedes revisar el aviso antes de enviarlo y elegir si alerta al curso."
+      note="Puedes revisar el aviso antes de enviarlo y elegir si envías una alerta."
       onCancel={onSkip}
       onConfirm={onCompose}
-      title="¿Avisar al curso del material nuevo?"
+      title="¿Avisar del material nuevo?"
     />
   );
 }
@@ -1005,6 +1005,7 @@ export function CoursePageEditor({
     redo,
     ready,
     virtualPending,
+    arranged,
     materializeError,
     materialize,
     settling,
@@ -1278,6 +1279,11 @@ export function CoursePageEditor({
         />
       ) : (
         <>
+          {arranged && (
+            <p className="page-notice" role="status">
+              Ordenamos el material anterior en secciones según su carpeta de origen.
+            </p>
+          )}
           <Reorder.Group
             as="div"
             axis="y"

@@ -1,5 +1,6 @@
 "use client";
 
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import {
   ClassroomAttachment,
@@ -20,6 +21,7 @@ import { Course } from "../../../lib/courses";
 import { isNativeShell } from "../../../lib/mobile-bridge";
 import { openDocumentNatively } from "../../../lib/native-files";
 import type { User } from "../../../lib/portal-utils";
+import { classroomTabs } from "../../../lib/search-params";
 import { LIVE_CLASS_INVALID_MESSAGE } from "../../../lib/live-class";
 import {
   canManageSectionContent,
@@ -72,7 +74,13 @@ function recordPresenceTimestamp(key: string, timestamp: number): void {
 
 // Implements: REQ-ASST-01, REQ-ASST-03, REQ-ASST-04, REQ-ASST-05, REQ-TOAST-01
 export function useClassroomHandlers(course: Course, user: User, sectionRole: SectionRole | null) {
-  const [tab, setTab] = useState<Tab>("home");
+  const [urlCourseId] = useQueryState("curso");
+  const [urlTab, setUrlTab] = useQueryState(
+    "tab",
+    parseAsStringLiteral(classroomTabs).withDefault("home")
+  );
+  const tab: Tab = urlCourseId === course.id ? urlTab : "home";
+  const setTab = useCallback((next: Tab) => void setUrlTab(next), [setUrlTab]);
   const [retry, setRetry] = useState(0);
   const [classroom, setClassroom] = useState<ClassroomState>(emptyClassroom);
   const [status, setStatus] = useState<Note>({ text: "", tone: "info" });
@@ -176,9 +184,9 @@ export function useClassroomHandlers(course: Course, user: User, sectionRole: Se
         formElement.reset();
         note(
           notified
-            ? "Publicado correctamente y notificado al curso."
+            ? "Aviso publicado y alerta enviada."
             : notifyStudents
-              ? "Publicado correctamente, pero no se pudo notificar al curso."
+              ? "Publicado correctamente, pero no se pudo enviar la alerta."
               : "Publicado correctamente sin enviar alertas.",
           "ok"
         );

@@ -995,7 +995,6 @@ function EditorPreview({ value }: { value: string }) {
     <div aria-label="Vista previa de la publicación" className="rich-editor-preview">
       <div className="editor-preview-heading">
         <strong>Vista previa</strong>
-        <span>Resultado seguro</span>
       </div>
       {value.trim() ? (
         <RichText body={value} />

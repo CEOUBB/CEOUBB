@@ -235,7 +235,7 @@ export function AdeccaImportDialog({ course }: { course: Course }) {
                 <strong>{preview.source.courseName || preview.source.fileName}</strong>
                 <small>
                   {preview.source.courseShortName || preview.source.fileName}
-                  {preview.source.adeccaVersion ? ` · ADECCA ${preview.source.adeccaVersion}` : ""}
+                  {preview.source.adeccaVersion ? `, ADECCA ${preview.source.adeccaVersion}` : ""}
                 </small>
               </div>
               <dl>

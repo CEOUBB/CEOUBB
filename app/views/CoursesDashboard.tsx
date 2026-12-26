@@ -245,7 +245,7 @@ export function CoursesDashboard({
       />
       <section className="dashboard-courses">
         <div className="dashboard-title">
-          <h2>{showArchived ? "Ramos archivados" : "Mis cursos"}</h2>
+          <h2>{showArchived ? "Ramos archivados" : "Mis ramos"}</h2>
           {!showArchived && (
             <span className="sr-only" role="status">
               {displayedCourses.length} {displayedCourses.length === 1 ? "sección" : "secciones"}
@@ -256,8 +256,8 @@ export function CoursesDashboard({
               ref={filterButton}
               className="course-filter-toggle"
               type="button"
-              aria-label="Filtrar cursos"
-              title="Filtrar cursos"
+              aria-label="Filtrar ramos"
+              title="Filtrar ramos"
               aria-expanded={showFilter}
               aria-controls="course-filter"
               onClick={() => {
@@ -279,7 +279,7 @@ export function CoursesDashboard({
               onClick={() => setShowArchived((current) => !current)}
               type="button"
             >
-              {showArchived ? "Volver a mis cursos" : "Ramos archivados"}
+              {showArchived ? "Volver a mis ramos" : "Ramos archivados"}
             </button>
           )}
         </div>
@@ -306,7 +306,7 @@ export function CoursesDashboard({
                       filterButton.current?.focus();
                     }
                   }}
-                  aria-label="Filtrar cursos"
+                  aria-label="Filtrar ramos"
                   placeholder="Ramo, código o docente"
                   type="search"
                   value={busqueda}
@@ -351,11 +351,11 @@ export function CoursesDashboard({
               {courses.length > 0 && !displayedCourses.length && (
                 <EmptyState
                   icon={MagnifyingGlass}
-                  title="No encontramos cursos"
+                  title="No encontramos ramos"
                   description="Prueba con otro nombre, código o sección."
                   action={
                     <button className="empty-state-action" type="button" onClick={clearFilter}>
-                      Ver todos los cursos
+                      Ver todos los ramos
                     </button>
                   }
                 />

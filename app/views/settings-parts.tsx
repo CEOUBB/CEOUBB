@@ -4,7 +4,7 @@ export function AccountFacts({ user }: { user: User }) {
   return (
     <dl className="settings-facts">
       <div>
-        <dt>Rango</dt>
+        <dt>Rol</dt>
         <dd>{roleLabel(user.role)}</dd>
       </div>
       {user.carrera ? (

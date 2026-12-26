@@ -311,7 +311,7 @@ export function plannerItems(input: {
       id: item.weight === undefined ? `due-${item.id}` : `eval-${course.id}-${item.id}`,
       source: delivery ? "course_post_deadline" : "gradebook_eval",
       title: item.title,
-      detail: delivery ? [label, weight].filter(Boolean).join(" · ") : weight,
+      detail: delivery ? [label, weight].filter(Boolean).join(", ") : weight,
       date: item.date,
       startTime: null,
       endTime: null,

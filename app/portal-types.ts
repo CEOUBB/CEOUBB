@@ -46,7 +46,7 @@ export type NavAction =
   | { type: "LOGOUT" };
 
 export const navItems = [
-  { key: "courses", label: "Área personal", Icon: House },
+  { key: "courses", label: "Inicio", Icon: House },
   { key: "notifications", label: "Avisos y mensajes", Icon: Bell },
   { key: "calendar", label: "Calendario", Icon: CalendarBlank },
   { key: "resources", label: "Recursos", Icon: Books },

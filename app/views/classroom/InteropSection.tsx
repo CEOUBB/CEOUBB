@@ -253,13 +253,8 @@ export function InteropSection({
   const canAuthor = canTeach && !readOnly && !state.loading && !state.error;
 
   return (
-    <section className="interop-workspace" aria-label="Herramientas y objetos de aprendizaje">
-      <div className="section-title compact-title">
-        <h2>Herramientas y objetos de aprendizaje</h2>
-      </div>
-      <p className="interop-lede">
-        Abre los laboratorios, recursos y actividades que comparte tu equipo docente.
-      </p>
+    <section className="interop-workspace" aria-label="Recursos externos">
+      <h2 className="sr-only">Recursos externos</h2>
       {state.error && (
         <div className="interop-alert" role="alert">
           <div>
@@ -313,10 +308,10 @@ export function InteropSection({
                 <div>
                   <h3>{resource.title}</h3>
                   <span>
-                    {kindLabel[resource.kind]} ·{" "}
+                    {kindLabel[resource.kind]},{" "}
                     {resource.kind === "lti"
-                      ? "Se abre en el sitio del proveedor"
-                      : "Se abre en el aula"}
+                      ? "se abre en el sitio del proveedor"
+                      : "se abre en el aula"}
                   </span>
                 </div>
               </div>
@@ -338,7 +333,7 @@ export function InteropSection({
                   </button>
                 )}
                 <button
-                  className="primary-button"
+                  className="secondary-button"
                   aria-label={"Abrir " + resource.title}
                   disabled={busy || readOnly}
                   onClick={() => open(resource)}

@@ -174,58 +174,6 @@
 
 /* Pulso de la sección: una sola tira con tres lecturas, no tres tarjetas
    iguales compitiendo por la misma jerarquía. */
-.pulse {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  background: var(--surface-card);
-  border: 1px solid var(--border-hairline);
-  border-radius: var(--radius-xl);
-  overflow: hidden;
-}
-
-.pulseCell {
-  display: grid;
-  gap: 2px;
-  padding: var(--space-md) var(--space-lg);
-  border-left: 1px solid var(--border-hairline);
-  text-align: left;
-  transition: background var(--transition-fast);
-}
-
-.pulseCell:first-child {
-  border-left: 0;
-}
-.pulseCell:hover {
-  background: var(--canvas-soft);
-}
-/* Implements: REQ-DELIB-03 */
-.pulseCell:active {
-  background: var(--paper);
-}
-.pulseCell > span {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
-.pulseValue {
-  font-family: var(--font-display);
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  font-variant-numeric: var(--num);
-}
-
-.pulseCell small {
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--text-muted);
-}
-.pulseCell[data-tone="alert"] .pulseValue {
-  color: var(--color-primary);
-}
-
 /* ── Flujo de la actividad ────────────────────────────────── */
 
 .flowSteps {
@@ -290,26 +238,6 @@
   font-variant-numeric: var(--num);
 }
 
-/* Aviso de privacidad: mismo lenguaje que `.empty-state`, tono oro porque
-   informa de una regla del producto, no de un error. */
-.safetyNote {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-xs);
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid color-mix(in srgb, var(--shield-gold) 34%, white);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--shield-gold) 9%, white);
-  color: var(--academic-bronze);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.safetyNote svg {
-  flex: none;
-  margin-top: 2px;
-}
-
 /* ── Trabajo pendiente ────────────────────────────────────── */
 
 .workList {
@@ -319,7 +247,7 @@
 
 .workRow {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-md);
   padding: var(--space-sm) var(--space-lg);
@@ -338,7 +266,7 @@
 .workRow:active {
   background: var(--canvas-soft);
 }
-.workRow > span:nth-child(2) {
+.workRow > span:first-child {
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -352,13 +280,6 @@
   font-size: 13px;
   color: var(--text-muted);
 }
-.workRank {
-  font-weight: 600;
-  font-size: 13px;
-  color: var(--text-faint);
-  font-variant-numeric: var(--num);
-}
-
 .workWhen {
   display: inline-flex;
   align-items: center;
@@ -471,8 +392,8 @@
 .pill[data-tone="closed"],
 .pill[data-tone="review"],
 .pill[data-tone="review_draft"] {
-  background: rgba(139, 92, 246, 0.14);
-  color: var(--academic-purple-deep);
+  background: var(--color-primary-wash);
+  color: var(--color-primary);
 }
 .pill[data-tone="late"] {
   background: rgba(227, 27, 35, 0.1);
@@ -1377,16 +1298,6 @@
     width: 100%;
   }
 
-  .pulse {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .pulseCell {
-    border-left: 0;
-    border-top: 1px solid var(--border-hairline);
-  }
-  .pulseCell:first-child {
-    border-top: 0;
-  }
   .flowSteps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1407,12 +1318,7 @@
     padding: 0 var(--space-md);
   }
   .workRow {
-    grid-template-columns: auto minmax(0, 1fr);
     padding-inline: var(--space-md);
-  }
-  .workWhen {
-    grid-column: 2;
-    justify-self: start;
   }
   .queueTable th,
   .queueTable td {
@@ -1446,7 +1352,6 @@
   .workWhen svg,
   .headerAction,
   .rowButton,
-  .pulseCell,
   .workRow {
     transition: none;
   }

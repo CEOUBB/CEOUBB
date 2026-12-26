@@ -1,5 +1,7 @@
 "use client";
 
+import { parseAsStringLiteral, useQueryState } from "nuqs";
+import { calendarViews } from "../../../lib/search-params";
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Course } from "../../../lib/courses";
 import type { CourseActivity, CourseGradebook } from "../../../lib/firebase-classroom-client";
@@ -52,7 +54,9 @@ export function CalendarView({
   openCourse: (course: Course) => void;
 }) {
   const today = getSantiagoDateISO();
-  const [view, setView] = useState<View>(initialCalendarView);
+  const [storedView] = useState<View>(initialCalendarView);
+  const [urlView, setUrlView] = useQueryState("modo", parseAsStringLiteral(calendarViews));
+  const view = urlView ?? storedView;
   const [date, setDate] = useState(today);
   const [direction, setDirection] = useState(0);
   const [hidden, setHidden] = useState<string[]>([]);
@@ -78,7 +82,7 @@ export function CalendarView({
   }, [compact, date, view]);
 
   const hiddenCourses = useMemo(() => new Set(hidden), [hidden]);
-  const { days, loadDays, loaded, items, marks, upcoming, byDay, tones, summary, setCompleted } =
+  const { days, loadDays, loaded, items, marks, upcoming, byDay, tones, setCompleted } =
     useCalendarData({
       courses,
       gradebooks,
@@ -111,11 +115,14 @@ export function CalendarView({
     [goTo]
   );
 
-  const changeView = useCallback((next: View) => {
-    storeCalendarSetting(CALENDAR_VIEW_KEY, next);
-    setDirection(0);
-    setView(next);
-  }, []);
+  const changeView = useCallback(
+    (next: View) => {
+      storeCalendarSetting(CALENDAR_VIEW_KEY, next);
+      setDirection(0);
+      void setUrlView(next);
+    },
+    [setUrlView]
+  );
 
   const openDay = useCallback(
     (day: string) => {
@@ -211,7 +218,6 @@ export function CalendarView({
         onCreate={() => newBlock()}
         onShortcuts={setShortcuts}
         shortcutsRef={shortcutsButton}
-        summary={summary}
       />
 
       {alert && (
