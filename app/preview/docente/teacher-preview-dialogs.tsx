@@ -379,8 +379,8 @@ export function ActivityEditorDialog({ activity, onClose, onSave }: ActivityEdit
               Actividad{" "}
               {draft.lifecycle === "draft"
                 ? "en borrador"
-                : ACTIVITY_LIFECYCLE_LABELS[draft.lifecycle].toLocaleLowerCase("es-CL")}{" "}
-              · sección MCI-210
+                : ACTIVITY_LIFECYCLE_LABELS[draft.lifecycle].toLocaleLowerCase("es-CL")}
+              , sección MCI-210
             </p>
           </div>
           <button type="button" aria-label="Cerrar editor" onClick={onClose}>
@@ -446,7 +446,7 @@ export function StudentPreviewDialog({ state, submissionId, onClose }: StudentPr
       <header className={styles.studentTopbar}>
         <div>
           <h2 id="student-preview-title">Vista del estudiante</h2>
-          <p>Datos de ejemplo · solo lectura</p>
+          <p>Datos de ejemplo, solo lectura</p>
         </div>
         <button type="button" aria-label="Cerrar Vista estudiante" onClick={onClose}>
           <X size={18} aria-hidden="true" />
@@ -463,7 +463,7 @@ export function StudentPreviewDialog({ state, submissionId, onClose }: StudentPr
       >
         <section className={styles.studentHero}>
           <span>
-            {state.section.code} · {state.section.section}
+            {state.section.code}, {state.section.section}
           </span>
           <h3>{state.section.name}</h3>
           <p>{state.section.period}</p>
@@ -483,7 +483,7 @@ export function StudentPreviewDialog({ state, submissionId, onClose }: StudentPr
                     <strong>{item.title}</strong>
                     <small>{item.unit}</small>
                     <time dateTime={item.dueAt} className="num">
-                      Entrega · {formatDateTime(item.dueAt)}
+                      Entrega: {formatDateTime(item.dueAt)}
                     </time>
                   </div>
                 </li>

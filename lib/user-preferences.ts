@@ -26,16 +26,11 @@ export const CHANNEL_LABELS: Record<NotificationChannel, string> = {
   assessmentReminders: "Recordatorios de evaluaciones próximas",
 };
 
-/*
-  Los canales sin emisor propio todavía se persisten, pero nada los envía. Se
-  marcan aquí para que la interfaz lo diga en vez de prometer un aviso que no
-  existe.
-*/
 // Implements: REQ-CFG-04
-export const CHANNELS_WITHOUT_SENDER: readonly NotificationChannel[] = [
-  "gradeChanges",
-  "assessmentReminders",
-];
+export const AVAILABLE_CHANNELS = [
+  "sectionPublications",
+  "teacherAnnouncements",
+] as const satisfies readonly NotificationChannel[];
 
 function readCache(): UserPreferences | null {
   if (typeof window === "undefined") return null;

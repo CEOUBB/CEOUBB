@@ -9,6 +9,7 @@ import {
   createInitialTeacherPreviewState,
   emptyActivity,
   publishedStudentReview,
+  teacherCounters,
   teacherPreviewReducer,
   type TeacherActivityPreview,
 } from "./teacher-preview-model";
@@ -57,9 +58,8 @@ export function TeacherWorkspacePreview() {
   const narrow = useNarrowViewport();
   const sidebarOpen = manualSidebar ?? !narrow;
 
-  const pendingReviews = state.submissions.filter((submission) =>
-    ["submitted", "late", "review_draft"].includes(submission.state)
-  ).length;
+  const pendingReviews =
+    teacherCounters(state).find((counter) => counter.id === "pending")?.value ?? 0;
 
   const navigate = (nextView: TeacherView, activityId?: string) => {
     const requestedActivityId = activityId ?? state.selectedActivityId;
@@ -123,7 +123,7 @@ export function TeacherWorkspacePreview() {
             Espacio docente
           </span>
           <span className={styles.previewNote} title="Datos de ejemplo; ningún cambio se guarda.">
-            Demostración<span> · datos de ejemplo</span>
+            Demostración<span>, datos de ejemplo</span>
           </span>
         </p>
         <div className="header-actions">
@@ -188,7 +188,7 @@ export function TeacherWorkspacePreview() {
             <span>
               <b>{state.section.name}</b>
               <small>
-                {state.section.code} · {state.section.section}
+                {state.section.code}, {state.section.section}
               </small>
             </span>
           </p>

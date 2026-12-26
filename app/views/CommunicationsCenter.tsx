@@ -32,6 +32,7 @@ import {
   WarningCircle,
   X,
 } from "@phosphor-icons/react";
+import { parseAsStringLiteral, useQueryState } from "nuqs";
 import type { Course } from "../../lib/courses.ts";
 import {
   ConversationListSkeleton,
@@ -76,10 +77,11 @@ import { prefersInstantChange } from "../../lib/view-transition";
 import { formatChileanInteger } from "../../lib/format-numbers";
 import { useClock } from "../../lib/hooks/use-clock";
 import { formatDueDate, type User } from "../../lib/portal-utils.ts";
+import { communicationModes } from "../../lib/search-params";
 import type { SectionMembership } from "../../lib/section-roles.ts";
 import { CommunicationMark } from "../notification-panel";
 
-type CommunicationsMode = "all" | "announcements" | "messages";
+type CommunicationsMode = (typeof communicationModes)[number];
 
 const MODES: { id: CommunicationsMode; label: string }[] = [
   { id: "all", label: "Todo" },
@@ -147,7 +149,6 @@ function createDraftStore(): DraftStore {
 }
 
 type CommunicationsUiState = {
-  mode: CommunicationsMode;
   selectedKey: string;
   selected: ConversationTarget | null;
   readAtOnOpen: string | undefined;
@@ -165,7 +166,6 @@ type UiPatch =
   | ((state: CommunicationsUiState) => Partial<CommunicationsUiState>);
 
 const INITIAL_COMMUNICATIONS_UI: CommunicationsUiState = {
-  mode: "all",
   selectedKey: "",
   selected: null,
   readAtOnOpen: undefined,
@@ -273,8 +273,8 @@ function buildConversationTargets(
 
 function targetDetail(target: ConversationTarget): string {
   return target.teaching
-    ? `${target.courseName} · ${target.thread?.studentEmail ?? ""}`
-    : `${target.courseCode} · Equipo docente`;
+    ? `${target.courseName}, ${target.thread?.studentEmail ?? ""}`
+    : `${target.courseCode}, equipo docente`;
 }
 
 function targetUnread(
@@ -292,11 +292,8 @@ function targetUnread(
   );
 }
 
-function threadPreview(target: ConversationTarget, currentUserId: string): string {
-  if (!target.thread) return "Iniciar una consulta privada";
-  return target.thread.latestAuthorId === currentUserId
-    ? `Tú: ${target.thread.latestBody}`
-    : target.thread.latestBody;
+function threadPreview(thread: MessageThreadSummary, currentUserId: string): string {
+  return thread.latestAuthorId === currentUserId ? `Tú: ${thread.latestBody}` : thread.latestBody;
 }
 
 function focusConversationOrigin(key: string) {
@@ -335,7 +332,7 @@ function PendingRow({
         <strong>{item.title}</strong>
         <small>
           {item.kind ? POST_KIND_LABELS[item.kind] : item.excerpt}
-          {due && ` · Entrega ${due}`}
+          {due && `, entrega ${due}`}
         </small>
       </span>
       <time className="num" dateTime={item.createdAt}>
@@ -454,8 +451,8 @@ const AnnouncementRow = memo(function AnnouncementRow({
       <span className="row-copy">
         <span className="row-title">{item.title}</span>
         <span className="row-meta">
-          {courseName} · {POST_KIND_LABELS[item.kind]}
-          {due && ` · Entrega ${due}`}
+          {courseName}, {POST_KIND_LABELS[item.kind].toLocaleLowerCase("es-CL")}
+          {due && `, entrega ${due}`}
         </span>
       </span>
       <time className="row-time num" dateTime={item.createdAt}>
@@ -501,10 +498,12 @@ const ConversationRow = memo(function ConversationRow({
       <CommunicationMark name={target.heading} tone={target.tone} />
       <span className="row-copy">
         <span className="row-title">{target.heading}</span>
-        <span className="row-preview">{threadPreview(target, currentUserId)}</span>
+        {target.thread && (
+          <span className="row-preview">{threadPreview(target.thread, currentUserId)}</span>
+        )}
         <span className="row-meta">
-          {target.teaching ? target.courseName : `${target.courseCode} · Equipo docente`}
-          {awaiting && <span className="row-state"> · Por responder</span>}
+          {target.teaching ? target.courseName : target.courseCode}
+          {awaiting && <span className="row-state">Por responder</span>}
         </span>
       </span>
       <time className="row-time num" dateTime={target.thread?.updatedAt}>
@@ -623,7 +622,7 @@ const ConversationComposer = memo(function ConversationComposer({
               Quedan <span className="num">{formatChileanInteger(remaining)}</span> caracteres
             </>
           ) : (
-            "Enter envía · Mayús + Enter agrega una línea"
+            "Enter envía. Mayús + Enter agrega una línea."
           ))}
       </p>
     </form>
@@ -833,7 +832,7 @@ const ConversationSheet = memo(function ConversationSheet({
                         ))}
                         <time className="message-time num" dateTime={last.createdAt}>
                           {clockTime(last.createdAt)}
-                          {delivered && " · Enviado"}
+                          {delivered && ", enviado"}
                         </time>
                       </li>
                     </Fragment>
@@ -904,6 +903,10 @@ export function CommunicationsCenter({
   openCourse: (course: Course) => void;
 }) {
   const [ui, updateUi] = useReducer(updateCommunicationsUi, INITIAL_COMMUNICATIONS_UI);
+  const [mode, setMode] = useQueryState(
+    "filtro",
+    parseAsStringLiteral(communicationModes).withDefault("all")
+  );
   const [draftStore] = useState(createDraftStore);
   const [search, setSearch] = useState("");
   const [messageRetry, setMessageRetry] = useState(0);
@@ -1151,7 +1154,7 @@ export function CommunicationsCenter({
         item,
       }));
 
-    if (ui.mode === "all") {
+    if (mode === "all") {
       for (const target of targets) {
         if (!target.thread || targetUnread(target, reads, currentUserId)) continue;
         entries.push({
@@ -1166,14 +1169,12 @@ export function CommunicationsCenter({
       right.createdAt < left.createdAt ? -1 : right.createdAt > left.createdAt ? 1 : 0
     );
     return [...Map.groupBy(entries, (entry) => dayKey(entry.createdAt))];
-  }, [activity, targets, reads, currentUserId, ui.mode]);
+  }, [activity, targets, reads, currentUserId, mode]);
 
-  const chooseMode = (mode: CommunicationsMode) => {
-    updateUi({ mode });
-  };
+  const chooseMode = (next: CommunicationsMode) => void setMode(next);
 
   const onTabsKey = (event: KeyboardEvent<HTMLDivElement>) => {
-    const index = MODES.findIndex((mode) => mode.id === ui.mode);
+    const index = MODES.findIndex((option) => option.id === mode);
     const next =
       event.key === "Home"
         ? 0
@@ -1318,15 +1319,15 @@ export function CommunicationsCenter({
                 role="tablist"
                 tabIndex={-1}
               >
-                {MODES.map((mode) => {
-                  const selected = ui.mode === mode.id;
+                {MODES.map((option) => {
+                  const selected = mode === option.id;
                   return (
                     <button
                       aria-controls="communications-history-panel"
                       aria-selected={selected}
-                      id={`communications-tab-${mode.id}`}
-                      key={mode.id}
-                      onClick={() => chooseMode(mode.id)}
+                      id={`communications-tab-${option.id}`}
+                      key={option.id}
+                      onClick={() => chooseMode(option.id)}
                       role="tab"
                       tabIndex={selected ? 0 : -1}
                       type="button"
@@ -1339,7 +1340,7 @@ export function CommunicationsCenter({
                           transition={SPRING_LAYOUT}
                         />
                       )}
-                      <span>{mode.label}</span>
+                      <span>{option.label}</span>
                     </button>
                   );
                 })}
@@ -1347,12 +1348,12 @@ export function CommunicationsCenter({
             </div>
 
             <div
-              aria-labelledby={`communications-tab-${ui.mode}`}
+              aria-labelledby={`communications-tab-${mode}`}
               className="communications-panel"
               id="communications-history-panel"
               role="tabpanel"
             >
-              {ui.mode === "messages" ? (
+              {mode === "messages" ? (
                 <aside aria-label="Conversaciones" className="conversation-list-panel">
                   {targets.length > 0 && (
                     <label className="conversation-search">
@@ -1419,7 +1420,7 @@ export function CommunicationsCenter({
                       ? "Avisos no disponibles"
                       : pendingCount > 0
                         ? "Nada más por ahora"
-                        : ui.mode === "announcements"
+                        : mode === "announcements"
                           ? "Sin avisos"
                           : "Sin actividad todavía"}
                   </h3>
@@ -1428,7 +1429,7 @@ export function CommunicationsCenter({
                       ? "No pudimos comprobar las novedades. Reintenta para ver los avisos de tus secciones."
                       : pendingCount > 0
                         ? "Lo que ya revisaste queda registrado aquí, ordenado por día."
-                        : ui.mode === "announcements"
+                        : mode === "announcements"
                           ? "Los avisos, guías y evaluaciones de tus ramos aparecerán aquí."
                           : teaching
                             ? "Lo que publiques en tus secciones y las consultas de tus estudiantes quedarán registrados aquí."

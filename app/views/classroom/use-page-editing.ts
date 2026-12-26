@@ -215,6 +215,7 @@ export function usePageEditing({
   const [added, setAdded] = useState<Added[]>([]);
   const [settling, setSettling] = useState<Order | null>(null);
   const [materializeError, setMaterializeError] = useState("");
+  const [arranged, setArranged] = useState(false);
 
   useEffect(() => {
     pageRef.current = teamPage;
@@ -229,9 +230,7 @@ export function usePageEditing({
     materialized.current = true;
     setMaterializeError("");
     materializeSections(courseId, plan)
-      .then(() =>
-        toast.info("Ordenamos el material anterior en secciones según su carpeta de origen.")
-      )
+      .then(() => setArranged(true))
       .catch((cause) => {
         materialized.current = false;
         setMaterializeError(pageErrorText(cause, "No se pudo preparar la página para editar."));
@@ -700,6 +699,7 @@ export function usePageEditing({
     redo,
     ready,
     virtualPending,
+    arranged,
     materializeError,
     materialize,
     settling,

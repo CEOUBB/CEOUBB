@@ -154,8 +154,8 @@ export function PlannerColumn({
         >
           <strong>{dragged?.title ?? "Nuevo bloque"}</strong>
           <small>
-            {timeOfMinutes(selection.start)}–{timeOfMinutes(selection.end)} ·{" "}
-            {durationLabel(timeOfMinutes(selection.start), timeOfMinutes(selection.end))}
+            {timeOfMinutes(selection.start)}–{timeOfMinutes(selection.end)} (
+            {durationLabel(timeOfMinutes(selection.start), timeOfMinutes(selection.end))})
           </small>
         </div>
       )}

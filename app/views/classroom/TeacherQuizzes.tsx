@@ -161,7 +161,7 @@ function QuizBuilderForm({
                   key={item.id}
                   value={item.id}
                 >
-                  {item.name} · {item.weight}%
+                  {item.name}, {item.weight}%
                 </option>
               ))}
             </select>
@@ -329,8 +329,8 @@ function QuizCatalogList({
               <div>
                 <h3>{quiz.title}</h3>
                 <p className="num">
-                  {quiz.questionCount} {quiz.questionCount === 1 ? "pregunta" : "preguntas"} ·{" "}
-                  {quiz.durationMinutes} min ·{" "}
+                  {quiz.questionCount} {quiz.questionCount === 1 ? "pregunta" : "preguntas"},{" "}
+                  {quiz.durationMinutes} min. Nota en{" "}
                   {gradeItemsById.get(quiz.gradeItemId)?.name ?? quiz.gradeItemId}
                 </p>
                 <button

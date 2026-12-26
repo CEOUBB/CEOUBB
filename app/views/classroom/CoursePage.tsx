@@ -299,7 +299,7 @@ export function CoursePage({
           }
           description={
             canEdit
-              ? "Organiza el ramo en secciones con el nombre que quieras, como la descripción del curso, cada unidad o las evaluaciones, y agrega textos, archivos, enlaces e imágenes en cada una."
+              ? "Organiza el ramo en secciones con el nombre que quieras, como la descripción del ramo, cada unidad o las evaluaciones, y agrega textos, archivos, enlaces e imágenes en cada una."
               : "Cuando el equipo docente publique material en este ramo, aparecerá aquí ordenado por secciones."
           }
           icon={SquaresFour}

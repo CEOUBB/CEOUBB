@@ -1,6 +1,8 @@
 // Implements: REQ-URL-01, REQ-URL-02, REQ-URL-03
 import { parseAsInteger, parseAsString, parseAsStringLiteral } from "nuqs";
 import { createSearchParamsCache, createSerializer } from "nuqs/server";
+import type { ParticipantRoleFilter } from "./participants";
+import type { CalendarView } from "./planner";
 
 /**
  * Parámetros de búsqueda y paginación para la vista de Administración (AdminView).
@@ -41,3 +43,19 @@ export const coursesSearchParams = {
 
 export const coursesSearchParamsCache = createSearchParamsCache(coursesSearchParams);
 export const serializeCoursesSearchParams = createSerializer(coursesSearchParams);
+
+// Implements: REQ-URL-01
+export const calendarViews = [
+  "day",
+  "week",
+  "month",
+  "agenda",
+] as const satisfies readonly CalendarView[];
+export const classroomTabs = ["home", "grades", "quizzes", "interop", "people"] as const;
+export const communicationModes = ["all", "announcements", "messages"] as const;
+export const participantFilters = [
+  "all",
+  "teaching",
+  "assistant",
+  "student",
+] as const satisfies readonly ParticipantRoleFilter[];

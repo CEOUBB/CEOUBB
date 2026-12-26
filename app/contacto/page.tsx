@@ -23,12 +23,6 @@ export default function ContactoPage() {
         <header className="help-heading">
           <h1>Contacto y soporte</h1>
           <p>Cuéntanos qué ocurrió o qué te gustaría mejorar. Te responderemos por correo.</p>
-          <nav aria-label="Opciones de ayuda">
-            <Link prefetch={false} href="/faq">
-              Preguntas frecuentes
-            </Link>
-            <a href="#canales">Canales y plazos</a>
-          </nav>
         </header>
         <div className="help-layout">
           <section className="help-form" aria-labelledby="formulario">

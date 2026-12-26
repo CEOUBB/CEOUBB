@@ -69,7 +69,7 @@ export async function shellMotionScenario(page: Page, capture: Capture) {
       .locator(".app-shell")
       .evaluate((element) => getComputedStyle(element).transitionProperty)
   ).not.toContain("grid-template-columns");
-  await navigate(page, "Área personal");
+  await navigate(page, "Inicio");
   await course(page);
   const tabs = page.locator(".course-tabs [role=tab]");
   await tabs.first().focus();
@@ -197,7 +197,7 @@ export async function importMotionScenario(page: Page, capture: Capture) {
   );
   expect(await barAnimations()).toBe(0);
   await setMotionReduction(page, true);
-  await navigate(page, "Área personal");
+  await navigate(page, "Inicio");
   await course(page);
   await page.locator(".classroom-imports > summary").click();
   await page.getByRole("button", { name: "Importar Moodle", exact: true }).click();

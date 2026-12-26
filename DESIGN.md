@@ -317,6 +317,7 @@ The active classroom tab uses a blue underline that widens from its centre.
 
 - **Shape** uses the medium radius with a minimum height of 40px and 44px for touch.
 - **Primary:** azul UBB con texto blanco, padding horizontal de 18px, sombra corta azulada e inserto de luz de 0.5px; hover a `primary-active`.
+- **One primary per view.** Fill only the action the person came to do. Repeated row actions, header shortcuts and the second action of a pair use `secondary-button`. In the classroom "Nuevo aviso" is filled on Portada, "Listo" while the page is being edited, and "Entrar a la clase" only for students on Portada.
 - **Secondary:** hoja blanca con sombra de control; en hover sube a hoja levantada sin cambiar de color.
 - **Quiet:** relleno tranquilo con texto secundario y radio de 7px para paginación, filtros y acciones de contenido; la acción de eliminar es transparente en `danger` y se separa 24px de las demás.
 - **Press:** every control settles to `scale: 0.97` in 100ms and returns in 140ms with `--ease-out-quint`; disabled controls sit at 0.45 opacity. One rule in the Movimiento section of `app/campus.css` owns the press and its transitions. Rows, tabs, menu items and calendar cells set `--press-scale: 1` and answer with their background.
@@ -348,13 +349,13 @@ Each course has a single focusable card with a print on top, then the name, the 
 
 ### Classroom (signature)
 
-The header uses the ink and the print of the course card. It holds the way back, the name, one identity line and the teacher's actions. Tabs are text without icons.
+The header uses the ink and the print of the course card. It holds the way back, the name, one identity line and the teacher's actions. Tabs are text without icons. A hidden section keeps its state inside its own row, under the title, so the hover background covers both.
 
 The latest announcement takes one line. Below it, each section of the page is a heading that opens. The first visit opens the current unit only, chosen by `currentSectionId` in `lib/course-page.ts`; later visits in the same tab session keep what the reader opened. An item takes one line and its icon tells its type. A second note appears only when the item is due within seven days. The search field appears from ten materials.
 
 ### Administrar ramos
 
-Align the section picker with the top of the course editor. Group the code, section and period under the course name. Place the classroom shortcut beside the name. Keep the selected tab visible above its fields. On phones, scroll the section picker horizontally and stack form fields.
+Align the section picker with the top of the course editor. Group the code, section and period under the course name. Place the classroom shortcut beside the name. Keep the selected tab visible above its fields. "Crear ramo" replaces the editor while its form is open: one form on screen at a time. On phones, scroll the section picker horizontally and stack form fields.
 
 ### Folds
 
@@ -367,13 +368,14 @@ The gradebook has one scroll container for both axes, `.grades-matrix`. Its head
 ### Notas, corrección y publicación
 
 - **Gradebook.** The matrix comes first. Search and filters appear above ten students, pagination only with more than one page, and the history button of a cell shows on hover, focus and touch.
+- **Cierre de actas.** One sentence says how many students are left to close; the table holds the rest. No indicator tiles.
 - **Notas del estudiante.** One row per assessment: name, one line of weight, date and state, and the grade. The simulation and the receipt open with the row. The integrity code of a submission lives inside the receipt.
 - **Corrección.** Queue, document and grade on three sheets. The bar sits on the paper with the name of the view, the course and one progress figure. State each fact once.
-- **Publicación.** The title is written in Merriweather straight on the paper, without a field frame. The editor toolbar scrolls in one row on the phone.
+- **Publicación.** The title is written in Merriweather straight on the paper, without a field frame. The editor toolbar scrolls in one row on the phone. Alert options carry a label only, and the body shows no word count.
 
 ### Configuración y administración
 
-Each panel is a sheet with a title and, at most, one short note. Accounts show the role inside the select that changes it, never as a second column. An archived period only says "Archivado".
+Each panel is a sheet with a title and, at most, one short note. "Avisos" lists only the channels that are really sent. The session list ends with a single "Cerrar todas las sesiones". Accounts show the role inside the select that changes it, never as a second column. An archived period only says "Archivado".
 
 ### Agenda
 
@@ -383,15 +385,31 @@ Show up to three upcoming dates as rows of one sheet: day, title with its course
 
 Ayuda, contacto, preguntas frecuentes y políticas son documentos de lectura: cabecera con la marca y "Volver al portal" como botón secundario, y una hoja de 48 por 56px de padding con títulos de 34px, párrafos de 16px con interlineado 1.65 y medida de 68ch. El índice de cláusulas es una rejilla tranquila sobre el escritorio con destinos de 32px. La página 404 y el error del sistema usan la misma hoja: título de 30px, una explicación breve y dos acciones, la principal en azul.
 
+### Vocabulario y texto
+
+| Concepto                          | Término en pantalla               |
+| :-------------------------------- | :-------------------------------- |
+| Asignatura en la que se participa | Ramo ("Mis ramos", nunca "curso") |
+| Pantalla inicial                  | Inicio                            |
+| Persona que enseña                | Docente                           |
+| Nivel de acceso de una cuenta     | Rol                               |
+| Tono de un ramo                   | Color                             |
+
+Join facts with a comma, a preposition or a line of their own, never with a middle dot. A button names what it saves: "Guardar datos", "Guardar evaluaciones". A tab already names its content, so its heading is `sr-only` when it would repeat the label.
+
+### Estado en la dirección
+
+Tabs and filters live in the URL, so a reload, a shared link or the back button lands on the same view: `tab` in the classroom and in "Administrar ramos", `modo` in the calendar and `filtro` in "Avisos y mensajes" and Participantes. The default value leaves no parameter, and changing screen or course clears them.
+
 ### Estados como texto
 
 Rol, estado de período, estado de corrección, tipo de recurso, tramo de beneficio y suma de ponderaciones se escriben como texto de 13px: neutro para lo descriptivo, verde (`state-ok`) para lo correcto, abierto o al día, ámbar (`state-pending`) para lo pendiente, como "Por responder", y `danger` para lo vencido. No se dibujan como píldoras. Las acciones de contenido ("Modificar", "Eliminar") quedan visibles en cada publicación; "Eliminar" se separa 24px, va en `danger` y siempre pide confirmación en línea.
 
 ### Calendar
 
-**Agenda y línea de tiempo.** La cabecera de página lleva "Calendario", un resumen de una línea del período visible y "Nuevo bloque". Debajo, una barra de una sola línea: "Hoy", flechas de período, el título del rango (que abre el selector de fecha) y el conmutador de vista. A la izquierda, una columna de 272px sobre el escritorio, como el riel, con el mes mínimo, "Lo que viene" y "Ramos"; a la derecha, la hoja de la vista. "Lo que viene" lista las evaluaciones y entregas de los próximos 28 días (máximo 8) sobre la misma columna: marca de separador, título en una línea y, debajo, ramo y cuenta regresiva en `danger` si es hoy o pronto y la acción "Planificar estudio", que en escritorio aparece al pasar o enfocar la fila. "Ramos" filtra por sección en filas de 34px; un ramo oculto pasa a tinta tenue y su marca queda como contorno de 1.5px en su tono. La columna se pliega a mano, la elección se guarda en el dispositivo y desaparece sola cuando el contenedor `planner` mide menos de 880px.
+**Agenda y línea de tiempo.** La cabecera de página lleva "Calendario" y "Nuevo bloque". Debajo, una barra de una sola línea: "Hoy", flechas de período, el título del rango (que abre el selector de fecha) y el conmutador de vista. A la izquierda, una columna de 272px sobre el escritorio, como el riel, con el mes mínimo, "Lo que viene" y "Ramos"; a la derecha, la hoja de la vista. "Lo que viene" lista las evaluaciones y entregas de los próximos 28 días (máximo 8) sobre la misma columna: marca de separador, título en una línea y, debajo, ramo y cuenta regresiva en `danger` si es hoy o pronto y la acción "Planificar estudio", que en escritorio aparece al pasar o enfocar la fila. "Ramos" filtra por sección en filas de 34px; un ramo oculto pasa a tinta tenue y su marca queda como contorno de 1.5px en su tono. La columna se pliega a mano, la elección se guarda en el dispositivo y desaparece sola cuando el contenedor `planner` mide menos de 880px.
 
-**Vistas.** Día, semana, mes y una agenda continua de cuatro semanas; la vista elegida se guarda en el dispositivo. El conmutador es un relleno tranquilo fuerte con la opción elegida como hoja de control.
+**Vistas.** Día, semana, mes y una agenda continua de cuatro semanas; la vista elegida se guarda en el dispositivo y en la dirección (`modo`), que manda al abrir un enlace. El conmutador es un relleno tranquilo fuerte con la opción elegida como hoja de control.
 
 **Cuadrícula horaria.** De 08:00 a 21:00, filas de 48px y canal de horas de 58px. Las horas y las medias horas, más tenues, se dibujan con gradientes en `--planner-line` (tinta al 7.5%). La cabecera de días y la franja de entregas quedan fijas dentro del desplazamiento: evaluaciones y entregas son chips de 24px en `--tone-wash` (`--tone-wash-strong` para evaluaciones), nunca bloques entre las horas, y la franja se pliega. Hoy lleva su número en un círculo azul de 34px y un velo azul tenue en la columna; los fines de semana, un gris aún más tenue. La hora actual es una línea `danger` de 2px con un punto de 10px, por debajo de los bloques, y una píldora `danger` con la hora en el canal. La parte transcurrida de hoy queda bajo un velo del escritorio al 60%. Una hora libre muestra velo azul y un signo más al pasar o enfocar.
 
@@ -403,7 +421,7 @@ Rol, estado de período, estado de corrección, tipo de recurso, tramo de benefi
 
 **Popovers.** Creación rápida (344px), detalle académico (328px), selector de fecha (300px) y atajos (288px) usan la capa superior nativa: hoja con radio `lg` y sombra flotante, sin fondo que bloquee. La creación rápida abre junto al rango elegido; el detalle académico ofrece "Ir al aula" y "Planificar estudio".
 
-**Teléfono.** Hasta 767px el `h1` queda oculto a la vista y el resumen desaparece; el título del rango pasa a barra de aplicación (18px, peso 700) al frente de la barra y el conmutador ocupa su propia fila. "Nuevo bloque" se convierte en un botón flotante de 56px con radio `xl` y sombra azulada sobre la navegación inferior. La vista de día suma una tira semanal (abreviatura de 11px, número de 17px en círculo de 38px y puntos de 5px por ramo; el día elegido en `primary-tint`, hoy en azul pleno) y oculta la cabecera de la cuadrícula, porque la tira ya nombra el día. Las filas miden 54px y el canal 46px; la semana compacta baja el canal a 38px, usa 10px en zona, horas y abreviaturas y reduce los chips al icono. En el mes las celdas miden 54px, los eventos pasan a puntos de 5px y la selección pasa al número. Los popovers se vuelven hojas inferiores a todo el ancho, de 88dvh como máximo, con radio `xl` arriba, agarradera de 36 por 4px y fondo oscurecido al 32%; sus acciones crecen a 44px. Crear un bloque abre directamente el diálogo completo.
+**Teléfono.** Hasta 767px el `h1` queda oculto a la vista; el título del rango pasa a barra de aplicación (18px, peso 700) al frente de la barra y el conmutador ocupa su propia fila. "Nuevo bloque" se convierte en un botón flotante de 56px con radio `xl` y sombra azulada sobre la navegación inferior. La vista de día suma una tira semanal (abreviatura de 11px, número de 17px en círculo de 38px y puntos de 5px por ramo; el día elegido en `primary-tint`, hoy en azul pleno) y oculta la cabecera de la cuadrícula, porque la tira ya nombra el día. Las filas miden 54px y el canal 46px; la semana compacta baja el canal a 38px, usa 10px en zona, horas y abreviaturas y reduce los chips al icono. En el mes las celdas miden 54px, los eventos pasan a puntos de 5px y la selección pasa al número. Los popovers se vuelven hojas inferiores a todo el ancho, de 88dvh como máximo, con radio `xl` arriba, agarradera de 36 por 4px y fondo oscurecido al 32%; sus acciones crecen a 44px. Crear un bloque abre directamente el diálogo completo.
 
 **Controles.** `--planner-control` mide 36px con puntero fino y 44px con puntero grueso (Hoy, flechas, rango y conmutador); los días del mes mínimo pasan de 32 a 40px.
 
@@ -421,7 +439,7 @@ Rol, estado de período, estado de corrección, tipo de recurso, tramo de benefi
 
 **La Regla del Punto Donde Cabe.** La columna inicial de 10px con el punto azul de 9px existe sólo donde una fila puede estar sin leer: el directorio de conversaciones y la campana. Las filas del historial de avisos, que siempre están leídas, no reservan esa columna. El punto lleva nombre accesible ("Sin leer", "No leído").
 
-**Conversación.** Desde 768px la rejilla abre una segunda columna de `clamp(340px, 38%, 440px)` a 24px del historial: una hoja fija bajo la cabecera, con radio `xl`, sombra de hoja levantada y alto `min(100dvh - cabecera - 48px, 900px)`. Su cabecera de 68px va en `--tone-wash`: marca de 38px sobre blanco, título de 16px peso 650 y contexto de 12.5px, en `--tone-ink`. El historial es escritorio (`--paper`), y sobre él las entrantes son hojas blancas con sombra de burbuja y las propias, azul UBB con texto blanco y selección invertida; texto de 15px con interlineado 1.45. Los mensajes del mismo autor con menos de 10 minutos entre sí forman una tanda (82% de ancho, 86% en el teléfono; 3px entre burbujas y 14px entre tandas), y la tanda ajena lleva el nombre del autor a 12px peso 600. Cada día abre con un separador fijo centrado (12px, 600, sobre una píldora del color del escritorio) y "Mensajes nuevos" (12px, 650, azul) precede al primer mensaje ajeno sin leer. Bajo cada tanda, la hora del último mensaje a 11.5px, con " · Enviado" en la última propia ya entregada; mientras se envía, la burbuja baja a opacidad 0.62 con "Enviando…". Un círculo de 36px con hoja levantada baja al último mensaje.
+**Conversación.** Desde 768px la rejilla abre una segunda columna de `clamp(340px, 38%, 440px)` a 24px del historial: una hoja fija bajo la cabecera, con radio `xl`, sombra de hoja levantada y alto `min(100dvh - cabecera - 48px, 900px)`. Su cabecera de 68px va en `--tone-wash`: marca de 38px sobre blanco, título de 16px peso 650 y contexto de 12.5px, en `--tone-ink`. El historial es escritorio (`--paper`), y sobre él las entrantes son hojas blancas con sombra de burbuja y las propias, azul UBB con texto blanco y selección invertida; texto de 15px con interlineado 1.45. Los mensajes del mismo autor con menos de 10 minutos entre sí forman una tanda (82% de ancho, 86% en el teléfono; 3px entre burbujas y 14px entre tandas), y la tanda ajena lleva el nombre del autor a 12px peso 600. Cada día abre con un separador fijo centrado (12px, 600, sobre una píldora del color del escritorio) y "Mensajes nuevos" (12px, 650, azul) precede al primer mensaje ajeno sin leer. Bajo cada tanda, la hora del último mensaje a 11.5px, con ", enviado" en la última propia ya entregada; mientras se envía, la burbuja baja a opacidad 0.62 con "Enviando…". Un círculo de 36px con hoja levantada baja al último mensaje.
 
 **Compositor.** Campo nativo con borde de 1px en `control-border`, radio `xl`, 15px (16px en el teléfono para que el sistema no amplíe) que crece con `field-sizing: content` de 42 a 168px; sin ese soporte, `@supports not (field-sizing: content)` lo fija en 86px. Enviar es un círculo azul de 42px que, desactivado, pasa a relleno tranquilo fuerte. Con puntero fino Enter envía y Mayús + Enter agrega una línea, y sólo entonces se muestra esa pista; con puntero grueso Enter siempre agrega una línea. Los errores van en `danger-wash` con icono `danger`.
 
@@ -469,6 +487,7 @@ Motion explains continuity and confirms an action. It never decorates and never 
 - **Don't** dibujar líneas divisorias entre cabecera, riel, pie o filas. Inside this scope `--border-hairline` is transparent; only tables written in course content restore it.
 - **Don't** repeat a fact on the same screen: a count in the title and again in the summary, a state as text and again as a disabled action, an email in two panels.
 - **Don't** poner rótulos pequeños en mayúsculas, píldoras de etiqueta ni textos sobre los títulos.
+- **Don't** separate facts with "·", number a list whose order means nothing, or add tiles of figures above the table that already holds them.
 - **Don't** usar `transition: all`, gradientes de texto, resplandores saturados ni emojis como iconos; los iconos son de `@phosphor-icons/react`.
 - Keep content still on hover. A small shift of a directional icon can clarify a destination.
 - **Don't** afirmar conformidad WCAG por estas capturas o comprobaciones automáticas; la auditoría integral sigue pendiente.

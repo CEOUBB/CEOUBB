@@ -127,7 +127,7 @@ export function GradeHistoryDialog({
       </div>
       <div className={styles.notice}>
         <LockKey aria-hidden="true" size={16} />
-        <span>Registro de solo lectura · Hora de Chile (Santiago)</span>
+        <span>Solo lectura, en hora de Chile (Santiago)</span>
       </div>
       <HistoryPage
         key={`${sectionId}:${selection.studentId}:${selection.gradeItemId}:${cursor}:${revision}`}

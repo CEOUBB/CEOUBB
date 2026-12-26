@@ -14,7 +14,6 @@ import type { CalendarView } from "../../../lib/planner";
 import { dayOf, weekdayOf } from "../../../lib/portal-utils";
 import { VIEWS, longDate, rectOf } from "./calendar-constants";
 import type { AnchorRect } from "./calendar-constants";
-import { Line } from "../skeleton-bones";
 import { useSwipe } from "./usePlannerDrag";
 
 const STEP_LABEL: Record<CalendarView, [string, string]> = {
@@ -25,13 +24,11 @@ const STEP_LABEL: Record<CalendarView, [string, string]> = {
 };
 
 export function CalendarHeader({
-  summary,
   loaded,
   shortcutsRef,
   onCreate,
   onShortcuts,
 }: {
-  summary: string;
   loaded: boolean;
   shortcutsRef: RefObject<HTMLButtonElement | null>;
   onCreate: () => void;
@@ -39,21 +36,12 @@ export function CalendarHeader({
 }) {
   return (
     <header className="page-head planner-bar">
-      <div className="planner-lead">
-        <h1>Calendario</h1>
-        <p className="num">
-          {loaded ? (
-            summary
-          ) : (
-            <>
-              <span className="sr-only" role="status">
-                Sincronizando bloques…
-              </span>
-              <Line quiet w="15em" />
-            </>
-          )}
+      <h1>Calendario</h1>
+      {!loaded && (
+        <p className="sr-only" role="status">
+          Sincronizando bloques…
         </p>
-      </div>
+      )}
       <div className="planner-actions">
         <button
           aria-keyshortcuts="Shift+?"

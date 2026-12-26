@@ -194,7 +194,7 @@ export async function portalScenario(
       const bottomNav = page.locator(".mobile-nav");
 
       if (await bottomNav.isVisible()) {
-        await bottomNav.getByRole("button", { name: "Cursos", exact: true }).click();
+        await bottomNav.getByRole("button", { name: "Ramos", exact: true }).click();
         await expect(page.getByRole("dialog", { name: "Mis ramos" })).toBeVisible();
       } else {
         const toggle = page.getByRole("button", { name: /^(Abrir|Cerrar) el menú$/ });
@@ -230,12 +230,12 @@ export async function portalScenario(
       await expect(page.getByRole("button", { name: "Nuevo aviso", exact: true })).toHaveCount(0);
       await expect(page.getByRole("button", { name: "Editar página", exact: true })).toHaveCount(0);
     } else if (id === "courses.filter-empty") {
-      await page.getByRole("button", { name: "Filtrar cursos" }).click();
-      await expect(page.getByRole("searchbox", { name: "Filtrar cursos" })).toBeFocused();
-      await page.getByRole("searchbox", { name: "Filtrar cursos" }).fill("no-such-qa-course");
+      await page.getByRole("button", { name: "Filtrar ramos" }).click();
+      await expect(page.getByRole("searchbox", { name: "Filtrar ramos" })).toBeFocused();
+      await page.getByRole("searchbox", { name: "Filtrar ramos" }).fill("no-such-qa-course");
       await expect(page.locator(".course-card")).toHaveCount(0);
-      await expect(page.getByRole("button", { name: "Ver todos los cursos" })).toBeVisible();
-      await expect(page.getByRole("searchbox", { name: "Filtrar cursos" })).toHaveValue(
+      await expect(page.getByRole("button", { name: "Ver todos los ramos" })).toBeVisible();
+      await expect(page.getByRole("searchbox", { name: "Filtrar ramos" })).toHaveValue(
         "no-such-qa-course"
       );
     } else if (id === "courses.agenda" || id === "courses.agenda-cold") {
@@ -259,7 +259,7 @@ export async function portalScenario(
             .filter({ visible: true })
             .first()
         ).toBeVisible();
-        await navigate(page, "Área personal");
+        await navigate(page, "Inicio");
       }
       const agenda = page.locator(".dashboard-agenda");
       await expect(agenda.getByRole("heading", { name: "Próximas entregas" })).toBeVisible();
@@ -272,7 +272,7 @@ export async function portalScenario(
       await expect(
         page.getByRole("heading", { name: "QA Aula activa", exact: true, level: 1 })
       ).toBeVisible();
-      await navigate(page, "Área personal");
+      await navigate(page, "Inicio");
       await expect(agenda.getByRole("listitem")).not.toHaveCount(0);
     } else {
       const entry = page.getByRole("button", { name: "Entrar al aula de QA Aula activa" });
@@ -346,6 +346,8 @@ export async function portalScenario(
       await expect(page.getByRole("region", { name: "Horario semanal" })).toBeVisible();
     } else if (id === "calendar.month") {
       await page.getByRole("button", { name: "Mes", exact: true }).click();
+      await expect(page).toHaveURL(/modo=month/);
+      await page.reload();
       await expect(page.locator(".planner-month")).toBeVisible();
     } else if (id === "calendar.day") {
       await page.getByRole("button", { name: "Día", exact: true }).click();
@@ -356,7 +358,7 @@ export async function portalScenario(
           .locator(".planner-upcoming-open")
           .filter({ hasText: "Informe individual QA" });
         await expect(report).toHaveCount(1);
-        await expect(report).toHaveAttribute("aria-label", /Entrega · 40% de la nota/);
+        await expect(report).toHaveAttribute("aria-label", /Entrega, 40% de la nota/);
       }
     } else if (id === "calendar.agenda") {
       await page.getByRole("button", { name: "Agenda", exact: true }).click();
@@ -377,8 +379,10 @@ export async function portalScenario(
       const planner = page.locator(".planner");
       const column = page.locator(".planner-col");
       await expect(planner).not.toHaveAttribute("aria-busy", "true");
-      await page.keyboard.press("a");
-      await expect(planner).toHaveAttribute("data-view", "agenda");
+      await expect(async () => {
+        await page.keyboard.press("a");
+        await expect(planner).toHaveAttribute("data-view", "agenda", { timeout: 500 });
+      }).toPass();
       await page.keyboard.press("d");
       await expect(column).toHaveAttribute("data-day", "2026-09-22");
       await page.keyboard.press("j");
@@ -476,9 +480,7 @@ export async function portalScenario(
       await expect(page.locator(".teacher-manager-status")).not.toBeEmpty();
     else if (id === "teacher.create") {
       await page.getByRole("button", { name: "Crear ramo", exact: true }).click();
-      await expect(
-        page.getByRole("heading", { name: "Datos académicos esenciales" })
-      ).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Crear ramo" })).toBeVisible();
     } else {
       await page
         .getByRole("complementary", { name: "Ramos administrados" })
@@ -562,7 +564,7 @@ export async function portalScenario(
     if (id === "admin.role-error") {
       await navigate(page, "Administración");
       const role = page.getByRole("combobox", {
-        name: "Cambiar rango de Estudiante QA",
+        name: "Cambiar rol de Estudiante QA",
         exact: true,
       });
       await expect(role).toBeVisible();

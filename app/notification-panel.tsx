@@ -121,7 +121,7 @@ function NotificationGroup({
               <span className="notification-copy">
                 <strong>{item.title}</strong>
                 <small>
-                  {item.courseName} · {item.excerpt}
+                  {item.courseName}: {item.excerpt}
                 </small>
               </span>
               <time className="notification-time num" dateTime={item.createdAt}>

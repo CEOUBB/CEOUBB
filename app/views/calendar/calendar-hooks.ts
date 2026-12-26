@@ -18,25 +18,6 @@ const UPCOMING_DAYS = 28;
 const UPCOMING_LIMIT = 8;
 const ALL_TIME = { from: "0000-01-01", to: "9999-12-31" };
 
-function plural(count: number, one: string, many: string): string {
-  return `${count} ${count === 1 ? one : many}`;
-}
-
-function periodSummary(items: PlannerItem[]): string {
-  const evaluations = items.filter((item) => item.kind === "evaluation").length;
-  const deliveries = items.filter((item) => item.kind === "deadline").length;
-  const blocks = items.length - evaluations - deliveries;
-  return (
-    [
-      evaluations > 0 && plural(evaluations, "evaluación", "evaluaciones"),
-      deliveries > 0 && plural(deliveries, "entrega", "entregas"),
-      blocks > 0 && plural(blocks, "bloque", "bloques"),
-    ]
-      .filter(Boolean)
-      .join(" · ") || "Sin actividades en este período"
-  );
-}
-
 // Implements: REQ-CEO72-04 — un listener paginado por rango cargado; el día carga su semana para la tira.
 export function useCalendarData({
   courses,
@@ -125,9 +106,6 @@ export function useCalendarData({
       ),
     [loadDays, byDay]
   );
-  const first = days[0];
-  const last = days[days.length - 1];
-  const summary = periodSummary(items.filter((item) => item.date >= first && item.date <= last));
   const setCompleted = useCallback(
     (id: string, completed: boolean) =>
       setPersonal((current) =>
@@ -136,7 +114,7 @@ export function useCalendarData({
     []
   );
 
-  return { days, loadDays, loaded, items, marks, upcoming, byDay, tones, summary, setCompleted };
+  return { days, loadDays, loaded, items, marks, upcoming, byDay, tones, setCompleted };
 }
 
 export function useBlockActions({

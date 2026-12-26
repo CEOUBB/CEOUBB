@@ -25,12 +25,10 @@ export const NOTIFICATION_MODES = [
   {
     value: "push",
     label: "Publicar y alertar",
-    description: "Envía una notificación push a Android y Web.",
   },
   {
     value: "silent",
     label: "Publicar en silencio",
-    description: "El contenido aparece en el aula sin interrumpir al curso.",
   },
 ] as const;
 

@@ -3,7 +3,7 @@
 import { useEffect, useReducer, useState, type FormEvent } from "react";
 import { useQueryState, parseAsStringLiteral } from "nuqs";
 import { teacherTabs } from "../../lib/search-params";
-import { ArrowRight, BookOpenText, Plus, Trash, UserPlus, X } from "@phosphor-icons/react";
+import { ArrowRight, BookOpenText, Plus, Trash, UserPlus } from "@phosphor-icons/react";
 import {
   COURSE_MODALITIES,
   COURSE_TONES,
@@ -61,7 +61,6 @@ type TeacherCoursesAction =
   | { type: "SELECT_COURSE"; id: string }
   | { type: "SET_TAB"; tab: ManagerTab }
   | { type: "SET_CREATING"; creating: boolean }
-  | { type: "TOGGLE_CREATING" }
   | { type: "COURSE_CREATED"; course: ManagedCourse }
   | { type: "COURSE_UPDATED"; course: ManagedCourse };
 
@@ -105,8 +104,6 @@ function teacherCoursesReducer(
       return { ...state, tab: action.tab };
     case "SET_CREATING":
       return { ...state, creating: action.creating };
-    case "TOGGLE_CREATING":
-      return { ...state, creating: !state.creating };
     case "COURSE_CREATED":
       return {
         ...state,
@@ -120,7 +117,7 @@ function teacherCoursesReducer(
       return {
         ...state,
         courses: state.courses.map((item) => (item.id === action.course.id ? action.course : item)),
-        status: "La ficha del ramo quedó actualizada.",
+        status: "Los datos del ramo quedaron actualizados.",
       };
     default:
       return state;
@@ -203,19 +200,17 @@ export function TeacherCoursesView({
     <section className="teacher-manager">
       <header className="teacher-manager-hero">
         <h1>Administrar ramos</h1>
-        <button
-          aria-expanded={creating}
-          className={`${creating ? "secondary-button" : "primary-button"} teacher-create-trigger`}
-          onClick={() => dispatch({ type: "TOGGLE_CREATING" })}
-          type="button"
-        >
-          {creating ? (
-            <X aria-hidden="true" size={16} weight="bold" />
-          ) : (
+        {!creating && (loading || courses.length > 0) && (
+          <button
+            className="secondary-button teacher-create-trigger"
+            disabled={loading}
+            onClick={() => dispatch({ type: "SET_CREATING", creating: true })}
+            type="button"
+          >
             <Plus aria-hidden="true" size={16} weight="bold" />
-          )}
-          {creating ? "Cerrar formulario" : "Crear ramo"}
-        </button>
+            Crear ramo
+          </button>
+        )}
       </header>
 
       {creating && (
@@ -231,7 +226,7 @@ export function TeacherCoursesView({
         {status}
       </p>
 
-      {loading ? (
+      {creating ? null : loading ? (
         <TeacherCoursesBodySkeleton />
       ) : courses.length === 0 ? (
         <div className="teacher-manager-empty">
@@ -251,8 +246,7 @@ export function TeacherCoursesView({
         <div className="teacher-manager-layout resolve">
           <aside className="teacher-course-list" aria-label="Ramos administrados">
             <div className="teacher-course-list-head">
-              <span>Mis secciones</span>
-              <span className="num">{courses.length}</span>
+              <h2>Mis ramos</h2>
             </div>
             {courses.map((course) => (
               <button
@@ -267,7 +261,7 @@ export function TeacherCoursesView({
                 <span>
                   <strong>{course.name}</strong>
                   <small>
-                    {course.code} · Sección {course.section}
+                    {course.code}, sección {course.section}
                   </small>
                 </span>
               </button>
@@ -283,7 +277,7 @@ export function TeacherCoursesView({
                 <div>
                   <h2>{selected.name}</h2>
                   <p className="num">
-                    {selected.code} · Sección {selected.section} · {selected.period}
+                    {selected.code}, sección {selected.section}, {selected.period}
                   </p>
                 </div>
                 <button
@@ -386,7 +380,7 @@ function CreateCourseForm({
       return;
     }
     setWorking(true);
-    setStatus("Creando la sección…");
+    setStatus("Creando el ramo…");
     try {
       const course = await createManagedCourse({
         code,
@@ -415,7 +409,7 @@ function CreateCourseForm({
       style={{ "--course-tone": courseToneValue(tone) } as React.CSSProperties}
     >
       <div className="teacher-form-heading">
-        <h2>Datos académicos esenciales</h2>
+        <h2>Crear ramo</h2>
         {period && <p>{period.label}</p>}
       </div>
       <div className="teacher-form-grid">
@@ -519,7 +513,7 @@ function CreateCourseForm({
           Cancelar
         </button>
         <button className="primary-button" disabled={working} type="submit">
-          {working ? "Creando…" : "Crear sección"}
+          {working ? "Creando…" : "Crear ramo"}
         </button>
       </div>
     </form>
@@ -541,7 +535,7 @@ function CourseDataForm({
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setWorking(true);
-    setStatus("Guardando ficha…");
+    setStatus("Guardando datos…");
     const values = new FormData(event.currentTarget);
     const modality = COURSE_MODALITIES.find((value) => value === values.get("modality"));
     const input: UpdateTeacherCourseInput = {
@@ -554,9 +548,9 @@ function CourseDataForm({
     try {
       const updated = await updateManagedCourse(course.id, input);
       await onUpdated(updated);
-      setStatus("Ficha actualizada.");
+      setStatus("Datos actualizados.");
     } catch (cause) {
-      setStatus(message(cause, "No fue posible actualizar la ficha."));
+      setStatus(message(cause, "No fue posible actualizar los datos."));
     } finally {
       setWorking(false);
     }
@@ -595,7 +589,7 @@ function CourseDataForm({
           {status}
         </p>
         <button className="primary-button" disabled={working} type="submit">
-          {working ? "Guardando…" : "Guardar ficha"}
+          {working ? "Guardando…" : "Guardar datos"}
         </button>
       </div>
     </form>
@@ -651,7 +645,7 @@ function CourseEvaluations({ course }: { course: ManagedCourse }) {
     <section className="teacher-config-panel">
       <div className="teacher-panel-intro">
         <h3 className="sr-only">Evaluaciones</h3>
-        <p>Define el esquema completo; la suma debe ser exactamente 100%.</p>
+        <p>Las ponderaciones deben sumar 100%.</p>
       </div>
       {loading && <GradebookEditorSkeleton />}
       {error && (
@@ -822,7 +816,7 @@ function TonePicker({
 }) {
   return (
     <fieldset className="teacher-tone-picker teacher-field-full">
-      <legend>Identidad visual</legend>
+      <legend>Color</legend>
       {COURSE_TONES.map((tone) => (
         <label key={tone} style={{ "--course-tone": courseToneValue(tone) } as React.CSSProperties}>
           <input

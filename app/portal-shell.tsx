@@ -291,7 +291,7 @@ export const PortalHeader = memo(function PortalHeader({
         <SidebarSimple size={21} weight={sidebarOpen ? "fill" : "regular"} aria-hidden="true" />
       </button>
       <button
-        aria-label="Centro de Estudio UBB · ir al área personal"
+        aria-label="Centro de Estudio UBB, ir al inicio"
         className="app-brand"
         onClick={onHome}
         type="button"
@@ -374,9 +374,8 @@ export const PortalHeader = memo(function PortalHeader({
             <CaretDown className="account-caret" size={13} weight="bold" aria-hidden="true" />
           </summary>
           <div className="account-popover">
-            <strong>
-              {user.name} · {roleLabel(user.role)}
-            </strong>
+            <strong>{user.name}</strong>
+            <span>{roleLabel(user.role)}</span>
             <span>{user.email}</span>
             {onManageCourses && (
               <button
@@ -486,7 +485,7 @@ export const PortalSidebar = memo(function PortalSidebar({
               aria-current={active ? "page" : undefined}
               className={active ? "side-item active" : "side-item"}
               key={course.id}
-              title={`${course.name} · ${course.code} · Sección ${course.section}`}
+              title={`${course.name}, ${course.code}, sección ${course.section}`}
               onClick={() => navigateTo(course.id, () => openCourse(course))}
               style={{ "--course-tone": course.tone } as React.CSSProperties}
               type="button"
@@ -498,7 +497,7 @@ export const PortalSidebar = memo(function PortalSidebar({
                 <span className="side-name">{course.name}</span>
                 {(coursesByName.get(course.name)?.length ?? 0) > 1 && (
                   <small>
-                    {course.code} · Sección {course.section}
+                    {course.code}, sección {course.section}
                   </small>
                 )}
               </span>

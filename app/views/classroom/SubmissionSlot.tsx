@@ -245,8 +245,8 @@ function FileUploadRow({
                 className={`mt-0.5 text-xs text-[var(--text-muted)] num ${classNames?.meta ?? ""}`}
               >
                 {formatBytes(item.size)}
-                {item.sha256 && ` · SHA-256: ${item.sha256.slice(0, 12)}`}
-                {status === "error" && item.error ? ` · ${item.error}` : null}
+                {item.sha256 && `, SHA-256: ${item.sha256.slice(0, 12)}`}
+                {status === "error" && item.error ? `. ${item.error}` : null}
               </p>
             </div>
 
@@ -636,7 +636,7 @@ function SubmissionReceiptDetails({ receipt }: { receipt: StudentSubmission }) {
       {receipt.memberIds.length > 1 && (
         <span>
           Equipo de {receipt.memberIds.length}
-          {uploader ? ` · entregó ${uploader}` : ""}
+          {uploader ? `, entregó ${uploader}` : ""}
         </span>
       )}
       {receipt.sha256 && (

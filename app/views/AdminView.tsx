@@ -14,7 +14,6 @@ import {
 } from "../../lib/portal-utils";
 import type { AcademicPeriodSummary, User } from "../../lib/portal-utils";
 import { AccountRowsSkeleton, PeriodListSkeleton } from "./ViewSkeletons";
-import { Line } from "./skeleton-bones";
 
 function AdminPeriodsSection({
   periods,
@@ -91,7 +90,7 @@ function AdminAccountsTable({
     <div className="admin-table">
       <div className="admin-head">
         <span>Cuenta</span>
-        <span>Rango</span>
+        <span>Rol</span>
       </div>
       {accounts.length === 0 && loading && <AccountRowsSkeleton />}
       {accounts.length === 0 && !loading && (
@@ -142,14 +141,14 @@ function AdminAccountsTable({
                       <span className="role-chip">{roleLabel(account.role)}</span>
                     ) : (
                       <select
-                        aria-label={`Cambiar rango de ${account.name}`}
+                        aria-label={`Cambiar rol de ${account.name}`}
                         value={account.role}
                         onChange={(event) =>
                           onChangeRole(account.id, event.target.value as "teacher" | "student")
                         }
                       >
                         <option value="student">Estudiante</option>
-                        <option value="teacher">Profesor UBB</option>
+                        <option value="teacher">Docente</option>
                       </select>
                     )}
                   </div>
@@ -208,7 +207,6 @@ function AdminPagination({
 // Implements: REQ-PERF-05, REQ-TOAST-01, REQ-URL-01, REQ-VIRT-01
 export function AdminView() {
   const [accounts, setAccounts] = useState<User[]>([]);
-  const [total, setTotal] = useState(0);
   const [page, setPage] = useQueryState(
     "page",
     parseAsInteger.withDefault(1).withOptions({ shallow: true })
@@ -229,12 +227,10 @@ export function AdminView() {
       try {
         const result = await loadAdminUsers(targetPage, 50, query);
         setAccounts(result.users);
-        setTotal(result.total);
         setPage(result.page);
         setTotalPages(result.totalPages);
       } catch {
         setAccounts([]);
-        setTotal(0);
         setTotalPages(1);
         toast.error("No fue posible cargar las cuentas de usuario.");
       } finally {
@@ -258,7 +254,6 @@ export function AdminView() {
         .then((result) => {
           if (active) {
             setAccounts(result.users);
-            setTotal(result.total);
             setPage(result.page);
             setTotalPages(result.totalPages);
           }
@@ -268,7 +263,6 @@ export function AdminView() {
 
           if (active) {
             setAccounts([]);
-            setTotal(0);
             setTotalPages(1);
             toast.error("No fue posible cargar las cuentas de usuario.");
           }
@@ -349,20 +343,6 @@ export function AdminView() {
     <section>
       <div className="page-head lead">
         <h1>Administración de cuentas</h1>
-        {/* Implements: REQ-DELIB-02 */}
-        <p>
-          {loading && total === 0 ? (
-            <span>
-              <Line quiet w="10em" />
-            </span>
-          ) : (
-            <span>
-              <b className="num">{total}</b>{" "}
-              {total === 1 ? "cuenta registrada" : "cuentas registradas"}
-              {searchQuery.trim() ? " (filtradas)" : ""}
-            </span>
-          )}
-        </p>
       </div>
 
       <AdminPeriodsSection

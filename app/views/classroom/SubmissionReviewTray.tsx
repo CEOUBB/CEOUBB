@@ -243,7 +243,7 @@ export function SubmissionReviewTray({
             >
               {gradebook.map((entry) => (
                 <option key={entry.id} value={entry.id}>
-                  {entry.name} · {entry.weight}%
+                  {entry.name}, {entry.weight}%
                 </option>
               ))}
             </select>
@@ -441,7 +441,7 @@ function DocumentPane({ row }: { row: ReviewRow | undefined }) {
         <span>
           <b>{row.fileName}</b>
           <small className="num" title={row.sha256 ? `SHA-256: ${row.sha256}` : undefined}>
-            {formatBytes(row.size)} · {formatDateTime(row.submittedAt)}
+            {formatBytes(row.size)}, {formatDateTime(row.submittedAt)}
           </small>
           {/* Implements: REQ-TEAM-03, REQ-TEAM-04 */}
           {row.teamSize > 1 && (

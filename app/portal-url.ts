@@ -12,7 +12,7 @@ const SCREENS: ReadonlySet<string> = new Set<Screen>([
   "settings",
 ]);
 
-const SCREEN_SCOPED_PARAMS = ["q", "page", "busqueda", "tab"] as const;
+const SCREEN_SCOPED_PARAMS = ["q", "page", "busqueda", "tab", "filtro", "modo"] as const;
 
 export type CampusLocation = { screen: Screen; courseId: string | null };
 

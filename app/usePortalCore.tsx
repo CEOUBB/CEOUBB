@@ -628,7 +628,7 @@ export function usePortalCore(initialSession?: SessionState) {
       ? openedCourse.name
       : screen === "settings"
         ? SETTINGS_SCREEN_LABEL
-        : (views.find((item) => item.key === screen)?.label ?? "Área personal");
+        : (views.find((item) => item.key === screen)?.label ?? "Inicio");
 
   const paletteItems: PaletteItem[] = useMemo(
     () => [
@@ -663,7 +663,7 @@ export function usePortalCore(initialSession?: SessionState) {
       },
       {
         key: "list",
-        label: "Cursos",
+        label: "Ramos",
         Icon: Stack,
         active: screen === "course",
         opensSheet: true,

@@ -82,15 +82,15 @@ export function GradebookSettingsEditor({
       return;
     }
     setSaving(true);
-    setStatus({ text: "Guardando esquema de evaluaciones…", tone: "" });
+    setStatus({ text: "Guardando evaluaciones…", tone: "" });
     try {
       await saveGradebook(courseId, items, target);
       setDraftItems(null);
       setDraftExemption(null);
-      setStatus({ text: "Esquema guardado. Los estudiantes ya pueden verlo.", tone: "ok" });
+      setStatus({ text: "Evaluaciones guardadas. Los estudiantes ya pueden verlo.", tone: "ok" });
     } catch (cause) {
       setStatus({
-        text: cause instanceof Error ? cause.message : "No fue posible guardar el esquema.",
+        text: cause instanceof Error ? cause.message : "No fue posible guardar las evaluaciones.",
         tone: "bad",
       });
     } finally {
@@ -205,7 +205,7 @@ export function GradebookSettingsEditor({
           Agregar evaluación
         </button>
         <button className="primary-button" disabled={saving} onClick={save} type="button">
-          {saving ? "Guardando…" : "Guardar esquema"}
+          {saving ? "Guardando…" : "Guardar evaluaciones"}
         </button>
       </div>
       <p

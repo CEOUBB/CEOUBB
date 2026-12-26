@@ -19,9 +19,8 @@ import {
 } from "@phosphor-icons/react";
 import type { User } from "../../lib/portal-utils.ts";
 import {
-  CHANNELS_WITHOUT_SENDER,
+  AVAILABLE_CHANNELS,
   CHANNEL_LABELS,
-  NOTIFICATION_CHANNELS,
   cachedPreferences,
   loadPreferences,
   savePreferences,
@@ -583,7 +582,7 @@ function ProfilePhotoPanel({
 function AccountPanel({ user, onLogout }: { user: User; onLogout: () => void }) {
   const [sessions, setSessions] = useState<ActiveSession[] | null>(null);
   const [sessionsError, setSessionsError] = useState("");
-  const [revoking, setRevoking] = useState("");
+  const [revoking, setRevoking] = useState(false);
   const [confirmingDeletion, setConfirmingDeletion] = useState(false);
 
   // Implements: REQ-CFG-07, REQ-QMD-02
@@ -608,30 +607,26 @@ function AccountPanel({ user, onLogout }: { user: User; onLogout: () => void }) 
     };
   }, []);
   // Implements: REQ-CFG-07
-  async function onSessionRevoke(id: string) {
-    setRevoking(id);
+  async function closeAllSessions(id: string) {
+    setRevoking(true);
     setSessionsError("");
+
     try {
       const response = await fetch("/api/profile/sessions", {
         method: "DELETE",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ id }),
       });
+
       if (!response.ok) {
-        setSessionsError(await apiError(response, "No se pudo cerrar esa sesión."));
+        setSessionsError(await apiError(response, "No se pudieron cerrar las sesiones."));
         return;
       }
-      const data = (await response.json()) as { revoked: string; current: boolean };
-      if (data.current) {
-        onLogout();
-        return;
-      }
-      setSessions((current) => (current ?? []).filter((item) => item.id !== data.revoked));
-      toast.success("Se cerraron todas las sesiones. Vuelve a autenticarte con Google.");
+      onLogout();
     } catch (cause) {
-      setSessionsError(failureMessage(cause, "No se pudo cerrar esa sesión."));
+      setSessionsError(failureMessage(cause, "No se pudieron cerrar las sesiones."));
     } finally {
-      setRevoking("");
+      setRevoking(false);
     }
   }
   return (
@@ -640,7 +635,7 @@ function AccountPanel({ user, onLogout }: { user: User; onLogout: () => void }) 
         <h2 tabIndex={-1} id="settings-account-title">
           Cuenta y seguridad
         </h2>
-        <p className="settings-note">Tu rango depende de tu correo institucional.</p>
+        <p className="settings-note">Tu rol depende de tu correo institucional.</p>
       </div>
 
       <AccountFacts user={user} />
@@ -673,23 +668,11 @@ function AccountPanel({ user, onLogout }: { user: User; onLogout: () => void }) 
                 <strong>Iniciada el {formatSessionDate(session.createdAt)}</strong>
                 <small>Vence el {formatSessionDate(session.expiresAt)}</small>
               </div>
-              {session.current ? (
+              {session.current && (
                 <span className="settings-session-current">
                   <ShieldCheck aria-hidden="true" size={14} weight="fill" />
                   Sesión actual
                 </span>
-              ) : (
-                <button
-                  aria-describedby={describedBy(sessionsError && "settings-sessions-error")}
-                  aria-label={`Cerrar todas las sesiones, incluida la iniciada el ${formatSessionDate(session.createdAt)}`}
-                  className="settings-revoke"
-                  disabled={revoking === session.id}
-                  onClick={() => void onSessionRevoke(session.id)}
-                  type="button"
-                >
-                  <X aria-hidden="true" size={16} />
-                  {revoking === session.id ? "Cerrando…" : "Cerrar todas las sesiones"}
-                </button>
               )}
             </li>
           ))}
@@ -701,6 +684,18 @@ function AccountPanel({ user, onLogout }: { user: User; onLogout: () => void }) 
           <SignOut aria-hidden="true" size={18} />
           Cerrar sesión en este dispositivo
         </button>
+        {sessions && sessions.length > 1 && (
+          <button
+            aria-describedby={describedBy(sessionsError && "settings-sessions-error")}
+            className="secondary-button settings-logout"
+            disabled={revoking}
+            onClick={() => void closeAllSessions(sessions[0].id)}
+            type="button"
+          >
+            <X aria-hidden="true" size={18} />
+            {revoking ? "Cerrando…" : "Cerrar todas las sesiones"}
+          </button>
+        )}
       </div>
 
       {user.role === "owner" ? null : (
@@ -862,24 +857,18 @@ export function SettingsView({
             <span>Web</span>
             <span>Push móvil</span>
           </div>
-          {NOTIFICATION_CHANNELS.map((channel) => {
-            const pending = CHANNELS_WITHOUT_SENDER.includes(channel);
-            const noteId = pending ? `settings-channel-${channel}-note` : undefined;
+          {AVAILABLE_CHANNELS.map((channel) => {
             return (
               <div className="settings-channel" key={channel}>
                 <div className="settings-channel-copy">
                   <strong>{CHANNEL_LABELS[channel]}</strong>
-                  {pending ? <small id={noteId}>Aún no se envía.</small> : null}
                 </div>
                 <div className="settings-channel-toggles">
                   {CHANNEL_TARGETS.map((target) => (
                     <SettingsSwitch
                       busy={preferencesBusy}
                       checked={preferences.channels[channel][target.key]}
-                      description={describedBy(
-                        noteId,
-                        preferencesError && "settings-preferences-error"
-                      )}
+                      description={describedBy(preferencesError && "settings-preferences-error")}
                       id={`settings-channel-${channel}-${target.key}`}
                       key={target.key}
                       channel={CHANNEL_LABELS[channel]}

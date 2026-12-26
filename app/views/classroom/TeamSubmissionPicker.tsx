@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { UsersThree, X } from "@phosphor-icons/react";
+import { MagnifyingGlass, UsersThree, X } from "@phosphor-icons/react";
 import {
   PARTICIPANT_PAGE_LIMIT,
   loadParticipantDirectoryPage,
@@ -131,11 +131,12 @@ export function TeamSubmissionPicker({
 
       {!loading && !error && (
         <>
-          <label className="team-picker-search">
-            Buscar compañero
+          <label className="classroom-search-box">
+            <MagnifyingGlass aria-hidden="true" size={16} />
             <input
+              aria-label="Buscar compañero"
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Nombre o correo"
+              placeholder="Buscar por nombre o correo"
               type="search"
               value={query}
             />

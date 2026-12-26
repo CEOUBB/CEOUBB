@@ -10,7 +10,6 @@ import {
   FileText,
   FloppyDisk,
   Funnel,
-  Lock,
   MagnifyingGlass,
   PaperPlaneTilt,
   PencilSimple,
@@ -26,7 +25,6 @@ import {
   gradebookOverview,
   paginateSubmissions,
   prioritizedWork,
-  teacherCounters,
   validateReview,
   type ReviewFilter,
   type RubricPreview,
@@ -95,9 +93,7 @@ function ActivityFlow({ state }: { state: TeacherPreviewState }) {
           En corrección
         </span>
       </div>
-      <p className="grades-note">
-        {activity.title} · una sola definición alimenta agenda, entregas y libro de notas.
-      </p>
+      <p className="grades-note">{activity.title}</p>
       <ol className={styles.flowSteps} aria-label="Etapas de la actividad">
         {PROGRESS_STEPS.map((step, index) => (
           <li data-state={index < 3 ? "done" : index === 3 ? "active" : "pending"} key={step}>
@@ -127,17 +123,12 @@ function ActivityFlow({ state }: { state: TeacherPreviewState }) {
           <span style={{ transform: `scaleX(${ratio})` }} />
         </span>
       </div>
-      <p className={styles.safetyNote}>
-        <Lock size={18} weight="fill" aria-hidden="true" />
-        Las notas y los comentarios permanecen privados hasta que el docente los publica.
-      </p>
     </section>
   );
 }
 
 // Implements: REQ-DOC-04, REQ-DOC-07
 export function HomePanel({ state, onNavigate, onEditActivity, onCreate }: HomePanelProps) {
-  const counters = teacherCounters(state);
   const work = prioritizedWork(state);
   const nextActivity = state.activities
     .filter((activity) => ["open", "scheduled"].includes(activity.lifecycle))
@@ -150,7 +141,7 @@ export function HomePanel({ state, onNavigate, onEditActivity, onCreate }: HomeP
         <div>
           <h1>Buenos días, docente</h1>
           <p>
-            {state.section.name} · {state.section.section} · {state.section.period}
+            {state.section.name}, {state.section.section}, {state.section.period}
           </p>
         </div>
         <button className="primary-button" type="button" onClick={onCreate}>
@@ -165,9 +156,7 @@ export function HomePanel({ state, onNavigate, onEditActivity, onCreate }: HomeP
             <span className="next-eval-month">{MONTHS[nextDue.getMonth()]}</span>
           </span>
           <span className="next-eval-title">{nextActivity.title}</span>
-          <span className="next-eval-meta">
-            Próximo vencimiento · {formatDateTime(nextActivity.dueAt)} · visible para estudiantes
-          </span>
+          <span className="next-eval-meta">Vence el {formatDateTime(nextActivity.dueAt)}</span>
           <button
             className="next-eval-action"
             type="button"
@@ -178,23 +167,7 @@ export function HomePanel({ state, onNavigate, onEditActivity, onCreate }: HomeP
         </div>
       )}
 
-      <div className={styles.pulse}>
-        {counters.map((counter) => (
-          <button
-            className={styles.pulseCell}
-            data-tone={counter.id === "pending" ? "alert" : undefined}
-            type="button"
-            onClick={() => onNavigate(counter.id === "drafts" ? "activities" : "review")}
-            key={counter.id}
-          >
-            <span>{counter.label}</span>
-            <b className={`${styles.pulseValue} num`}>{counter.value}</b>
-            <small>{counter.detail}</small>
-          </button>
-        ))}
-      </div>
-
-      <div className="classroom-columns" style={{ marginTop: "var(--space-lg)" }}>
+      <div className="classroom-columns">
         <ActivityFlow state={state} />
 
         <section
@@ -212,7 +185,7 @@ export function HomePanel({ state, onNavigate, onEditActivity, onCreate }: HomeP
             </button>
           </div>
           <div className={styles.workList}>
-            {work.map((item, index) => (
+            {work.map((item) => (
               <button
                 className={styles.workRow}
                 type="button"
@@ -221,9 +194,6 @@ export function HomePanel({ state, onNavigate, onEditActivity, onCreate }: HomeP
                 }
                 key={item.id}
               >
-                <span className={`${styles.workRank} num`}>
-                  {String(index + 1).padStart(2, "0")}
-                </span>
                 <span>
                   <strong>{item.title}</strong>
                   <small>{item.detail}</small>
@@ -262,7 +232,6 @@ export function ActivitiesPanel({
       <header className="page-head">
         <div>
           <h1>Actividades</h1>
-          <p>Fechas, evaluación y publicación reunidas en una sola mesa.</p>
         </div>
         <button className="primary-button" type="button" onClick={onCreate}>
           <Plus size={18} weight="bold" aria-hidden="true" /> Nueva actividad
@@ -429,7 +398,7 @@ function ReviewEditor({
   return (
     <section aria-labelledby="correccion-title">
       <div className="section-title compact-title">
-        <h2 id="correccion-title">Mesa de corrección · {submission.studentAlias}</h2>
+        <h2 id="correccion-title">Corregir a {submission.studentAlias}</h2>
         <span className={styles.pill} data-tone={submission.state}>
           {SUBMISSION_STATE_LABELS[submission.state]}
         </span>
@@ -620,7 +589,6 @@ export function ReviewPanel({
       <header className="page-head">
         <div>
           <h1>Por corregir</h1>
-          <p>Entrega, rúbrica, nota y retroalimentación sin perder el contexto de la actividad.</p>
         </div>
         <span className={styles.pill} data-tone="count">
           {pageData.total} resultado{pageData.total === 1 ? "" : "s"}
@@ -682,10 +650,7 @@ export function ReviewPanel({
       >
         <div className="section-title compact-title">
           <h2 id="cola-entregas-title">Cola de entregas</h2>
-          <span className="grades-note">
-            {selectedActivity?.title ?? "Actividad"} · página {pageData.page} de{" "}
-            {pageData.pageCount}
-          </span>
+          <span className="grades-note">{selectedActivity?.title ?? "Actividad"}</span>
         </div>
         <div className={styles.queue}>
           <table className={styles.queueTable}>
@@ -789,7 +754,6 @@ export function GradebookPanel({ state }: { state: TeacherPreviewState }) {
       <header className="page-head">
         <div>
           <h1>Calificaciones</h1>
-          <p>Ponderaciones, borradores privados y publicación controlada para la sección.</p>
         </div>
         <button className="secondary-button" type="button">
           <DownloadSimple size={17} aria-hidden="true" /> Exportar simulación
@@ -801,7 +765,7 @@ export function GradebookPanel({ state }: { state: TeacherPreviewState }) {
           <strong>{overview.average}</strong>
           <div>
             <h3>Promedio de notas publicadas</h3>
-            <p>Escala chilena 1,0–7,0 · sólo entregas ya publicadas</p>
+            <p>Escala chilena de 1,0 a 7,0</p>
           </div>
         </div>
         <div className={styles.gradeStats}>
@@ -839,8 +803,7 @@ export function GradebookPanel({ state }: { state: TeacherPreviewState }) {
         ))}
       </section>
 
-      <p className={styles.safetyNote} style={{ marginTop: "var(--space-md)" }}>
-        <Lock size={18} weight="fill" aria-hidden="true" />
+      <p className="grades-note" style={{ marginTop: "var(--space-md)" }}>
         Las correcciones en borrador no participan del promedio ni aparecen en la Vista estudiante.
       </p>
     </section>

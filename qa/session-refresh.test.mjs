@@ -355,7 +355,7 @@ test("header platform shortcuts hydrate consistently and then show the Mac or Wi
       const header = React.createElement(PortalHeader, {
         sidebarOpen: false,
         user: { id: "qa-user", name: "Docente QA", email: "qa@ubiobio.cl", role: "teacher" },
-        context: "Área personal",
+        context: "Inicio",
         notifications: [],
         notificationsLoading: false,
         unreadCommunications: 0,

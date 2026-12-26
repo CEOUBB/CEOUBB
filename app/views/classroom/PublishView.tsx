@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   BellRinging,
@@ -10,7 +10,6 @@ import {
 } from "@phosphor-icons/react";
 import type { ClassroomAttachment, CoursePost } from "../../../lib/firebase-classroom-client";
 import type { Course } from "../../../lib/courses";
-import { formatChileanInteger } from "../../../lib/format-numbers";
 import { hapticTap } from "../../../lib/mobile-bridge";
 import {
   clearPublicationDraft,
@@ -18,7 +17,6 @@ import {
   persistPublicationDraft,
   readDefaultEditor,
   readPublicationDraft,
-  readingStats,
   type EditorMode,
   type NotificationMode,
 } from "../../../lib/publication-workflow";
@@ -67,14 +65,13 @@ function AlertField({
 }) {
   return (
     <fieldset className="publish-alerts">
-      <legend>Alertas al curso</legend>
+      <legend>Alertas</legend>
       {NOTIFICATION_MODES.map((option) => (
         <label
           data-checked={notificationMode === option.value ? "true" : "false"}
           key={option.value}
         >
           <input
-            aria-describedby={`notification-${option.value}-hint`}
             checked={notificationMode === option.value}
             name="notificationMode"
             onChange={() => onChange(option.value)}
@@ -86,10 +83,7 @@ function AlertField({
           ) : (
             <BellSlash aria-hidden="true" size={17} />
           )}
-          <span>
-            <strong>{option.label}</strong>
-            <small id={`notification-${option.value}-hint`}>{option.description}</small>
-          </span>
+          <strong>{option.label}</strong>
         </label>
       ))}
     </fieldset>
@@ -273,8 +267,6 @@ export function PublishView({
     return () => window.clearTimeout(timer);
   }, [body, course.id, editing, editorMode, notificationMode, title]);
 
-  const stats = useMemo(() => readingStats(body), [body]);
-
   const changeEditorMode = useCallback((mode: EditorMode) => {
     setEditorMode(mode);
     persistDefaultEditor(browserStorage(), mode);
@@ -415,16 +407,12 @@ export function PublishView({
                 required
                 value={body}
               />
-              <p className="publish-reading num" role="status">
-                {formatChileanInteger(stats.words)} palabras · cerca de {stats.minutes} min de
-                lectura
-              </p>
             </div>
 
             <aside aria-label="Ajustes del aviso" className="publish-inspector">
               {editing ? (
                 <p className="publish-edit-note">
-                  Guardar los cambios no vuelve a notificar al curso.
+                  Guardar los cambios no vuelve a enviar la alerta.
                 </p>
               ) : (
                 <AlertField notificationMode={notificationMode} onChange={setNotificationMode} />
@@ -462,7 +450,7 @@ export function PublishView({
           note="La notificación llega a Android y Web, y no se puede retirar."
           onCancel={() => setShowPushConfirm(false)}
           onConfirm={handleConfirmPush}
-          title="Confirmar notificación al curso"
+          title="Confirmar la alerta"
         />
       )}
 
