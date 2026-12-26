@@ -2145,7 +2145,7 @@ div.page-text {
   & > label:nth-child(2) {
     grid-area: weight;
   }
-  & > label:nth-child(3) {
+  & > :nth-child(3) {
     grid-area: date;
   }
   & > label:nth-child(4) {
@@ -2184,23 +2184,24 @@ div.page-text {
 }
 .app-shell .grades-date-field {
   position: relative;
-  display: block;
-  & > input:first-child {
+  & > label > input {
     padding-inline-end: 38px;
   }
   & > input[type="date"] {
     position: absolute;
-    inset: 0;
+    inset-block-end: 0;
+    inset-inline: 0;
     opacity: 0;
     pointer-events: none;
   }
   & > button {
     position: absolute;
-    inset-block: 0;
+    inset-block-end: 0;
     inset-inline-end: 0;
     display: grid;
     place-items: center;
     width: 38px;
+    height: 38px;
     border-radius: var(--radius-sm);
     color: var(--text-muted);
     &:hover {
@@ -2233,7 +2234,10 @@ div.page-text {
     display: grid;
     padding-inline-end: 38px;
   }
-  :is(.classroom-layout, .teacher-config-panel) .grades-editor-row > label > span:first-child {
+  :is(.classroom-layout, .teacher-config-panel)
+    :is(.grades-editor-row, .grades-date-field)
+    > label
+    > span {
     position: absolute;
     width: 1px;
     height: 1px;

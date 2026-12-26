@@ -27,11 +27,10 @@ function EvaluationDateField({
   const pickerRef = useRef<HTMLInputElement>(null);
 
   return (
-    <label>
-      <span>Fecha</span>
-      <span className="grades-date-field">
+    <div className="grades-date-field">
+      <label>
+        <span>Fecha</span>
         <input
-          aria-label="Fecha"
           autoComplete="off"
           inputMode="numeric"
           maxLength={10}
@@ -44,23 +43,23 @@ function EvaluationDateField({
           placeholder="dd/mm/aaaa"
           value={dateFieldText(value)}
         />
-        <input
-          aria-hidden="true"
-          onChange={(event) => onChange(event.target.value)}
-          ref={pickerRef}
-          tabIndex={-1}
-          type="date"
-          value={isIsoDate(value) ? value : ""}
-        />
-        <button
-          aria-label="Elegir fecha en el calendario"
-          onClick={() => pickerRef.current?.showPicker()}
-          type="button"
-        >
-          <CalendarBlank aria-hidden="true" size={17} />
-        </button>
-      </span>
-    </label>
+      </label>
+      <input
+        aria-hidden="true"
+        onChange={(event) => onChange(event.target.value)}
+        ref={pickerRef}
+        tabIndex={-1}
+        type="date"
+        value={isIsoDate(value) ? value : ""}
+      />
+      <button
+        aria-label="Elegir fecha en el calendario"
+        onClick={() => pickerRef.current?.showPicker()}
+        type="button"
+      >
+        <CalendarBlank aria-hidden="true" size={17} />
+      </button>
+    </div>
   );
 }
 
