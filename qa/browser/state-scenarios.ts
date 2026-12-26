@@ -549,6 +549,17 @@ export async function stateScenario(
       await editor.locator(".teams-editor-add select").selectOption(QA_USERS.student.uid);
       await expect(editor.locator(".teams-editor-members")).toContainText("Estudiante QA");
       await capture("form");
+      await page.getByRole("button", { name: "Agregar evaluación" }).click();
+      const added = page.locator(".grades-editor-row").last();
+      const weight = added.getByLabel("Pondera %");
+      await weight.press("End");
+      await weight.pressSequentially("40");
+      await expect(weight).toHaveValue("40");
+      const date = added.getByRole("textbox", { name: "Fecha" });
+      await date.pressSequentially("28122026");
+      await expect(date).toHaveValue("28/12/2026");
+      await expect(added.locator('input[type="date"]')).toHaveValue("2026-12-28");
+      await capture("evaluation");
       return true;
     }
 

@@ -441,6 +441,6 @@ export const QA_STATE_SCENARIOS: readonly QaScenario[] = [
     "teacher",
     "form",
     false,
-    ["empty", "form"]
+    ["empty", "form", "evaluation"]
   ),
 ];

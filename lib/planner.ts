@@ -111,6 +111,22 @@ function atNoon(iso: string): Date {
   return new Date(`${iso}T12:00:00Z`);
 }
 
+export function dateFieldText(value: string): string {
+  return isIsoDate(value) ? value.split("-").reverse().join("/") : value;
+}
+
+export function typedDate(text: string): string {
+  const grouped = dateFieldText(text)
+    .replace(/^(\d{2})(\d)/, "$1/$2")
+    .replace(/^(\d{1,2}\/\d{2})(\d)/, "$1/$2");
+  const iso = grouped.split("/").reverse().join("-");
+  return isIsoDate(iso) ? iso : grouped;
+}
+
+export function completedDate(value: string): string {
+  return typedDate(value.trim().replace(/(^|\/)(\d)(?=\/)/g, "$10$2"));
+}
+
 /** Desplaza una fecha ISO en días sin arrastrar el huso horario del navegador. */
 export function shiftDate(iso: string, days: number): string {
   const moment = atNoon(iso);

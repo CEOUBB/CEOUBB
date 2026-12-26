@@ -1,11 +1,14 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  completedDate,
+  dateFieldText,
   dayItems,
   normalizeDueDate,
   placeBlocks,
   plannerItems,
   shiftDate,
+  typedDate,
   validateBlock,
   weekDates,
 } from "../lib/planner.ts";
@@ -178,4 +181,17 @@ test("validateBlock rechaza lo que romperia la grilla y acepta lo valido", () =>
   assert.match(validateBlock({ ...base, endTime: "15:00" })!, /posterior/);
   assert.match(validateBlock({ ...base, startTime: "06:00" })!, /08:00 a 21:00/);
   assert.match(validateBlock({ ...base, endTime: "23:00" })!, /08:00 a 21:00/);
+});
+
+test("la fecha escrita se lee como día, mes y año", () => {
+  assert.equal(dateFieldText("2026-12-28"), "28/12/2026");
+  assert.equal(typedDate("281"), "28/1");
+  assert.equal(typedDate("28122026"), "2026-12-28");
+  assert.equal(typedDate("28/12/202"), "28/12/202");
+  assert.equal(typedDate("2/12/2026"), "2/12/2026");
+  assert.equal(typedDate("12/28/2026"), "12/28/2026");
+  assert.equal(completedDate("5/1/2026"), "2026-01-05");
+  assert.equal(completedDate("31/02/2026"), "31/02/2026");
+  assert.equal(completedDate("2026-12-28"), "2026-12-28");
+  assert.equal(typedDate(""), "");
 });
