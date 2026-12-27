@@ -64,7 +64,7 @@
   "kv_namespaces": [{ "binding": "FILES", "id": "9255d3efeec4426194cd42b19337aa58" }],
   "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "ceoubb" }],
   "placement": {
-    "mode": "smart",
+    "region": "aws:us-east-1",
   },
   "assets": {
     "directory": ".open-next/assets",

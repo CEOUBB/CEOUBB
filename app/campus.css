@@ -743,7 +743,7 @@ button.agenda-row {
     transform: scaleX(var(--cover-flip, 1));
     background-color: var(--cover-ink);
     background-image:
-      linear-gradient(var(--cover-paper), var(--cover-paper)), url("/brand/campus/biobio-gris.webp");
+      linear-gradient(var(--cover-paper), var(--cover-paper)), url("/brand/campus/biobio-gris.avif");
     background-blend-mode: multiply, screen;
     background-repeat: no-repeat;
     background-position:

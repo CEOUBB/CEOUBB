@@ -765,6 +765,30 @@ export async function stateScenario(
     return true;
   }
 
+  if (id === "shell.view-error") {
+    const chunks = "**/_next/static/chunks/**";
+    await page.addInitScript(() =>
+      Object.defineProperty(navigator, "connection", { value: { saveData: true } })
+    );
+    await page.reload();
+    await accountMenu(page);
+    await page.route(chunks, (route) => route.fulfill({ status: 404, body: "Not found" }));
+    await page
+      .locator(".account-popover")
+      .getByRole("button", { name: "Configuración", exact: true })
+      .click();
+    await expect(page.getByRole("heading", { name: "No pudimos abrir esta vista" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Buscar ramos y vistas", exact: true })
+    ).toBeVisible();
+    await capture("error");
+    await page.unroute(chunks);
+    await page.getByRole("button", { name: "Recargar página", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Configuración", exact: true })).toBeVisible();
+    await capture("recovered");
+    return true;
+  }
+
   if (id === "public.global-error") {
     // Fail the browser capability read synchronously by the lazily mounted
     // CommandPalette/useTouchCapable render; the actual Next boundary must render.

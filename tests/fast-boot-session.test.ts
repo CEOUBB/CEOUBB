@@ -57,6 +57,12 @@ before(async () => {
     );`
   );
   await db.run(
+    sql`CREATE TABLE IF NOT EXISTS section_profiles (
+      section_id text PRIMARY KEY NOT NULL REFERENCES secciones(id),
+      tone text NOT NULL
+    );`
+  );
+  await db.run(
     sql`CREATE TABLE IF NOT EXISTS matriculas (
       id text PRIMARY KEY NOT NULL,
       usuario_id text NOT NULL REFERENCES users(id),

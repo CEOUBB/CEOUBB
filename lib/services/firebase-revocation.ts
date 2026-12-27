@@ -59,6 +59,7 @@ export async function revokeFirebaseAccess(
         validSince: String(revokedAt + 1),
         ...(disabled ? { disableUser: true } : {}),
       }),
+      signal: AbortSignal.timeout(15_000),
     }
   );
   if (!response.ok) {
@@ -82,7 +83,10 @@ export async function revokeFirebaseAccess(
         const query = new URLSearchParams({ pageSize: "100", ...(pageToken ? { pageToken } : {}) });
         const response = await fetch(
           `${firebaseRestOrigins().firestore}/v1/${documents}/enrollments/${encodeURIComponent(uid)}/sections?${query}`,
-          { headers: { Authorization: `Bearer ${firestoreToken}` } }
+          {
+            headers: { Authorization: `Bearer ${firestoreToken}` },
+            signal: AbortSignal.timeout(15_000),
+          }
         );
         if (!response.ok) throw new Error("No se pudieron revocar los enlaces de esta cuenta.");
         const page = pageSchema.parse(await response.json());
@@ -127,6 +131,7 @@ export async function firebaseCredentialIsActive(idToken: string, uid: string) {
     {
       headers: { Authorization: `Bearer ${token}` },
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     }
   );
   if (response.status === 404) return true;
@@ -151,7 +156,7 @@ async function* collectionPages(collection: string, token: string, fieldMask?: s
     });
     const response = await fetch(
       `${firebaseRestOrigins().firestore}/v1/${documents}/${collection}?${query}`,
-      { headers: { Authorization: `Bearer ${token}` } }
+      { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(15_000) }
     );
 
     if (!response.ok) throw new Error("No se pudo limpiar el acceso Firebase.");
@@ -222,6 +227,7 @@ export async function deleteFirebaseAccountData(
       method: "POST",
       headers: { Authorization: `Bearer ${authToken}`, "Content-Type": "application/json" },
       body: JSON.stringify({ localId: uid }),
+      signal: AbortSignal.timeout(15_000),
     }
   );
   if (!response.ok) {

@@ -11,11 +11,7 @@ import {
 import { claimPendingEnrollments } from "../../../../lib/services/bulk-enrollment.ts";
 import { claimPendingAdeccaEnrollments } from "../../../../lib/services/adecca-import.ts";
 import { claimPendingMoodleEnrollments } from "../../../../lib/services/moodle-import.ts";
-import {
-  MAX_PAGE_SIZE,
-  listUserSections,
-  withCourseTones,
-} from "../../../../lib/services/academic-catalog.ts";
+import { MAX_PAGE_SIZE, listUserSections } from "../../../../lib/services/academic-catalog.ts";
 
 // Implements: REQ-AUTH-04, REQ-AUTH-05, REQ-AUTH-06, REQ-SEC-14
 export async function POST(request: Request) {
@@ -101,7 +97,7 @@ export async function POST(request: Request) {
       role: section.rolSeccion,
     }));
     const sectionIds = current.items.map((section) => section.seccionId);
-    const sections = await withCourseTones([...current.items, ...archived.items]);
+    const sections = [...current.items, ...archived.items];
 
     return privateJson(
       {

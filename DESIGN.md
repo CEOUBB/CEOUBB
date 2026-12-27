@@ -345,7 +345,7 @@ The active classroom tab uses a blue underline that widens from its centre.
 
 Each course has a single focusable card with a print on top, then the name, the code with its section, and one line for new publications only when there are any. Fit as many columns as the available width allows; on the phone the print moves to the left of the text. Reveal the course filter on demand. Archived courses open from the link beside the heading.
 
-**The course print.** A single grayscale engraving, `public/brand/campus/biobio-gris.webp`, serves every course of the university. `courseCover(code)` in `lib/courses.ts` chooses one of the framings in `COVER_FRAMES` and two blend layers in `app/campus.css` print it with the ink of the course tone. A new course needs no image and no assignment. The tone chosen by the teacher in Administrar ramos comes first, then the template of the subject, then the tone derived from the code. Always keep the name and the code as text, because framings and tones repeat.
+**The course print.** A single grayscale engraving, `public/brand/campus/biobio-gris.avif`, serves every course of the university. `courseCover(code)` in `lib/courses.ts` chooses one of the framings in `COVER_FRAMES` and two blend layers in `app/campus.css` print it with the ink of the course tone. A new course needs no image and no assignment. The tone chosen by the teacher in Administrar ramos comes first, then the template of the subject, then the tone derived from the code. Always keep the name and the code as text, because framings and tones repeat.
 
 ### Classroom (signature)
 
