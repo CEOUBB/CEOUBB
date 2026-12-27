@@ -50,12 +50,14 @@ const loadNotificationsDrawer = () =>
   import("./portal-notifications-drawer").then((module) => ({
     default: module.MobileNotificationsDrawer,
   }));
-export const loadCommandPalette = () =>
+const loadCommandPalette = () =>
   import("./command-palette").then((module) => ({ default: module.CommandPalette }));
-export const loadCoursesSheet = () =>
+const loadCoursesSheet = () =>
   import("./portal-sheets").then((module) => ({ default: module.MobileCoursesSheet }));
 
 const MobileNotificationsDrawer = lazy(loadNotificationsDrawer);
+export const CommandPalette = lazy(loadCommandPalette);
+export const MobileCoursesSheet = lazy(loadCoursesSheet);
 
 import {
   AdminSkeleton,

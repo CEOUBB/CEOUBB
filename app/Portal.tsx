@@ -1,17 +1,17 @@
 "use client";
 
-import { Suspense, lazy, useCallback, useEffect } from "react";
+import { Suspense, useCallback, useEffect } from "react";
 import dynamic from "next/dynamic";
 import { LazyMotion, MotionConfig } from "motion/react";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { usePortalCore } from "./usePortalCore";
 import { LoadingScreen } from "./LoadingScreen";
 import {
+  CommandPalette,
+  MobileCoursesSheet,
   PortalHeader,
   PortalMainView,
   PortalSidebar,
-  loadCommandPalette,
-  loadCoursesSheet,
   preloadViews,
 } from "./portal-shell";
 import { MobileBottomNav } from "./mobile-shell";
@@ -27,8 +27,6 @@ const loadMotionFeatures = () => import("motion/react").then((mod) => mod.domMax
 const AppToaster = dynamic(() => import("../components/AppToaster").then((mod) => mod.AppToaster), {
   ssr: false,
 });
-const CommandPalette = lazy(loadCommandPalette);
-const MobileCoursesSheet = lazy(loadCoursesSheet);
 
 export { LoadingScreen };
 
