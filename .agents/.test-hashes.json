@@ -42,6 +42,7 @@
   "tests/grades-batch.test.ts": "8cf7b2afc039d9cdee7aae00632c67144d4f9e25f3ba35ba5dce876f8b46356e",
   "tests/grades.test.ts": "be7c0cc1b80172e91a2201b86d059e0b9b2704ebc8d6f823371e1ae8b23ae6d2",
   "tests/interop-formats.test.ts": "d458333c817ed99832caec4f8868a024e5e4a4bc3f72bb32aa83079606161fbc",
+  "tests/interop-lectura-unica.test.ts": "c3b5aca046faae1070f4a33494662b15016ed8311b25c478f02411975f1a057e",
   "tests/interop-services.test.ts": "3cb830730058fe72b278b24eaa1fa6b7e60f3cdb28b44cf7c41c14a04818941f",
   "tests/live-class.test.ts": "6e1ae347f1f31d241f15b0421cebbb0138b82a19d352965bb5d7f424c5822628",
   "tests/loading-resilience.test.ts": "6750774b935822981b6283a2709c040f9c3bca75ee5a781f656ab4d8e1e2601c",
