@@ -244,11 +244,13 @@ Detailed context and specifications reside in `docs/specs/`.
 1. Deploy wildcard course security rules; execute P0.1-P0.3 on physical devices with real accounts; resolve defects (CEO-33).
 2. Rules emulator tests and required merge gate completed (CEO-70); keep staging (P0.11) deploys and seeds ahead of production.
 3. Establish automated backups and execute a drilled restoration (CEO-6) before instructors input authentic grade records.
-4. Complete P0.5 prior to expanding beta cohort; P0.4 billing alerts are active.
-5. Deploy grade audit trail (CEO-7); execute multi-role matrix; expose read-only grade history UI (CEO-69).
-6. Preserve the approved P0.7 capacity evidence from CEO-71 and complete the P0.8 restoration drill.
-7. Complete Google Play testing and store submission pipeline (CEO-32).
-8. Formalize iOS architecture decisions and initiate native build track (CEO-77).
+4. **Move file storage from Workers KV to R2 before opening to students.** The KV free plan allows 1,000 writes per day and 1 GB stored per account, shared by staging and production. A 142-file SCORM package uses 143 writes, so the seventh such package in a day exceeds the limit and blocks uploads for everyone until 00:00 UTC. The R2 free tier includes 10 GB and 1 million writes per month. Scope: `cloudflare/files.ts`, `cloudflare/storage.ts` and `lib/services/file-store.ts` ([ADR 0005](docs/adr/0005-cloudflare-backend.md)). Until then, do not run bulk upload tests in staging on days with real use.
+5. **Give production a migration ledger.** The production database has no `__drizzle_migrations`, so its migrations are applied by hand and nothing reports a missing one. It already fell behind once: `pending_matriculas` and the foreign keys of four tables were missing until 2026-12-31. Do not run the Drizzle migrator there before recording the migrations already applied: with an empty ledger it starts again from `0000`.
+6. Complete P0.5 prior to expanding beta cohort; P0.4 billing alerts are active.
+7. Deploy grade audit trail (CEO-7); execute multi-role matrix; expose read-only grade history UI (CEO-69).
+8. Preserve the approved P0.7 capacity evidence from CEO-71 and complete the P0.8 restoration drill.
+9. Complete Google Play testing and store submission pipeline (CEO-32).
+10. Formalize iOS architecture decisions and initiate native build track (CEO-77).
 
 ### Track B: adoption, in order
 
