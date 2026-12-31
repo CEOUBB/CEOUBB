@@ -171,7 +171,7 @@ export async function importLearningPackage(
   let published = false;
 
   try {
-    // Implements: REQ-INT-05 REQ-QMD-06
+    // Implements: REQ-IO-05 REQ-INT-05 REQ-QMD-06
     const originalPath = prefix + "original.zip";
     uploaded.push(originalPath);
     await uploadObject(originalPath, bytes, "application/zip", token);
