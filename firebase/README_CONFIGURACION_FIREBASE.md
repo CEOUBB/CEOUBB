@@ -13,7 +13,7 @@ Los alias están en `firebase/.firebaserc`. No existe un alias `default`, para q
 
 ## Publicar reglas e índices
 
-No ejecutes `firebase deploy` directamente contra producción. `.github/workflows/firebase-release.yml` verifica el commit, publica las reglas y los índices en staging, carga los datos de prueba y, tras la aprobación del ambiente `Production`, publica el mismo commit en producción. La operación completa está en la [guía de staging](../docs/operations/staging.md).
+No ejecutes `firebase deploy` directamente contra producción. `.github/workflows/firebase-release.yml` verifica el commit, publica las reglas y los índices en staging, carga los datos de prueba y, si todo termina bien, publica el mismo commit en producción sin aprobación manual. La operación completa está en la [guía de staging](../docs/operations/staging.md).
 
 Antes de proponer un cambio en las reglas, ejecuta `pnpm run check:rules`. Todo cambio en `firebase/storage.rules` debe repetirse en `cloudflare/files.ts`; las pruebas comparan ambos.
 
