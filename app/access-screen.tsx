@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChalkboardTeacher, GraduationCap } from "@phosphor-icons/react";
 import { AccessError, accessErrorMessage } from "../lib/access-errors";
+import { requestDevAccess } from "../lib/dev-access";
 import type { SessionState, User } from "../lib/portal-utils";
 import { useExternalLinks, useStatusBar } from "../lib/mobile-bridge";
 
@@ -165,11 +166,9 @@ export function AccessScreen({
     setError("");
     setWorking(true);
     try {
-      const response = await fetch("/api/auth/dev-login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ role }),
-      });
+      const response = await requestDevAccess(role, () =>
+        window.prompt("Clave de acceso de prueba")
+      );
       if (!response.ok) {
         let errorMessage = "No fue posible acceder en modo testing.";
         try {
