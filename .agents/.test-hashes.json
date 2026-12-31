@@ -46,6 +46,7 @@
   "tests/interop-services.test.ts": "3cb830730058fe72b278b24eaa1fa6b7e60f3cdb28b44cf7c41c14a04818941f",
   "tests/live-class.test.ts": "6e1ae347f1f31d241f15b0421cebbb0138b82a19d352965bb5d7f424c5822628",
   "tests/loading-resilience.test.ts": "6750774b935822981b6283a2709c040f9c3bca75ee5a781f656ab4d8e1e2601c",
+  "tests/migraciones-orden.test.ts": "f7c4ae80072213a6745b224808bb4e7be856320efa546895acb133ccfa7fa9e7",
   "tests/mobile-bridge.test.ts": "6905d8daef23c5aba912d3d97a5640e4fdf327c1ded98908fe6e6bcb98928161",
   "tests/mobile-performance-budget.test.ts": "e5cf87945e99e7ed57d897f07e8e45121ee14152cace51214cae45270a28b94e",
   "tests/modern-stack.test.ts": "7aa5b267418319028b359cec3ead28ca9f4b57dea6e91c3bd2d017f5e655d77d",
