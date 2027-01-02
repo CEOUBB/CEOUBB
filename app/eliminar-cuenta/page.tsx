@@ -18,7 +18,7 @@ export default function DeleteAccountPage() {
 
       <article id="contenido-principal" tabIndex={-1}>
         <p className="privacy-date">
-          Vigente desde el <time dateTime="2026-12-22">22 de diciembre de 2026</time>
+          Vigente desde el <time dateTime="2027-01-01">1 de enero de 2027</time>
         </p>
         <h1>Eliminar tu cuenta</h1>
         <p>
@@ -80,6 +80,7 @@ export default function DeleteAccountPage() {
           <li>Tu calendario personal, tus preferencias y el registro de avisos leídos.</li>
           <li>El identificador que usamos para enviarte notificaciones.</li>
           <li>Tus matrículas y tu avance en cada sección.</li>
+          <li>Tu conexión con ADECCA y todo lo que trajiste desde ahí, si la usabas.</li>
           <li>Tus conversaciones como estudiante con el equipo docente.</li>
           <li>Los borradores de cuestionarios y el avance en actividades interactivas.</li>
         </ul>

@@ -1,5 +1,12 @@
 # Centro de Estudio UBB: Project Plan & Agent Handoff
 
+## Handoff: Live ADECCA connection, 2027-01-01
+
+- Scope: branch `feat/conectar-adecca`, [P23](docs/specs/p23-adecca-live-connection.md). Sign-in with ADECCA for students, connection from the account menu, private sync of courses, content trees and files. Switched off.
+- Enabling it: [operations guide](docs/operations/adecca-live-connection.md). Apply migration 0017 first.
+- Fixed in passing: two simultaneous first sign-ins with Google no longer fail on the unique email.
+- Not verified: real ADECCA from Cloudflare, Google linking in real Firebase after an ADECCA sign-in, and the Android application on a device.
+
 ## Handoff: Loading speed and resilience, 2026-12-26
 
 - Scope: branch `claude/adoring-galileo-t5zcux`. Worker placement pinned to `aws:us-east-1`, course tones read in the same query as the sections (three queries in two trips per `/campus`), engraving recompressed to AVIF and preloaded, `ViewErrorBoundary` around the campus views, and time limits on sign-in, revocation and Firestore calls.

@@ -14,6 +14,7 @@ import {
   PortalSidebar,
   preloadViews,
 } from "./portal-shell";
+import { screenAllowed } from "./portal-url";
 import { MobileBottomNav } from "./mobile-shell";
 import type { SessionState } from "../lib/portal-utils";
 import { AccessScreen } from "./access-screen";
@@ -96,6 +97,7 @@ export function Portal({
   const handleSearch = useCallback(() => coreSetSearchOpen(true), [coreSetSearchOpen]);
   const handleManageCourses = useCallback(() => coreSetScreen("teacher"), [coreSetScreen]);
   const handleAdministration = useCallback(() => coreSetScreen("admin"), [coreSetScreen]);
+  const handleAdecca = useCallback(() => coreSetScreen("adecca"), [coreSetScreen]);
   const handleToggleSidebar = useCallback(
     () => coreSetSidebarOpen((open) => !open),
     [coreSetSidebarOpen]
@@ -187,6 +189,7 @@ export function Portal({
                 user.role === "teacher" || user.role === "owner" ? handleManageCourses : undefined
               }
               onAdministration={user.role === "owner" ? handleAdministration : undefined}
+              onAdecca={screenAllowed("adecca", user.role) ? handleAdecca : undefined}
               sidebarOpen={sidebarOpen}
               toggleSidebar={handleToggleSidebar}
               unreadCommunications={unreadCommunications}

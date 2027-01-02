@@ -110,15 +110,20 @@ export async function POST(request: Request) {
         user = { ...user, name };
       }
     } else {
-      user = {
-        id: `firebase:${account.localId}`,
-        email,
-        name,
-        role,
-        photoUrl: null,
-        createdAt: new Date().toISOString(),
-      };
-      await db.insert(users).values(user);
+      await db
+        .insert(users)
+        .values({
+          id: `firebase:${account.localId}`,
+          email,
+          name,
+          role,
+          photoUrl: null,
+          createdAt: new Date().toISOString(),
+        })
+        .onConflictDoNothing({ target: users.email });
+      [user] = await db.select().from(users).where(eq(users.email, email)).limit(1);
+
+      if (!user) throw new Error("La cuenta no quedó registrada.");
     }
 
     const safeUser = publicUser(user);

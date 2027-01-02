@@ -321,6 +321,7 @@ test("header platform shortcuts hydrate consistently and then show the Mac or Wi
     "../lib/portal-utils": require("../lib/portal-utils.ts"),
     "./animated-menu": icons,
     "./portal-types": { navItems: [] },
+    "./portal-url": require("../app/portal-url.ts"),
     "./portal-ui": icons,
     "./components/ViewErrorBoundary": icons,
     "./notification-panel": icons,

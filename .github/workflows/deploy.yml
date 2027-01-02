@@ -66,6 +66,7 @@ jobs:
           CEOUBB_ENVIRONMENT: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
           FIREBASE_PROJECT_ID: ${{ github.event_name == 'pull_request' && 'centro-de-estudio-ubb-staging' || 'centro-de-estudio-ubb' }}
           FIREBASE_STORAGE_BUCKET: ${{ github.event_name == 'pull_request' && 'centro-de-estudio-ubb-staging.firebasestorage.app' || 'centro-de-estudio-ubb.firebasestorage.app' }}
+          NEXT_PUBLIC_CEOUBB_ADECCA: ${{ vars.NEXT_PUBLIC_CEOUBB_ADECCA }}
           NEXT_PUBLIC_FIREBASE_PROJECT_ID: ${{ vars.NEXT_PUBLIC_FIREBASE_PROJECT_ID }}
           NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: ${{ vars.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN }}
           NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET: ${{ vars.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET }}

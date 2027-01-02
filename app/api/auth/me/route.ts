@@ -13,7 +13,9 @@ import {
   users,
 } from "../../../../db/schema.ts";
 import { interopResources, interopTools } from "../../../../db/interop-schema.ts";
+import { adeccaConfigured } from "../../../../lib/adecca/vault.ts";
 import { expiredSessionCookie, getSessionUser } from "../../../../lib/auth.ts";
+import { disconnectAdecca } from "../../../../lib/services/adecca-connection.ts";
 import {
   deleteFirebaseAccountData,
   revokeFirebaseAccess,
@@ -94,7 +96,7 @@ async function enrolledSectionIds(userId: string): Promise<string[]> {
   return sectionIds;
 }
 
-// Implements: REQ-DATA-01, REQ-API-02, REQ-SEC-13, REQ-SEC-14
+// Implements: REQ-DATA-01, REQ-API-02, REQ-SEC-13, REQ-SEC-14, REQ-ADECCA-25
 export async function DELETE(request: Request) {
   const origin = request.headers.get("origin");
   if (origin && origin !== new URL(request.url).origin) {
@@ -146,6 +148,8 @@ export async function DELETE(request: Request) {
         console.warn("[DELETE /api/auth/me] Best-effort avatar cleanup failed:", avatarError);
       }
     }
+
+    if (adeccaConfigured()) await disconnectAdecca(user.id);
     await db.batch([
       db
         .update(solicitudesSoporte)

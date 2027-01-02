@@ -24,6 +24,7 @@ type Endpoint = { id: string; method: string; path: string; handler: Handler };
 
 const ANONYMOUS_ALLOWED = new Map([
   ["POST /api/auth/dev-login", "no existe fuera de desarrollo"],
+  ["POST /api/auth/adecca", "abre la sesión con credenciales de ADECCA; cerrada sin interruptor"],
   ["POST /api/auth/firebase", "crea la sesión a partir de un token verificado"],
   ["POST /api/auth/logout", "sólo cierra la sesión de quien llama"],
   ["GET /api/auth/me", "informa que no hay sesión"],

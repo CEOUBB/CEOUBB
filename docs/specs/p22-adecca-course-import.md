@@ -18,11 +18,11 @@ El manual oficial enlazado por ADECCA documenta clonación de cursos sólo dentr
 - Previsualización, carga secuencial, lotes acotados, IDs deterministas, reporte JSON y auditoría propios de ADECCA.
 - Se omiten notas, entregas, intentos, foros, respuestas, revisiones entre pares, diarios, logs, credenciales y cualquier dato que no sea necesario para materiales o matrícula estudiantil.
 
-No se implementa una conexión viva, scraping, proxy de sesión, exportador dentro de ADECCA ni restauración completa de semántica interactiva.
+Este importador no implementa una conexión viva, scraping, proxy de sesión, exportador dentro de ADECCA ni restauración completa de semántica interactiva. La conexión con credenciales propias es una función separada y se rige por [P23](p23-adecca-live-connection.md); las restricciones de este documento siguen vigentes para los paquetes locales.
 
 ## 2. Requisitos formales
 
-- **REQ-ADECCA-01 (Ubiquitous — entrada local):** The system SHALL accept a local ZIP, JSON manifest or UTF-8 CSV and SHALL NOT accept an ADECCA URL, RUT, password, cookie, token or API key.
+- **REQ-ADECCA-01 (Ubiquitous — entrada local):** The local package importer SHALL accept a local ZIP, JSON manifest or UTF-8 CSV and SHALL NOT accept an ADECCA URL, RUT, password, cookie, token or API key.
 - **REQ-ADECCA-02 (Unwanted Behavior — contenedor hostil):** IF an archive exceeds 250 MiB compressed, 512 MiB expanded, 20,000 entries, contains traversal, duplicate paths, encryption, invalid CRC, active files or an individual file above 50 MiB, THEN the system SHALL reject or omit the affected content before any persistent write.
 - **REQ-ADECCA-03 (State-Driven — previsualización):** WHILE a valid source has been analyzed but not confirmed, the system SHALL show source, destination, folders, posts, files, upload bytes, students and omissions without writing to Turso, Firestore or Storage.
 - **REQ-ADECCA-04 (Event-Driven — conversión):** WHEN an authorized teacher confirms import, the system SHALL map folder paths to bounded units, README/description content to sanitized posts, program/guide files to guides, passive files and safe links to resources, and descriptive assignments to assessments without historical submissions.
@@ -32,7 +32,7 @@ No se implementa una conexión viva, scraping, proxy de sesión, exportador dent
 - **REQ-ADECCA-08 (Event-Driven — auditoría):** WHEN an import starts or completes, the system SHALL maintain one bounded ADECCA job per destination section and fingerprint and SHALL provide a detailed downloadable local JSON report.
 - **REQ-ADECCA-09 (Unwanted Behavior — semántica incompatible):** IF source content represents grades, submissions, attempts, forum data, peer-review data, journals, logs, executable files or unknown interactive modules, THEN the system SHALL omit and report it without creating official records.
 - **REQ-ADECCA-10 (Ubiquitous — accesibilidad y rendimiento):** The system SHALL expose a teacher-only keyboard workflow with labels, visible focus, `aria-live`, native progress, 44 px targets and a dynamically loaded client parser, with API batches capped at 100 and Firestore commits capped at 400.
-- **REQ-ADECCA-11 (State-Driven — independencia):** WHILE CEOUBB lacks written institutional authorization, the implementation and review SHALL use synthetic fixtures only and SHALL preserve all non-official disclaimers.
+- **REQ-ADECCA-11 (Ubiquitous — independencia):** The implementation and review of the importer SHALL use synthetic fixtures only and SHALL preserve all non-official disclaimers.
 
 ### Precisiones del contrato de ejecución y privacidad
 

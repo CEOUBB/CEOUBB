@@ -4,6 +4,7 @@ import {
   CalendarBlank,
   ChalkboardTeacher,
   House,
+  PlugsConnected,
   Sliders,
 } from "@phosphor-icons/react";
 import type { Course } from "../lib/courses";
@@ -16,7 +17,8 @@ export type Screen =
   | "resources"
   | "teacher"
   | "admin"
-  | "settings";
+  | "settings"
+  | "adecca";
 
 /*
   `Configuración` no entra en `navItems`: su acceso vive en el menú de cuenta
@@ -50,6 +52,7 @@ export const navItems = [
   { key: "notifications", label: "Avisos y mensajes", Icon: Bell },
   { key: "calendar", label: "Calendario", Icon: CalendarBlank },
   { key: "resources", label: "Recursos", Icon: Books },
+  { key: "adecca", label: "ADECCA", Icon: PlugsConnected },
   { key: "teacher", label: "Administrar ramos", Icon: ChalkboardTeacher },
   { key: "admin", label: "Administración", Icon: Sliders },
 ] as const;

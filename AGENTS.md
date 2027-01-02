@@ -92,6 +92,14 @@ Preview CI updates only the existing `ceoubb-preview` Worker using its individua
 - An invocation admits 50 external requests on the free plan: bound any loop over Firestore or FCM before adding it. A KV value admits 25 MB (`lib/file-limits.ts`).
 - Browser code reaches files only through `lib/firebase/files.ts`, which uses the Storage emulator under QA. Keep the activity projection disabled: its trigger has no Cloudflare equivalent.
 
+### 2.2.5 Live ADECCA Connection (SPEC p23)
+
+- Off unless the build sets `NEXT_PUBLIC_CEOUBB_ADECCA=enabled`; the Worker also needs the secret `ADECCA_SESSION_KEY` and refuses every operation without it. Release order: `docs/operations/adecca-live-connection.md`.
+- CEOUBB only authenticates and reads: no write call to ADECCA, no grades and no data about other people. Passwords are never stored, logged or returned; sessions and file links are stored encrypted and bound to the user.
+- Synced data lives in `adecca_accounts`, `adecca_courses` and `adecca_files`, readable only by its owner. It never creates sections, enrollments or roles.
+- ADECCA sign-in opens `student` accounts only, with the email of the user's own `/perfil` passed through `roleForEmail()`, and reuses the Firebase session exchange. Accounts are linked one to one.
+- Requests stay on `https://adecca.ubiobio.cl`; `ADECCA_ORIGIN` is a loopback override that only the validated disposable QA runtime accepts. Tests use `qa/fake-adecca.ts`, never the real server.
+
 ### 2.3 Mobile Seam & Remote Architecture
 
 - **Capacitor 8 Runtime (`cl.ubb.centroestudio`):** Remote-first. The WebView loads `https://ceoubb.com`; `capacitor/www/` hosts only the offline fallback document.
@@ -107,6 +115,7 @@ To navigate non-obvious structural seams efficiently without burning context on 
 - **Shared Profile Contracts:** `lib/user-profile-contract.ts`; server profile operations remain in `lib/services/user-profile.ts` and must not enter client import graphs.
 - **Relational SoR (Turso / Drizzle):** `db/schema.ts` (academic hierarchy, users, enrollments, sections) and `db/interop-schema.ts` (LTI, SCORM, xAPI and QTI resources).
 - **Operational Projection & Realtime (Firestore):** `firebase/` and `lib/services/enrollment-projection.ts`.
+- **Live ADECCA Connection:** client and parsers in `lib/adecca/live-client.ts`, encryption in `lib/adecca/vault.ts`, `lib/services/adecca-connection.ts`, `lib/services/adecca-sign-in.ts`, and views in `app/views/adecca/`. The other files of `lib/adecca/` belong to the local package importer.
 - **Pure Grade Arithmetic:** `lib/grades.ts` (Chilean 1.0–7.0 scale, rounding, weighting).
 - **Course Covers:** `courseCover` and tone precedence in `lib/courses.ts` (teacher tone from `section_profiles`, read in the same query as the enrolled sections by `listUserSections` in `lib/services/academic-catalog.ts`); one shared engraving in `public/brand/campus/biobio-gris.avif`, preloaded by `app/campus/page.tsx`.
 - **Course Page:** pure model in `lib/course-page.ts` (`currentSectionId` chooses the unit that opens first), Firestore operations in `lib/firebase/course-page.ts`, views in `app/views/classroom/CoursePage.tsx` (reader), `CoursePageEditor.tsx` (edit mode, loaded on demand, with state and undoable operations in `use-page-editing.ts`), `AnnouncementsPanel.tsx` (latest announcement and full reader) and `CourseTrashDialog.tsx`; `PublishView.tsx` composes avisos only.

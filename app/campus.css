@@ -6013,3 +6013,197 @@ button.planner-headday {
     }
   }
 }
+
+/* ── ADECCA ───────────────────────────────────────────── */
+.adecca-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  width: 100%;
+  max-width: 960px;
+}
+.adecca-back {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 44px;
+  margin: -8px 0 -12px -10px;
+  padding: 0 10px;
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  font-size: 14px;
+  font-weight: 600;
+  &:hover {
+    background: var(--fill-quiet);
+  }
+}
+.adecca-sheet,
+.adecca-view > .adecca-courses {
+  padding: 8px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-card);
+  box-shadow: var(--shadow-1);
+}
+.adecca-sheet:is([role="status"], [inert]) {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+}
+.adecca-courses,
+.adecca-tree,
+.adecca-files ul {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.adecca-courses button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  text-align: start;
+  & > span {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  & > svg {
+    flex: none;
+    color: var(--text-muted);
+  }
+  strong {
+    color: var(--text-body);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+  small {
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+}
+.adecca-tree {
+  color: var(--text-body);
+  font-size: 15px;
+  line-height: 1.45;
+  & .adecca-tree,
+  & .adecca-files,
+  & .adecca-empty {
+    margin-inline-start: 28px;
+  }
+  summary,
+  .adecca-external,
+  .adecca-file {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: var(--radius-md);
+    & > svg {
+      flex: none;
+      color: var(--text-muted);
+    }
+    & > :is(span, strong) {
+      flex: 1;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+  summary {
+    cursor: pointer;
+    list-style: none;
+    &::-webkit-details-marker {
+      display: none;
+    }
+    &:focus-visible {
+      outline: var(--focus-outline);
+      outline-offset: -2px;
+    }
+    & > svg:last-child {
+      transition: transform var(--transition-fast);
+    }
+  }
+  strong {
+    font-weight: 600;
+  }
+  details[open] > summary > svg:last-child {
+    transform: rotate(180deg);
+  }
+}
+.adecca-external {
+  color: var(--text-muted);
+  & > small {
+    flex: none;
+    font-size: 13px;
+  }
+}
+.adecca-empty,
+.adecca-files > p:not([class]) {
+  padding: 6px 12px;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+.adecca-files {
+  padding-block-end: 8px;
+  & > .settings-error,
+  & > .empty-state-action {
+    margin-inline-start: 2px;
+  }
+}
+.adecca-tree .adecca-file {
+  flex-wrap: wrap;
+  & > span {
+    display: grid;
+    gap: 2px;
+  }
+  small {
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  & > button {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-md);
+    color: var(--color-primary);
+    &:disabled {
+      color: var(--text-faint);
+      cursor: not-allowed;
+    }
+  }
+  & > .settings-error {
+    flex: 1 0 100%;
+  }
+}
+.adecca-spin {
+  animation: spin 0.9s linear infinite;
+}
+@media (hover: hover) {
+  .adecca-courses button:hover,
+  .adecca-tree summary:hover,
+  .adecca-tree .adecca-file > button:hover:not(:disabled) {
+    background: var(--fill-quiet);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .adecca-spin {
+    animation: none;
+  }
+}
+@media (max-width: 600px) {
+  .adecca-tree .adecca-tree,
+  .adecca-tree .adecca-files,
+  .adecca-tree .adecca-empty {
+    margin-inline-start: 12px;
+  }
+}

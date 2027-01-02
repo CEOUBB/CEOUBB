@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync } from "node:fs";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -43,12 +43,28 @@ function tagsFueraDeOrden(entradas: EntradaJournal[]): string[] {
   return fueraDeOrden;
 }
 
-async function crearBaseMigrada(nombreArchivo: string): Promise<Client> {
+const historialHasta0016 = join(directorioTemporal, "drizzle-0016");
+cpSync(resolve("drizzle"), historialHasta0016, { recursive: true });
+const journal0016 = JSON.parse(await readFile(resolve("drizzle/meta/_journal.json"), "utf8")) as {
+  entries: EntradaJournal[];
+};
+writeFileSync(
+  join(historialHasta0016, "meta/_journal.json"),
+  JSON.stringify({
+    ...journal0016,
+    entries: journal0016.entries.filter((entrada) => entrada.idx <= 16),
+  })
+);
+
+async function crearBaseMigrada(
+  nombreArchivo: string,
+  migrationsFolder = resolve("drizzle")
+): Promise<Client> {
   const url = `file:${join(directorioTemporal, nombreArchivo).replaceAll("\\", "/")}`;
   const client = createClient({ url });
 
   try {
-    await migrate(drizzle(client), { migrationsFolder: resolve("drizzle") });
+    await migrate(drizzle(client), { migrationsFolder });
   } catch (error) {
     client.close();
     throw error;
@@ -155,8 +171,8 @@ test("una base nueva con todas las migraciones tiene pending_matriculas y sus tr
 });
 
 test("reproduce el defecto y la 0016 restaura pending_matriculas sin perder filas testigo", async () => {
-  const referencia = await crearBaseMigrada("referencia-reproduccion.db");
-  const client = await crearBaseMigrada("reproduccion.db");
+  const referencia = await crearBaseMigrada("referencia-reproduccion.db", historialHasta0016);
+  const client = await crearBaseMigrada("reproduccion.db", historialHasta0016);
 
   try {
     await client.execute(
@@ -164,7 +180,7 @@ test("reproduce el defecto y la 0016 restaura pending_matriculas sin perder fila
     );
     await client.execute("DROP TABLE pending_matriculas");
     await client.execute("DELETE FROM __drizzle_migrations WHERE created_at = 1790000003000");
-    await migrate(drizzle(client), { migrationsFolder: resolve("drizzle") });
+    await migrate(drizzle(client), { migrationsFolder: historialHasta0016 });
 
     const tablaReproduccion = await instantaneaTabla(client);
     const tablaReferencia = await instantaneaTabla(referencia);
@@ -187,7 +203,7 @@ test("reproduce el defecto y la 0016 restaura pending_matriculas sin perder fila
 });
 
 test("aplicar la 0016 sobre una base que ya tiene la tabla conserva su fila", async () => {
-  const client = await crearBaseMigrada("existente.db");
+  const client = await crearBaseMigrada("existente.db", historialHasta0016);
 
   try {
     await client.execute("PRAGMA foreign_keys = ON;");
@@ -211,7 +227,7 @@ test("aplicar la 0016 sobre una base que ya tiene la tabla conserva su fila", as
       "DELETE FROM __drizzle_migrations WHERE created_at = 1790000003000"
     );
     assert.equal(eliminadas.rowsAffected, 1);
-    await migrate(drizzle(client), { migrationsFolder: resolve("drizzle") });
+    await migrate(drizzle(client), { migrationsFolder: historialHasta0016 });
 
     assert.deepEqual(await instantaneaTabla(client), tablaAntes);
     const fila = await client.execute(

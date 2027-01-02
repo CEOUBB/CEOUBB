@@ -5,11 +5,13 @@ import {
   pruneExpiredInteropGrants,
   pruneExpiredSessionsBatch,
 } from "../../../../lib/auth.ts";
+import { adeccaConfigured } from "../../../../lib/adecca/vault.ts";
 import {
   AUDIT_IP_PURGE_BATCH,
   auditIpRetentionCutoff,
   purgeAgedAuditIpAddresses,
 } from "../../../../lib/services/academic-catalog.ts";
+import { purgeAdeccaSecrets } from "../../../../lib/services/adecca-connection.ts";
 import { purgeExpiredPendingAdeccaEnrollments } from "../../../../lib/services/adecca-import.ts";
 import { purgeExpiredPendingMoodleEnrollments } from "../../../../lib/services/moodle-import.ts";
 
@@ -33,7 +35,7 @@ function credentialMatches(header: string | null): boolean {
   return timingSafeEqual(digest(header), digest(`Bearer ${secret}`));
 }
 
-// Implements: REQ-PRIV-08, REQ-PERF-02
+// Implements: REQ-PRIV-08, REQ-PERF-02, REQ-ADECCA-25
 export async function GET(request: Request) {
   if (!credentialMatches(request.headers.get("authorization")))
     return Response.json({ error: "Credencial de programador inválida." }, { status: 401 });
@@ -79,6 +81,8 @@ export async function GET(request: Request) {
       interopGrantsPurged += count;
       if (count < EXPIRED_INTEROP_GRANT_PRUNE_BATCH) break;
     }
+
+    if (adeccaConfigured()) await purgeAdeccaSecrets();
 
     return Response.json({
       purged,

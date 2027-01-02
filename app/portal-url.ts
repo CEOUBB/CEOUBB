@@ -1,3 +1,4 @@
+import { adeccaEnabled } from "../lib/adecca/live-switch.ts";
 import type { User } from "../lib/portal-utils.ts";
 import type { Screen } from "./portal-types.ts";
 
@@ -10,9 +11,10 @@ const SCREENS: ReadonlySet<string> = new Set<Screen>([
   "teacher",
   "admin",
   "settings",
+  "adecca",
 ]);
 
-const SCREEN_SCOPED_PARAMS = ["q", "page", "busqueda", "tab", "filtro", "modo"] as const;
+const SCREEN_SCOPED_PARAMS = ["q", "page", "busqueda", "tab", "filtro", "modo", "ramo"] as const;
 
 export type CampusLocation = { screen: Screen; courseId: string | null };
 
@@ -23,6 +25,7 @@ function isScreen(value: string | null): value is Screen {
 export function screenAllowed(screen: Screen, role: User["role"]) {
   if (screen === "admin") return role === "owner";
   if (screen === "teacher") return role === "teacher" || role === "owner";
+  if (screen === "adecca") return adeccaEnabled();
   return true;
 }
 

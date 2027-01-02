@@ -5,6 +5,7 @@ import { resetQaFixtures } from "../../scripts/qa/seed.ts";
 import { installQaDate, login, removeQaLoginSessions } from "./helpers.ts";
 import { portalScenario } from "./portal-scenarios.ts";
 import { classroomScenario } from "./classroom-scenarios.ts";
+import { adeccaScenario } from "./adecca-scenarios.ts";
 import { stateScenario } from "./state-scenarios.ts";
 import { capturing, checkpoint } from "./visual.ts";
 
@@ -108,6 +109,7 @@ for (const scenario of QA_SCENARIOS.filter((entry) => !selected || selected.incl
       }
       if (scenario.role !== "public") await login(page, scenario.role, baseURL);
       const handled =
+        (await adeccaScenario(page, scenario, capture)) ||
         (await stateScenario(page, scenario, capture)) ||
         (await portalScenario(page, scenario, capture)) ||
         (await classroomScenario(page, scenario, capture));

@@ -2,6 +2,7 @@
 
 import { Suspense, useCallback, use, useState, useSyncExternalStore, useTransition } from "react";
 import { browser } from "react-dom";
+import dynamic from "next/dynamic";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,7 +10,13 @@ import { ChalkboardTeacher, GraduationCap } from "@phosphor-icons/react";
 import { AccessError, accessErrorMessage } from "../lib/access-errors";
 import { requestDevAccess } from "../lib/dev-access";
 import type { SessionState, User } from "../lib/portal-utils";
+import { adeccaEnabled } from "../lib/adecca/live-switch";
+import type { AdeccaCredentials } from "./components/AdeccaAccessForm";
 import { useExternalLinks, useStatusBar } from "../lib/mobile-bridge";
+
+const AdeccaAccessForm = dynamic(() =>
+  import("./components/AdeccaAccessForm").then((module) => module.AdeccaAccessForm)
+);
 
 // Implements: REQ-BROWSER-01
 function DevQuickAuthActions({
@@ -84,9 +91,10 @@ export function AccessScreen({
   const [error, setError] = useState("");
   const [authenticating, setWorking] = useState(false);
   const [refreshing, startRefresh] = useTransition();
+  const [adeccaOpen, setAdeccaOpen] = useState(false);
   const working = authenticating || refreshing;
 
-  const finishGoogleAccess = useCallback(
+  const finishAccess = useCallback(
     async (idToken: string) => {
       const response = await fetch("/api/auth/firebase", {
         method: "POST",
@@ -149,7 +157,7 @@ export function AccessScreen({
         await import("../lib/firebase-client");
       const idToken = await signInWithInstitutionalGoogle();
       try {
-        await finishGoogleAccess(idToken);
+        await finishAccess(idToken);
       } catch (cause) {
         await signOutOfFirebase().catch(() => undefined);
         throw cause;
@@ -159,6 +167,33 @@ export function AccessScreen({
       setError(accessErrorMessage(cause));
     } finally {
       setWorking(false);
+    }
+  };
+
+  // Implements: REQ-ADECCA-22, REQ-ADECCA-30
+  const adeccaAccess = async (credentials: AdeccaCredentials) => {
+    const [
+      { requestAdecca },
+      { adeccaSignInSchema },
+      { signInWithAdeccaToken, signOutOfFirebase },
+    ] = await Promise.all([
+      import("../lib/adecca/live-browser"),
+      import("../lib/adecca/live-contract"),
+      import("../lib/firebase-client"),
+    ]);
+    const { customToken } = await requestAdecca(
+      "/api/auth/adecca",
+      adeccaSignInSchema,
+      "POST",
+      credentials
+    );
+    const idToken = await signInWithAdeccaToken(customToken);
+
+    try {
+      await finishAccess(idToken);
+    } catch (cause) {
+      await signOutOfFirebase().catch(() => undefined);
+      throw cause;
     }
   };
 
@@ -240,37 +275,65 @@ export function AccessScreen({
       >
         <div className="access-panel-inner">
           <div className="login-card" id="inicio">
-            <h2 id="access-title">Ingresa a tu aula</h2>
-            <p className="institution-note">
-              Usa tu correo institucional.
-              <br />
-              <strong>@alumnos.ubiobio.cl</strong> o <strong>@ubiobio.cl</strong>.
-            </p>
-            <button
-              className="google-button"
-              disabled={working}
-              onClick={googleAccess}
-              type="button"
-            >
-              {working ? (
-                <span className="google-spinner" aria-hidden="true" />
-              ) : (
-                <Image
-                  src="/brand/access/google-g.webp"
-                  unoptimized
-                  alt=""
-                  aria-hidden="true"
-                  width={72}
-                  height={72}
-                  priority
+            {adeccaOpen ? (
+              <>
+                <h2 id="access-title">Ingresar con ADECCA</h2>
+                <AdeccaAccessForm
+                  buttonClass="google-button"
+                  onCancel={() => setAdeccaOpen(false)}
+                  onSubmit={adeccaAccess}
+                  siteKey={process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+                  submitLabel="Ingresar"
                 />
-              )}
-              {working ? "Verificando cuenta…" : "Continuar con Google"}
-            </button>
-            {error && (
-              <p className="form-error" role="alert">
-                {error}
-              </p>
+              </>
+            ) : (
+              <>
+                <h2 id="access-title">Ingresa a tu aula</h2>
+                <p className="institution-note">
+                  Usa tu correo institucional.
+                  <br />
+                  <strong>@alumnos.ubiobio.cl</strong> o <strong>@ubiobio.cl</strong>.
+                </p>
+                <button
+                  className="google-button"
+                  disabled={working}
+                  onClick={googleAccess}
+                  type="button"
+                >
+                  {working ? (
+                    <span className="google-spinner" aria-hidden="true" />
+                  ) : (
+                    <Image
+                      src="/brand/access/google-g.webp"
+                      unoptimized
+                      alt=""
+                      aria-hidden="true"
+                      width={72}
+                      height={72}
+                      priority
+                    />
+                  )}
+                  {working ? "Verificando cuenta…" : "Continuar con Google"}
+                </button>
+                {adeccaEnabled() && (
+                  <button
+                    className="adecca-button"
+                    disabled={working}
+                    onClick={() => {
+                      setError("");
+                      setAdeccaOpen(true);
+                    }}
+                    type="button"
+                  >
+                    Ingresar con ADECCA
+                  </button>
+                )}
+                {error && (
+                  <p className="form-error" role="alert">
+                    {error}
+                  </p>
+                )}
+              </>
             )}
             <Link className="access-help" prefetch={false} href="/faq#no-puedo-entrar">
               ¿Problemas para ingresar?

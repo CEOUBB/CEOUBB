@@ -1,5 +1,5 @@
 import * as Sentry from "@sentry/nextjs";
-import { sentryDataCollection } from "./lib/sentry-data-collection";
+import { redactAdeccaLinks, sentryDataCollection } from "./lib/sentry-data-collection";
 
 Sentry.init({
   dsn: process.env.SENTRY_DSN ?? process.env.NEXT_PUBLIC_SENTRY_DSN,
@@ -11,4 +11,6 @@ Sentry.init({
   includeLocalVariables: process.env.NODE_ENV === "development",
 
   dataCollection: sentryDataCollection,
+  beforeSend: redactAdeccaLinks,
+  beforeSendTransaction: redactAdeccaLinks,
 });

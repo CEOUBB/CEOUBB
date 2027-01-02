@@ -13,8 +13,12 @@ import { Timestamp, getFirestore } from "firebase-admin/firestore";
 import { getStorage } from "firebase-admin/storage";
 import { zipSync } from "fflate";
 import {
-  asignaturas,
+  adeccaAccounts,
+  adeccaCourses,
+  adeccaFiles,
   adeccaImports,
+  adeccaLoginAttempts,
+  asignaturas,
   assistantAssignments,
   carreras,
   departamentos,
@@ -37,6 +41,7 @@ import { prepareCourseImport } from "../../lib/moodle/index.ts";
 import { prepareAdeccaCourseImport } from "../../lib/adecca/index.ts";
 import { defaultPreferences } from "../../lib/user-profile-contract.ts";
 import {
+  QA_ADECCA_EMAIL,
   QA_ENROLLMENTS,
   QA_ASSETS,
   QA_IDS,
@@ -175,6 +180,14 @@ export async function seedQa() {
     await client.execute("PRAGMA foreign_keys = ON");
     await withSqliteRetry(async () => {
       await db.transaction(async (tx) => {
+        for (const table of [adeccaFiles, adeccaCourses, adeccaAccounts, adeccaLoginAttempts])
+          await tx.delete(table);
+        const adeccaUser = tx
+          .select({ id: users.id })
+          .from(users)
+          .where(eq(users.email, QA_ADECCA_EMAIL));
+        await tx.delete(sessions).where(inArray(sessions.userId, adeccaUser));
+        await tx.delete(users).where(eq(users.email, QA_ADECCA_EMAIL));
         await tx
           .delete(matriculasPendientes)
           .where(
@@ -356,6 +369,8 @@ export async function seedQa() {
     });
 
     const auth = getAuth(app);
+    const { users: created } = await auth.getUsers([{ email: QA_ADECCA_EMAIL }]);
+    await auth.deleteUsers(created.map(({ uid }) => uid));
     for (const user of QA_USER_FIXTURES) {
       const properties = {
         email: user.email,
