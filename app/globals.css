@@ -2058,3 +2058,96 @@ html[data-reduced-motion="true"] {
     justify-content: center;
   }
 }
+
+/* ── Ingreso con ADECCA ───────────────────────────────────── */
+
+.adecca-button,
+.adecca-access-back {
+  min-height: 44px;
+  border-radius: var(--radius-md);
+  color: var(--color-primary);
+  font-weight: 650;
+  font-size: 1rem;
+  &:hover:not(:disabled) {
+    background: var(--color-primary-wash);
+  }
+  &:disabled {
+    cursor: progress;
+  }
+}
+.adecca-access {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 34rem;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+  dl {
+    display: grid;
+    gap: 1rem;
+    margin: 0;
+  }
+  dt {
+    color: var(--text-body);
+    font-weight: 650;
+  }
+  dd {
+    margin: 0;
+    text-wrap: pretty;
+  }
+  p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    text-wrap: pretty;
+  }
+  a {
+    color: var(--color-primary);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  label {
+    display: grid;
+    gap: 0.4rem;
+    color: var(--text-body);
+    font-weight: 650;
+  }
+  input {
+    width: 100%;
+    min-height: 48px;
+    padding: 0 0.9rem;
+    border: 1px solid var(--border-control);
+    border-radius: var(--radius-md);
+    background: var(--surface-card);
+    color: var(--text-body);
+    font-size: 1rem;
+    &:focus-visible {
+      outline: 2px solid var(--color-primary);
+      outline-offset: 1px;
+    }
+  }
+  .adecca-access-error {
+    display: flex;
+    gap: 0.5rem;
+    color: var(--shield-red-deep);
+    svg {
+      flex: none;
+      margin-top: 2px;
+    }
+  }
+}
+.adecca-access-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  & > .google-button {
+    flex: 1 0 100%;
+    margin-top: 0;
+  }
+  & > .adecca-access-back {
+    padding-inline: 1rem;
+  }
+  & > .google-button + .adecca-access-back {
+    flex: 1;
+  }
+}

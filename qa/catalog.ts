@@ -212,6 +212,30 @@ const admin = [
   "app/api/admin/users/route.ts",
   "app/api/admin/periods/route.ts",
 ];
+const adecca = [
+  "app/components/AdeccaAccessForm.tsx",
+  "app/views/adecca/AdeccaView.tsx",
+  "app/views/adecca/AdeccaCourseView.tsx",
+  "app/views/adecca/AdeccaDisconnectDialog.tsx",
+  "app/views/adecca/adecca-parts.tsx",
+  "app/api/adecca/connection/route.ts",
+  "lib/adecca/live-browser.ts",
+  "lib/adecca/live-client.ts",
+  "lib/adecca/live-contract.ts",
+  "lib/adecca/live-http.ts",
+  "lib/adecca/live-route.ts",
+  "lib/adecca/vault.ts",
+  "lib/services/adecca-connection.ts",
+];
+const adeccaAccess = [
+  ...adecca,
+  "app/access-screen.tsx",
+  "app/api/auth/adecca/route.ts",
+  "app/api/auth/firebase/route.ts",
+  "lib/firebase-client.ts",
+  "lib/services/adecca-sign-in.ts",
+  "lib/services/firebase-identity.ts",
+];
 const settings = [
   "app/views/SettingsView.tsx",
   "app/views/settings-parts.tsx",
@@ -507,6 +531,58 @@ export const QA_SCENARIOS: readonly QaScenario[] = [
   scenario("admin.periods", "admin", admin, "owner", "populated"),
   scenario("admin.error", "admin", admin, "owner", "error"),
   scenario("admin.forbidden", "admin", admin, "student", "forbidden", true),
+  scenario("adecca.access-persistence", "adecca", adeccaAccess, "public", "success", true, [
+    "access",
+    "consent",
+    "form",
+    "error",
+    "signed-in",
+  ]),
+  scenario("adecca.access-teacher", "adecca", adeccaAccess, "public", "error"),
+  scenario("adecca.journey-persistence", "adecca", adecca, "student", "success", true, [
+    "consent",
+    "form",
+    "error",
+    "connected",
+    "course",
+    "file",
+    "expired",
+    "reconnected",
+    "disconnect",
+    "disconnected",
+  ]),
+  scenario("adecca.email", "adecca", adecca, "student", "error", false, [
+    "email-missing",
+    "email-mismatch",
+  ]),
+  scenario("adecca.already-linked", "adecca", adecca, "outsider", "error"),
+  scenario("adecca.partial-failure", "adecca", adecca, "student", "error", false, [
+    "course-error",
+    "recovered",
+    "stale",
+    "syncing",
+    "unavailable",
+  ]),
+  scenario("adecca.empty", "adecca", adecca, "outsider", "empty"),
+  {
+    ...scenario("adecca.loading", "adecca", adecca, "student", "loading"),
+    controlledFailure: true,
+  },
+  {
+    ...scenario("adecca.load-error", "adecca", adecca, "student", "error", false, [
+      "error",
+      "recovered",
+    ]),
+    controlledFailure: true,
+  },
+  {
+    ...scenario("adecca.paused", "adecca", adecca, "student", "readonly"),
+    controlledResponse: true,
+  },
+  {
+    ...scenario("adecca.external", "adecca", adecca, "owner", "forbidden"),
+    controlledResponse: true,
+  },
   scenario("settings.profile", "settings", settings, "student", "populated", true),
   scenario("settings.preferences", "settings", settings, "student", "form"),
   scenario("settings.sessions", "settings", settings, "student", "populated"),
@@ -590,6 +666,11 @@ export const QA_SCENARIOS: readonly QaScenario[] = [
 export const QA_AREAS = [...new Set(QA_SCENARIOS.map((entry) => entry.area))];
 
 export const QA_EXCLUSIVE_WRITES = [
+  "adecca.access-teacher",
+  "adecca.email",
+  "adecca.already-linked",
+  "adecca.partial-failure",
+  "adecca.empty",
   "communications.reply",
   "shell.motion",
   "imports.motion",

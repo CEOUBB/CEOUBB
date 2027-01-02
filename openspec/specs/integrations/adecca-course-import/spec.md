@@ -2,13 +2,13 @@
 
 ## Purpose
 
-Gobierna la importación verificable de materiales ADECCA organizados en un paquete local hacia una sección CEOUBB existente, sin conexión viva, credenciales ni tratamiento innecesario de datos personales.
+Gobierna la importación verificable de materiales ADECCA organizados en un paquete local hacia una sección CEOUBB existente, sin conexión viva, credenciales ni tratamiento innecesario de datos personales. La conexión viva con credenciales propias es una función separada, especificada en `docs/specs/p23-adecca-live-connection.md`.
 
 ## Requirements
 
 ### Requirement: Accept Only Local ADECCA Material Packages (REQ-ADECCA-01)
 
-The system SHALL accept a local ZIP, versioned JSON manifest or UTF-8 CSV and SHALL NOT accept or transmit an ADECCA URL, RUT, password, cookie, token or API key.
+The local package importer SHALL accept a local ZIP, versioned JSON manifest or UTF-8 CSV and SHALL NOT accept or transmit an ADECCA URL, RUT, password, cookie, token or API key.
 
 Secrets in manifest keys or values SHALL invalidate the package. Personal email/RUT in descriptive metadata SHALL be redacted; unsafe and ADECCA-hosted links SHALL be omitted. Binary documents are not scanned for personal data and SHALL require teacher review before confirmation.
 
@@ -144,11 +144,10 @@ The system SHALL expose a teacher-only keyboard workflow with labels, visible fo
 
 ### Requirement: Preserve CEOUBB Independence (REQ-ADECCA-11)
 
-WHILE CEOUBB lacks written institutional authorization, implementation and review SHALL use synthetic fixtures only and SHALL preserve all non-official disclaimers.
+Implementation and review of the importer SHALL use synthetic fixtures only and SHALL preserve all non-official disclaimers.
 
-#### Scenario: The feature is reviewed before an agreement exists
+#### Scenario: The importer is reviewed
 
-- **GIVEN** no written UBB authorization has been recorded
 - **WHEN** automated or manual verification runs
 - **THEN** all fixtures SHALL be synthetic
 - **AND** the product SHALL NOT describe the importer as an official ADECCA integration

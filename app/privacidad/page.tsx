@@ -72,6 +72,20 @@ function InventorySection() {
         archivos que tú o tu docente cargan en un ramo.
       </p>
 
+      <h3 id="adecca">Conexión con ADECCA</h3>
+      <p>
+        Es opcional y solo existe si la autorizas. Leemos con tus propias credenciales tu correo
+        institucional, tu nombre, tus ramos actuales, su índice de contenidos y la lista de archivos
+        de las actividades de recursos. No leemos notas ni datos de otras personas, y no modificamos
+        nada en ADECCA.
+      </p>
+      <p>
+        Guardamos tu identificador de ADECCA, la fecha en que autorizaste la conexión, esos ramos,
+        índices y listas, y la sesión de ADECCA cifrada. <strong>Tu contraseña no se guarda</strong>
+        : se usa una vez para ingresar y se descarta. Los archivos pasan por nuestro servidor cuando
+        los descargas y no dejamos copia.
+      </p>
+
       <h3>Operación</h3>
       <p>
         El token de tu dispositivo para enviarte notificaciones, y la bitácora de auditoría de
@@ -124,6 +138,11 @@ function RecipientsSection() {
           y responder disputas de notas, y su uso queda registrado en la bitácora de auditoría
           descrita en la sección <span className="num">2</span>.
         </dd>
+        <dt>Lo que traes de ADECCA</dt>
+        <dd>
+          Solo tú puedes verlo en la plataforma. No se muestra a tus docentes ni a la cuenta
+          administradora.
+        </dd>
         <dt>Nadie más</dt>
         <dd>
           Ningún otro estudiante, ningún docente de otra sección y ninguna persona sin cuenta
@@ -157,6 +176,15 @@ function RetentionSection() {
         </dd>
         <dt>Sesiones</dt>
         <dd>Hasta la fecha de expiración de cada sesión; después se descartan.</dd>
+        <dt>Conexión con ADECCA</dt>
+        <dd>
+          La sesión cifrada se usa por un máximo de <span className="num">4</span> horas y se borra
+          en la limpieza diaria. Los ramos, índices y listas de archivos se conservan hasta que
+          elijas Desconectar o elimines tu cuenta; en ambos casos se borran de inmediato. Para
+          limitar intentos de ingreso conservamos por <span className="num">15</span> minutos un
+          identificador cifrado del RUT o alias y de la dirección de red, que se descarta en el
+          siguiente intento o en la limpieza diaria.
+        </dd>
         <dt>Notas, evaluaciones y entregas</dt>
         <dd>
           Mientras la sección siga siendo consultable por sus participantes, o mientras una
@@ -197,6 +225,10 @@ function RetentionSection() {
         entrega tu mensaje al buzón institucional a través de Brevo, un servicio de correo
         transaccional. Brevo procesa tu nombre, tu dirección de correo y el texto que escribiste con
         el único fin de entregarlos, y no se le envía ningún otro dato de tu cuenta.
+      </p>
+      <p>
+        Si conectas ADECCA, nuestro servidor envía tus credenciales y tus solicitudes al sistema
+        ADECCA de la Universidad del Bío-Bío, y a ningún otro destino.
       </p>
       <p>
         Usamos Sentry para detectar errores. Junto al reporte de error se graba una muestra de
@@ -295,8 +327,8 @@ export default function PrivacyPage() {
       <PolicyHead />
       <article id="contenido-principal" tabIndex={-1}>
         <p className="privacy-date">
-          Vigente desde el <span className="num">20</span> de agosto de{" "}
-          <span className="num">2026</span>
+          Vigente desde el <span className="num">1</span> de enero de{" "}
+          <span className="num">2027</span>
         </p>
         <h1>Política de privacidad</h1>
         <p>

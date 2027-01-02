@@ -480,3 +480,92 @@ export const solicitudesSoporte = sqliteTable(
     index("idx_soporte_user").on(table.userId),
   ]
 );
+
+// Implements: REQ-ADECCA-22, REQ-ADECCA-25
+export const adeccaAccounts = sqliteTable(
+  "adecca_accounts",
+  {
+    userId: text("user_id")
+      .primaryKey()
+      .references(() => users.id, { onDelete: "cascade" }),
+    adeccaUserId: text("adecca_user_id").notNull(),
+    consentVersion: text("consent_version").notNull(),
+    consentedAt: text("consented_at").notNull(),
+    sessionCipher: text("session_cipher"),
+    sessionExpiresAt: text("session_expires_at"),
+    coursesSyncedAt: text("courses_synced_at"),
+    createdAt: text("created_at").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("idx_adecca_accounts_adecca_user").on(table.adeccaUserId),
+    index("idx_adecca_accounts_session_expiry").on(table.sessionExpiresAt),
+  ]
+);
+
+// Implements: REQ-ADECCA-28
+export const adeccaCourses = sqliteTable(
+  "adecca_courses",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => adeccaAccounts.userId, { onDelete: "cascade" }),
+    adeccaCourseId: text("adecca_course_id").notNull(),
+    name: text("name").notNull(),
+    coordinator: text("coordinator").notNull(),
+    period: text("period").notNull(),
+    campus: text("campus").notNull(),
+    position: integer("position").notNull(),
+    current: integer("current", { mode: "boolean" }).notNull(),
+    treeJson: text("tree_json"),
+    treeSyncedAt: text("tree_synced_at"),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [uniqueIndex("idx_adecca_courses_user_course").on(table.userId, table.adeccaCourseId)]
+);
+
+// Implements: REQ-ADECCA-29
+export const adeccaFiles = sqliteTable(
+  "adecca_files",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => adeccaAccounts.userId, { onDelete: "cascade" }),
+    courseId: text("course_id")
+      .notNull()
+      .references(() => adeccaCourses.id, { onDelete: "cascade" }),
+    moduleId: text("module_id").notNull(),
+    adeccaFileId: text("adecca_file_id").notNull(),
+    name: text("name").notNull(),
+    size: text("size").notNull(),
+    date: text("date").notNull(),
+    description: text("description").notNull(),
+    position: integer("position").notNull(),
+    linkCipher: text("link_cipher").notNull(),
+    updatedAt: text("updated_at").notNull(),
+  },
+  (table) => [
+    uniqueIndex("idx_adecca_files_course_module_file").on(
+      table.courseId,
+      table.moduleId,
+      table.adeccaFileId
+    ),
+    index("idx_adecca_files_user").on(table.userId),
+  ]
+);
+
+// Implements: REQ-ADECCA-26
+export const adeccaLoginAttempts = sqliteTable(
+  "adecca_login_attempts",
+  {
+    id: text("id").primaryKey(),
+    keyHash: text("key_hash").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (table) => [
+    index("idx_adecca_login_attempts_key_created").on(table.keyHash, table.createdAt),
+    index("idx_adecca_login_attempts_created").on(table.createdAt),
+  ]
+);

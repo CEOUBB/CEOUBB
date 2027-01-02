@@ -2,7 +2,7 @@
 
 ## Alcance
 
-CEOUBB no se conecta a ADECCA ni solicita RUT, contraseña, cookies, tokens o claves API. El flujo recibe archivos que el docente descargó y organizó en su propio dispositivo. El paquete original se analiza localmente y no se conserva: sólo se suben los archivos compatibles que el docente confirma.
+Este importador no se conecta a ADECCA ni solicita RUT, contraseña, cookies, tokens o claves API. El flujo recibe archivos que el docente descargó y organizó en su propio dispositivo. El paquete original se analiza localmente y no se conserva: sólo se suben los archivos compatibles que el docente confirma.
 
 ADECCA no documenta un respaldo portátil equivalente a `.mbz`. Por eso esta herramienta se presenta como importador de materiales locales y no como restauración integral o conexión oficial.
 

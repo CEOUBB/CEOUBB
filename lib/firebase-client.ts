@@ -6,6 +6,7 @@ import {
   GoogleAuthProvider,
   onAuthStateChanged,
   signInWithCredential,
+  signInWithCustomToken,
   signInWithPopup,
   signOut,
 } from "firebase/auth";
@@ -154,6 +155,13 @@ export async function signInWithInstitutionalGoogle() {
   }
 
   return result.user.getIdToken(true);
+}
+
+// Implements: REQ-ADECCA-22
+export async function signInWithAdeccaToken(customToken: string) {
+  ensureAppCheck();
+  const { user } = await signInWithCustomToken(getAuth(firebaseApp), customToken);
+  return user.getIdToken(true);
 }
 
 export function watchGooglePhoto(onPhoto: (url: string | null) => void) {

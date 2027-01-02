@@ -1262,3 +1262,27 @@ export function DocumentPaneSkeleton() {
     </div>
   );
 }
+
+/* ── ADECCA ─────────────────────────────────────────────────── */
+
+// Implements: REQ-ADECCA-30
+export function AdeccaSkeleton() {
+  return (
+    <section
+      aria-busy="true"
+      aria-label="Cargando tu conexión con ADECCA…"
+      className="adecca-view"
+      ref={skeletonWave}
+      role="status"
+    >
+      <div className="page-head">
+        <h1>ADECCA</h1>
+      </div>
+      <div className="adecca-sheet" inert>
+        <Line w="46%" />
+        <Line quiet w="62%" />
+        <Line quiet w="54%" />
+      </div>
+    </section>
+  );
+}

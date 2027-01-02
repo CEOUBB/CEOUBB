@@ -514,32 +514,20 @@ export async function googleAccessToken(scope: string = DATASTORE_SCOPE): Promis
 
   if (existingRequest) return existingRequest;
 
-  const clientEmail = process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL ?? "";
-  const privateKey = (process.env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY ?? "").replace(/\\n/g, "\n");
-
-  if (!clientEmail || !privateKey) {
-    throw new Error(
-      "Faltan FIREBASE_SERVICE_ACCOUNT_EMAIL y FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY para proyectar matrículas."
-    );
-  }
-
   const request = (async () => {
-    const claim = {
-      iss: clientEmail,
+    const assertion = signServiceAccountJwt({
       scope,
       aud: "https://oauth2.googleapis.com/token",
       iat: now,
       exp: now + 3600,
-    };
-    const unsigned = `${base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${base64url(JSON.stringify(claim))}`;
-    const signature = createSign("RSA-SHA256").update(unsigned).sign(privateKey, "base64url");
+    });
 
     const response = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: new URLSearchParams({
         grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
-        assertion: `${unsigned}.${signature}`,
+        assertion,
       }),
       signal: AbortSignal.timeout(10_000),
     });
@@ -567,6 +555,22 @@ export async function googleAccessToken(scope: string = DATASTORE_SCOPE): Promis
       inFlightTokens.delete(scope);
     }
   }
+}
+
+export function signServiceAccountJwt(claims: Record<string, unknown>): string {
+  const clientEmail = process.env.FIREBASE_SERVICE_ACCOUNT_EMAIL ?? "";
+  const privateKey = (process.env.FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY ?? "").replace(/\\n/g, "\n");
+
+  if (!clientEmail || !privateKey) {
+    throw new Error(
+      "Faltan FIREBASE_SERVICE_ACCOUNT_EMAIL y FIREBASE_SERVICE_ACCOUNT_PRIVATE_KEY para proyectar matrículas."
+    );
+  }
+
+  const payload = { iss: clientEmail, ...claims };
+  const unsigned = `${base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }))}.${base64url(JSON.stringify(payload))}`;
+  const signature = createSign("RSA-SHA256").update(unsigned).sign(privateKey, "base64url");
+  return `${unsigned}.${signature}`;
 }
 
 const accessToken = googleAccessToken;

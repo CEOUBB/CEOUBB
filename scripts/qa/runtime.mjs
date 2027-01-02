@@ -1,7 +1,7 @@
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
 import { createServer } from "node:net";
-import { generateKeyPairSync } from "node:crypto";
+import { generateKeyPairSync, randomBytes } from "node:crypto";
 import { existsSync, openSync, closeSync, readdirSync } from "node:fs";
 import {
   mkdir,
@@ -116,6 +116,9 @@ export async function localEnvironment(
     CEOUBB_ENVIRONMENT: "development",
     NEXT_PUBLIC_CEOUBB_ENVIRONMENT: "development",
     NEXT_PUBLIC_CEOUBB_ACTIVITY_PROJECTION: "enabled",
+    NEXT_PUBLIC_CEOUBB_ADECCA: inherited.QA_ADECCA === "disabled" ? "" : "enabled",
+    ADECCA_ORIGIN: `http://${host(ports.adecca)}`,
+    ADECCA_SESSION_KEY: randomBytes(32).toString("base64"),
     CEOUBB_QA_DIST_DIR: `${relative(root, runDir).replaceAll("\\", "/")}/next`,
     TURSO_DATABASE_URL: `file:${join(runDir, "local.db").replaceAll("\\", "/")}`,
     TURSO_AUTH_TOKEN: "",
@@ -387,6 +390,7 @@ export async function startRuntime(root, runId, output, signal, mode = "developm
       "tasks",
       "websocket",
       "inspect",
+      "adecca",
     ]) {
       let port;
       do {
@@ -424,7 +428,7 @@ export async function startRuntime(root, runId, output, signal, mode = "developm
       emulators: {
         ...Object.fromEntries(
           Object.entries(ports)
-            .filter(([key]) => !["app", "websocket", "inspect"].includes(key))
+            .filter(([key]) => !["app", "websocket", "inspect", "adecca"].includes(key))
             .map(([key, port]) => [key, { host: "127.0.0.1", port }])
         ),
         firestore: { host: "127.0.0.1", port: ports.firestore, websocketPort: ports.websocket },
@@ -476,6 +480,15 @@ export async function startRuntime(root, runId, output, signal, mode = "developm
       children.push(next);
       return next;
     };
+    children.push(
+      start(
+        process.execPath,
+        ["--experimental-strip-types", join(root, "qa/fake-adecca.ts")],
+        environment,
+        root,
+        join(output, "adecca.log")
+      )
+    );
     const development = mode === "development" && serve();
     let build;
 

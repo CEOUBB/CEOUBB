@@ -20,6 +20,7 @@ import {
   Gear,
   Lifebuoy,
   MagnifyingGlass,
+  PlugsConnected,
   SidebarSimple,
   SignOut,
 } from "@phosphor-icons/react";
@@ -35,6 +36,7 @@ import { subscribeClock } from "../lib/hooks/use-clock";
 import { afterExit, useNavigationTarget } from "../lib/view-transition";
 import { longDate } from "./views/calendar/calendar-constants";
 import { navItems, type Screen } from "./portal-types";
+import { screenAllowed } from "./portal-url";
 import type { CourseActivity, CourseGradebook } from "../lib/firebase-classroom-client";
 import type { CommunicationReadCursor, MessageThreadSummary } from "../lib/communications.ts";
 import type { ManagedCourse } from "../lib/course-management";
@@ -60,6 +62,7 @@ export const CommandPalette = lazy(loadCommandPalette);
 export const MobileCoursesSheet = lazy(loadCoursesSheet);
 
 import {
+  AdeccaSkeleton,
   AdminSkeleton,
   CalendarSkeleton,
   ClassroomSkeleton,
@@ -83,6 +86,9 @@ const CalendarView = lazy(loadCalendar);
 const ResourcesView = lazy(loadResources);
 const CommunicationsCenter = lazy(loadCommunications);
 const Classroom = lazy(loadClassroom);
+const AdeccaView = lazy(() =>
+  import("./views/adecca/AdeccaView").then((module) => ({ default: module.AdeccaView }))
+);
 const AdminView = lazy(() =>
   import("./views/AdminView").then((module) => ({ default: module.AdminView }))
 );
@@ -200,6 +206,7 @@ export const PortalHeader = memo(function PortalHeader({
   onSettings,
   onManageCourses,
   onAdministration,
+  onAdecca,
   onSearch,
   onOpenNotification,
   onMarkAllNotifications,
@@ -218,6 +225,7 @@ export const PortalHeader = memo(function PortalHeader({
   onSettings: () => void;
   onManageCourses?: () => void;
   onAdministration?: () => void;
+  onAdecca?: () => void;
   onSearch: () => void;
   onOpenNotification: (item: NotificationItem) => void;
   onMarkAllNotifications: () => void;
@@ -416,6 +424,18 @@ export const PortalHeader = memo(function PortalHeader({
                 <Gear aria-hidden="true" size={16} /> Administración
               </button>
             )}
+            {onAdecca && (
+              <button
+                data-requirement="Implements: REQ-ADECCA-30"
+                onClick={() => {
+                  closeAccount();
+                  onAdecca();
+                }}
+                type="button"
+              >
+                <PlugsConnected aria-hidden="true" size={16} /> ADECCA
+              </button>
+            )}
             <button
               data-requirement="Implements: REQ-CFG-01"
               onClick={() => {
@@ -459,11 +479,7 @@ export const PortalSidebar = memo(function PortalSidebar({
   const [target, navigateTo] = useNavigationTarget(
     screen === "course" ? (openCourseId ?? "") : screen
   );
-  const views = navItems.filter(
-    (item) =>
-      (item.key !== "admin" || user.role === "owner") &&
-      (item.key !== "teacher" || user.role === "teacher" || user.role === "owner")
-  );
+  const views = navItems.filter((item) => screenAllowed(item.key, user.role));
   return (
     // Con el menú plegado el panel sigue en el DOM para animar: `inert` lo saca del foco y del lector.
     <aside className="app-sidebar" id="portal-sidebar" inert={!open ? true : undefined}>
@@ -689,6 +705,11 @@ export function PortalMainView({
             {screen === "resources" && (
               <Suspense fallback={<ResourcesSkeleton />}>
                 <ResourcesView />
+              </Suspense>
+            )}
+            {screen === "adecca" && screenAllowed("adecca", user.role) && (
+              <Suspense fallback={<AdeccaSkeleton />}>
+                <AdeccaView />
               </Suspense>
             )}
             {screen === "teacher" && (user.role === "teacher" || user.role === "owner") && (

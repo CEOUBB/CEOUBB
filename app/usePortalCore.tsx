@@ -613,14 +613,7 @@ export function usePortalCore(initialSession?: SessionState) {
     ? (openedCourse.sectionRole ?? sectionRoleFor(memberships, openedCourse.id))
     : null;
   const views = useMemo(
-    () =>
-      user
-        ? navItems.filter(
-            (item) =>
-              (item.key !== "admin" || user.role === "owner") &&
-              (item.key !== "teacher" || user.role === "teacher" || user.role === "owner")
-          )
-        : [],
+    () => (user ? navItems.filter((item) => screenAllowed(item.key, user.role)) : []),
     [user]
   );
   const context =

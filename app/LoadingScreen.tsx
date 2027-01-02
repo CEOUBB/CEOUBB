@@ -15,12 +15,13 @@ import {
 import { skeletonWave } from "../lib/skeleton-wave";
 import { MobileBottomNav, type MobileTab } from "./mobile-shell";
 import { navItems } from "./portal-types";
+import { screenAllowed } from "./portal-url";
 import { AgendaSkeleton, Bone, Line } from "./views/skeleton-bones";
 import "./campus-base.css";
 import "./mobile-shell.css";
 import "./campus.css";
 
-const SHARED_VIEWS = navItems.filter((item) => item.key !== "teacher" && item.key !== "admin");
+const SHARED_VIEWS = navItems.filter((item) => screenAllowed(item.key, "student"));
 const MOBILE_TABS: MobileTab[] = [
   { key: "courses", label: "Inicio", Icon: House, active: true },
   { key: "list", label: "Ramos", Icon: Stack, active: false },

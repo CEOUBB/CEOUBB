@@ -26,6 +26,7 @@ Está en [ceoubb.com](https://ceoubb.com) y se entra con el correo institucional
 - Edición de la página del ramo: secciones propias, contenido oculto o programado y papelera de 30 días.
 - Editor con fórmulas matemáticas, código y archivos adjuntos.
 - Libro de notas con ponderaciones, corrección de entregas e historial de cambios.
+- Conexión opcional con ADECCA para estudiantes y docentes: ramos, contenidos y archivos, privados para cada cuenta. Viene apagada ([guía](docs/operations/adecca-live-connection.md)).
 - Importación de respaldos de Moodle (`.mbz`), materiales de ADECCA (`.zip`, `.json`), nóminas (`.csv`) y bancos de preguntas (GIFT, CSV y QTI).
 - Compatibilidad con herramientas LTI 1.3 y paquetes SCORM y xAPI.
 

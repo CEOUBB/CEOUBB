@@ -63,6 +63,7 @@ export const QA_USERS = {
   },
 } as const;
 export type QaRole = keyof typeof QA_USERS;
+export const QA_ADECCA_EMAIL = "qa.nueva@alumnos.ubiobio.cl";
 export const QA_TEAMMATE = {
   uid: "qa-teammate",
   id: "firebase:qa-teammate",
